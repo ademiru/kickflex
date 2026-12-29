@@ -16,6 +16,13 @@ const errors: Record<string, string> = {
 export function Dictation({ onFinish }: { onFinish: (text: string) => void }) {
   const [phase, setPhase] = useState<"opening" | "listening" | "writing">("opening");
   const [seconds, setSeconds] = useState(0);
+  const [preview, setPreview] = useState("");
+  const [recognizing, setRecognizing] = useState(false);
+  const transcript = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = transcript.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [preview]);
   const [lang, setLang] = useState(language);
   const selected = useRef(lang);
   const meter = useRef<HTMLCanvasElement>(null);
@@ -51,10 +58,21 @@ export function Dictation({ onFinish }: { onFinish: (text: string) => void }) {
       const node = new AudioWorkletNode(audio, "draft-recorder", { channelCount: 1, channelCountMode: "explicit" });
       recorder.current = node;
       node.onprocessorerror = lost;
+      let pending: Promise<string> | null = null;
+      let nextPreview = 1;
+      let speech = false;
+      let previousLanguage = selected.current;
       node.port.onmessage = async ({ data }) => {
         if (!active) return;
         if (!data.samples) {
           setSeconds(data.seconds);
+          speech ||= data.peak > 0.01;
+          if (!pending && ((speech && data.seconds >= nextPreview) || previousLanguage !== selected.current)) {
+            previousLanguage = selected.current;
+            nextPreview = data.seconds + 2;
+            speech = false;
+            node.port.postMessage("preview");
+          }
           const ctx = meter.current?.getContext("2d");
           if (ctx) {
             const h = Math.max(2, Math.min(24, Math.sqrt(data.peak) * 28));
@@ -65,16 +83,31 @@ export function Dictation({ onFinish }: { onFinish: (text: string) => void }) {
           }
           return;
         }
-        stop();
-        setPhase("writing");
+        const partial = data.preview === true;
         const pcm: Int16Array = data.samples;
-        try {
-          const text = await api.chatDictate(new Uint8Array(pcm.buffer, 0, pcm.byteLength), selected.current);
+        if (partial && (pending || pcm.length < 8000)) return;
+        if (!partial) {
+          stop();
+          setPhase("writing");
+          // The final pass must not race a preview for the same decoder.
+          if (pending) await pending.catch(() => {});
           if (!active) return;
-          if (!text) return fail(t("No speech detected. Try again.", "Konuşma algılanmadı. Tekrar dene."));
-          finish.current(text);
+        }
+        const language = selected.current;
+        setRecognizing(true);
+        try {
+          pending = api.chatDictate(new Uint8Array(pcm.buffer, 0, pcm.byteLength), language, partial);
+          const text = await pending;
+          if (!active || language !== selected.current) return;
+          if (partial) {
+            if (text) setPreview(text);
+          } else if (text) finish.current(text);
+          else fail(t("No speech detected. Try again.", "Konuşma algılanmadı. Tekrar dene."));
         } catch (e) {
           fail(errors[toApiError(e).message] ?? t("Couldn't transcribe this recording.", "Ses metne çevrilemedi."));
+        } finally {
+          pending = null;
+          if (active) setRecognizing(false);
         }
       };
       audio.createMediaStreamSource(stream).connect(node).connect(audio.destination);
@@ -95,17 +128,21 @@ export function Dictation({ onFinish }: { onFinish: (text: string) => void }) {
   return <div className="dictation" onKeyDown={e => {
     if (e.key === "Escape") { e.stopPropagation(); onFinish(""); }
   }}>
+    {phase !== "opening" && <div className="dictation-preview" ref={transcript} role="status" data-empty={!preview ? "" : undefined}>
+      {preview || (recognizing
+        ? t("Transcribing… First use downloads 60 MB.", "Metne çevriliyor… İlk kullanımda 60 MB indirilir.")
+        : t("Listening…", "Dinliyorum…"))}
+    </div>}
     <IconButton autoFocus variant="glyph" icon="x" tip={t("Cancel dictation", "Dikteyi iptal et")} onClick={() => onFinish("")} />
     {phase === "listening" ? <>
       <span className="dictation-clock tnum">0:{String(seconds).padStart(2, "0")}</span>
       <canvas ref={meter} width={150} height={24} aria-hidden="true" />
       <button type="button" className="dictation-lang" aria-label={t("Dictation language", "Dikte dili") + `: ${lang}`} onClick={() => {
         selected.current = lang === "tr" ? "en" : "tr";
+        setPreview("");
         setLang(selected.current);
       }}>{lang.toUpperCase()}</button>
       <IconButton variant="glyph" icon="check" tip={t("Add to draft", "Taslağa ekle")} onClick={() => recorder.current?.port.postMessage("finish")} />
-    </> : <span role="status">{phase === "opening" ? t("Opening microphone…", "Mikrofon açılıyor…") : t("Transcribing…", "Metne çevriliyor…")}
-      {phase === "writing" && <small>{t("First use downloads a 60 MB model.", "İlk kullanımda 60 MB model indirilir.")}</small>}
-    </span>}
+    </> : <span role="status">{phase === "opening" ? t("Opening microphone…", "Mikrofon açılıyor…") : t("Finishing…", "Tamamlanıyor…")}</span>}
   </div>;
 }

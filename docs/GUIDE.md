@@ -39,7 +39,7 @@ After an update, **What's new** lists the changes once. **Settings → App and c
 
 ## Watching
 
-The **LIVE** badge stays in the upper left when controls fade, but only while playing at the live edge. If you fall behind, choose **Back to live**. Hide the badge under **Customize player → Live badge**.
+The **LIVE** badge appears and fades with the player controls while playing at the live edge. If you fall behind, choose **Back to live**. Hide the badge entirely under **Customize player → Live badge**.
 
 - Opening a channel plays the live moment. **From the start** plays the running broadcast from its beginning if the streamer keeps recordings; **Watch live** returns.
 - Leaving a channel moves the stream to a mini player above chat, where it covers nothing. Drag it out to float anywhere; its pin button puts it back. **Settings → Theater and mini** can also place it under the sidebar, or stop playback instead.
@@ -69,7 +69,7 @@ Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear
 
 The message box grows up to five lines. `Shift+Enter` adds a line; `Enter` sends.
 
-**Voice typing.** Click the microphone and speak. Watch the level and timer, choose `TR` or `EN`, and confirm to insert text at the cursor. Recording ends and transcription starts automatically at 30 seconds. Use the cross to cancel. Nothing is sent to chat until you send it. The first transcription downloads a roughly 60 MB Whisper model. Requires microphone access and a CPU with AVX2, FMA, F16C and BMI2. Audio stays in memory on your device.
+**Voice typing.** Turn on **Settings → Chat look → Show dictation microphone**. Click the microphone and speak. The preview updates as you talk and may change as more speech is recognized. Choose `TR` or `EN` and confirm to insert the final text at the cursor. Recording stops automatically after 30 seconds. Cancel with the cross to keep your previous draft. Nothing is sent automatically. The first preview may take longer while the 60 MB Whisper model downloads. Requires microphone access and a CPU with AVX2, FMA, F16C and BMI2. Audio stays in memory on your device.
 
 Use the magnifier in the chat header to search that pane by name or text. `Enter` and `Shift+Enter` move between results. `Esc` clears the query, then closes search.
 

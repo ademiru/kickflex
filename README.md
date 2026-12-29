@@ -44,8 +44,7 @@ Multi-view plays up to six streams. Click a picture to hear it and open its chat
 
 ### Chat
 
-- Dictate up to 30 seconds in Turkish or English. Check the draft before sending.
-
+- Enable **Settings → Chat look → Show dictation microphone** to preview Turkish or English speech as you talk. Review the draft before sending.
 - Pick your **name color and badges** per channel, reply, and complete `@names` and `:emotes` as you type.
 - Highlight or hide words and users, and choose the text size, spacing and badge frames.
 - Moderators get one-click delete, timeout and ban with **Undo**, plus the usual slash commands.

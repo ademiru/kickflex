@@ -127,7 +127,7 @@ export function VideoSurface({
       }}
     >
       <div ref={host} className="surface-video" />
-      {atLive && !podcast && showLive && <span className="surface-live">{t("LIVE", "CANLI")}</span>}
+      {atLive && !podcast && showLive && <span className="surface-live"><Icon name="broadcast" size={15} />{t("LIVE", "CANLI")}</span>}
       {podcast && <Podcast />}
       <StateOverlay compact={compact} />
       {ownsVideo && <Feedback />}

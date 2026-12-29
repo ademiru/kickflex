@@ -46,8 +46,7 @@ Arayüz İngilizce açılır. Türkçe için **Settings → Appearance → Langu
 
 ### Sohbet
 
-- Türkçe veya İngilizce 30 saniyeye kadar konuşun. Metni göndermeden önce taslakta kontrol edin.
-
+- **Ayarlar → Sohbet görünümü → Dikte mikrofonunu göster** ile mikrofonu açın. Türkçe veya İngilizce konuşurken metni görün, göndermeden önce taslağı kontrol edin.
 - Her kanal için **isim renginizi ve rozetlerinizi** seçin, mesajları yanıtlayın, yazarken `@isim` ve `:emote` tamamlayın.
 - Kelimeleri ve kullanıcıları vurgulayın ya da gizleyin; yazı boyutunu, satır aralığını ve rozet çerçevelerini ayarlayın.
 - Moderatörler tek tıkla siler, susturur, yasaklar ve **Geri al** ile döner. Bilinen `/` komutları da çalışır.

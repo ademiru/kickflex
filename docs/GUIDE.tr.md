@@ -39,7 +39,7 @@ Güncellemeden sonra **Yenilikler** penceresi değişiklikleri bir kez gösterir
 
 ## İzleme
 
-Sol üstteki **CANLI** rozeti, yayın canlı noktada oynarken denetimler gizlense de görünür. Gerideyseniz **Canlıya dön** düğmesini kullanın. Rozeti **Oynatıcıyı özelleştir → Canlı rozeti** ile gizleyebilirsiniz.
+Yayını canlı izlerken sol üstteki **CANLI** rozeti oynatıcı denetimleriyle birlikte görünür ve kaybolur. Gerideyseniz **Canlıya dön** düğmesini kullanın. Rozeti **Oynatıcıyı özelleştir → Canlı rozeti** ile tamamen kapatabilirsiniz.
 
 - Kanal açılınca canlı an oynar. **Baştan izle**, yayıncı kayıt tutuyorsa süren yayını en başından açar; **Canlı izle** ile geri dönersiniz.
 - Kanaldan ayrılınca yayın, sohbetin üstündeki mini oynatıcıda devam eder ve hiçbir şeyi kapatmaz. Sürükleyip istediğiniz yere bırakabilir, iğne düğmesiyle geri koyabilirsiniz. **Ayarlar → Sinema ve mini** bölümünden kenar çubuğunun altına alabilir veya oynatmanın durmasını seçebilirsiniz.
@@ -69,7 +69,7 @@ Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–
 
 Uzun mesajlarda kutu beş satıra kadar büyür. `Shift+Enter` yeni satır açar, `Enter` gönderir.
 
-**Sesle yaz.** Mikrofonu açıp konuşun. Ses seviyesini ve süreyi kutuda görebilirsiniz. `TR` / `EN` ile dili seçin. Onay düğmesi kaydı durdurup metni imlece ekler; 30 saniyede kayıt otomatik olarak metne çevrilir. Çarpıyla iptal edin. Mesaj kendiliğinden gönderilmez. İlk kullanımda yaklaşık 60 MB Whisper modeli indirilir. Mikrofon izni ve AVX2, FMA, F16C, BMI2 destekli işlemci gerekir. Ses bilgisayarda işlenir, diske kaydedilmez ve sunucuya gönderilmez.
+**Sesle yaz.** Önce **Ayarlar → Sohbet görünümü → Dikte mikrofonunu göster** seçeneğini açın. Mikrofona basın, `TR` veya `EN` seçin. Konuştukça güncellenen önizleme, cümle tamamlandığında değişebilir. Onay düğmesi kaydı durdurup son metni imlece ekler. Kayıt 30 saniyede otomatik durur. Çarpıyla iptal ederseniz önceki taslağınız korunur. Mesaj kendiliğinden gönderilmez. İlk kullanımda yaklaşık 60 MB Whisper modeli indirilirken önizleme gecikebilir. Mikrofon izni ve AVX2, FMA, F16C, BMI2 destekli işlemci gerekir. Ses bilgisayarda işlenir, diske kaydedilmez ve sunucuya gönderilmez.
 
 Sohbet başlığındaki büyüteçle o paneldeki mesajları kullanıcı adına veya metne göre arayın. `Enter` ve `Shift+Enter` sonuçlar arasında gezinir. `Esc` önce aramayı temizler, sonra kapatır.
 

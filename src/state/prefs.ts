@@ -110,6 +110,7 @@ export const CHAT_DEFAULTS = {
   chatFriends: [] as string[],
   chatSound: false,
   chatComposer: true,
+  chatDictation: false,
   /** Rewards, subs, gifts, KICKs and raids among the messages. */
   chatActivity: true,
   /** Badge types whose messages stand in their own frame. */
@@ -227,6 +228,7 @@ export const prefs = createStore({
   chatFriends: load("chatFriends", CHAT_DEFAULTS.chatFriends, strings),
   chatSound: load("chatSound", CHAT_DEFAULTS.chatSound, isBool),
   chatComposer: load("chatComposer", CHAT_DEFAULTS.chatComposer, isBool),
+  chatDictation: load("chatDictation", CHAT_DEFAULTS.chatDictation, isBool),
   chatActivity: load("chatActivity", CHAT_DEFAULTS.chatActivity, isBool),
   chatFrames: load("chatFrames", CHAT_DEFAULTS.chatFrames, strings),
   modButtons: load("modButtons", CHAT_DEFAULTS.modButtons, oneOf("hover", "always", "off")),

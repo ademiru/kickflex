@@ -12,6 +12,17 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.3.3",
+    items: [
+      { icon: "microphone", title: t("A microphone when you want it", "Mikrofon artık isteğe bağlı"), setup: "chat",
+        text: t("The microphone is hidden by default. Turn on Show dictation microphone under Chat look. Recording only starts when you click it.", "Mikrofon simgesi varsayılan olarak gizli. Sohbet görünümü’nde Dikte mikrofonunu göster’i aç. Kayıt yalnızca simgeye bastığında başlar.") },
+      { icon: "chat", title: t("Read as you speak", "Konuşurken metni gör"),
+        text: t("See a live preview in chat. Confirm to put the final text in your draft, or cancel to keep what you typed.", "Konuşurken metin sohbet kutusunda güncellenir. Onaylarsan son metin taslağına eklenir. İptal edersen önceki taslağın korunur.") },
+      { icon: "broadcast", title: t("LIVE fades with the controls", "CANLI rozeti görüntüyü kapatmasın"),
+        text: t("Move the pointer over the video to see the new broadcast icon. The badge fades with the controls, including in the mini player.", "Fareyi videonun üzerine getirince yeni yayın simgesini görürsün. Rozet, mini oynatıcıda da denetimlerle birlikte kaybolur.") },
+    ],
+  },
+  {
     version: "0.3.2",
     items: [
       { icon: "microphone", title: t("Speak your message", "Mesajını söyle"),

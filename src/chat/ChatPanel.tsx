@@ -435,6 +435,7 @@ function Composer({
   const [cooldown, setCooldown] = useState(0);
   const input = useRef<HTMLTextAreaElement>(null);
   const [dictating, setDictating] = useState(false);
+  const showMic = usePref("chatDictation");
   const pickerBtn = useRef<HTMLButtonElement>(null);
   const [styling, setStyling] = useState(false);
   const stylingBtn = useRef<HTMLButtonElement>(null);
@@ -443,8 +444,8 @@ function Composer({
   const emotes = useQuery<EmoteSet[]>(`emotes:${slug}`, () => api.channelEmotes(slug), 10 * 60_000);
   const silenced = !!muted || !!lock;
   useEffect(() => {
-    if (silenced || !me) setDictating(false);
-  }, [silenced, me]);
+    if (silenced || !me || !showMic) setDictating(false);
+  }, [silenced, me, showMic]);
   const [caret, setCaret] = useState(-1);
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<{ text: string; reply: ChatMessage | null } | null>(null);
@@ -671,7 +672,7 @@ function Composer({
         ))}
       </div>}
       <div className="composer-box">
-        {dictating && me && !silenced && <Dictation onFinish={words => {
+        {dictating && showMic && me && !silenced && <Dictation onFinish={words => {
           setDictating(false);
           const field = input.current;
           if (!field) return;
@@ -750,8 +751,9 @@ function Composer({
           }}
         />
         {text.length > MAX_LEN - 80 && <span className="composer-count tnum">{MAX_LEN - text.length}</span>}
-        {me && <IconButton
+        {showMic && me && <IconButton
           variant="glyph"
+          className="composer-mic"
           icon="microphone"
           tip={t("Voice typing · on device · 30 s", "Sesle yaz · cihazda · 30 sn")}
           disabled={silenced || text.length >= MAX_LEN}

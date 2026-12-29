@@ -6,7 +6,13 @@ class DraftRecorder extends AudioWorkletProcessor {
     this.used = 0;
     this.peak = 0;
     this.next = 0;
-    this.port.onmessage = () => this.finish();
+    this.port.onmessage = ({ data }) => {
+      if (!this.samples) return;
+      if (data === "preview") {
+        const samples = this.samples.slice(0, this.used);
+        this.port.postMessage({ samples, preview: true }, [samples.buffer]);
+      } else this.finish();
+    };
   }
 
   finish() {

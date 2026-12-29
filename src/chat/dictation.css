@@ -1,5 +1,12 @@
+.composer-box .composer-mic .icon { width: 18px; height: 18px; }
+.composer-box .composer-mic:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .dictation {
   display: flex;
+  flex-wrap: wrap;
   flex: 1;
   min-width: 0;
   align-items: center;
@@ -14,5 +21,17 @@
 .dictation-lang { padding: 5px; color: var(--t2); border-radius: var(--r6); font-size: 11px; }
 .dictation-lang:hover { color: var(--t1); background: var(--s4); }
 .dictation > button:last-child { background: var(--accent); color: var(--accent-ink); border-radius: var(--r6); }
-.dictation small { display: block; color: var(--t2); font-weight: 400; }
+.dictation-preview {
+  flex: 0 0 100%;
+  min-width: 0;
+  max-height: 100px;
+  padding: 4px 6px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  user-select: text;
+}
+.dictation-preview[data-empty] { color: var(--t2); font-size: 12px; }
 .composer-box:has(.dictation) > :not(.dictation) { display: none; }

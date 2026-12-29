@@ -173,6 +173,8 @@ function Chat() {
         <Toggle k="chatPinned" label={t("Pinned message", "Sabitlenmiş mesaj")} />
         <Toggle k="chatGifters" label={t("Top sub gifters", "En çok abonelik hediye edenler")} />
         <Toggle k="chatComposer" label={t("Message box", "Mesaj yazma alanı")} />
+        <Toggle k="chatDictation" label={t("Show dictation microphone", "Dikte mikrofonunu göster")}
+          hint={t("Preview speech as you talk. Recording starts only when you press the microphone.", "Konuşurken metni önizle. Kayıt yalnızca mikrofona bastığında başlar.")} />
       </Group>
     </>
   );
@@ -301,7 +303,7 @@ const SECTIONS: { id: SettingsTab; icon: IconName; name: string; body: () => Rea
   { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), body: View, keys: ["theme", "zoom", "sidebarWidth", "sidebarCompact", "allLiveFollows", "sidebarPreviews", "livePreviews"] },
   { id: "player", icon: "play", name: t("Player", "Oynatıcı"), body: Player, keys: [...LOOK_KEYS, "latency", "statsOpen", "stageSize", "fit", "ambientLight"] },
   { id: "theater", icon: "theater", name: t("Theater and mini", "Sinema ve mini"), body: Theater, keys: ["autoTheater", "theaterChat", "overlayOpacity", "miniOnLeave", "miniDock", "miniBox", "miniWidth"] },
-  { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer"] },
+  { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatDictation"] },
   { id: "messages", icon: "list", name: t("Messages", "Mesajlar"), body: Messages, keys: ["chatQuiet", "chatSync", "chatActivity", "chatNotices", "chatDeleted"] },
   { id: "moderation", icon: "shield", name: t("Mods and streamers", "Mod ve yayıncı"), body: Moderation, keys: ["chatFrames", "modButtons", "modTimes", "streamerCards", "streamerFont", "streamerEventTime", "songLimit"] },
   { id: "filters", icon: "eyeOff", name: t("Filters", "Filtreler"), body: Filters, keys: ["chatSound", "chatHideBots", "chatHideCommands"] },
