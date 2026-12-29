@@ -99,7 +99,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let history = kick.chat_history(channel.id).await?;
     println!("chat_history: {} messages, pin {}", history.messages.len(), history.pin.message.is_some());
 
-    let unauthorized = kick.followed_list().await.unwrap_err();
+    let unauthorized = kick.followed_list(false).await.unwrap_err();
     println!("followed_list signed out: {:?}", unauthorized.kind);
     let bad = kick.me_with("1|not-a-real-token").await.unwrap_err();
     println!("me_with(bogus token): {:?} ({})", bad.kind, bad.message);

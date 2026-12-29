@@ -35,7 +35,11 @@
 
 Güncellemeden sonra **Yenilikler** penceresi değişiklikleri bir kez gösterir. **Ayarlar → Uygulama ve bağlantı** bölümünden yeniden açılır.
 
+**Takip edilenler.** Yan menüde canlı kanallar görünür. Sabitlenenler bölümü açıksa aynı kanal tekrarlanmaz. Gizlenen kanallar ve kategoriler yan menüden çıkar. **Tüm kanallar** ile çevrimdışılar dahil tam listeyi açın. İsimle arayın, canlı veya çevrimdışı kanalları süzün. Web’deki değişiklikleri hemen almak için **Takipleri Kick ile eşitle** düğmesine basın. **Ayarlar → Görünüm → Kenar çubuğu** bölümünden listeyi ilk beş canlıyla sınırlayabilirsiniz.
+
 ## İzleme
+
+Sol üstteki **CANLI** rozeti, yayın canlı noktada oynarken denetimler gizlense de görünür. Gerideyseniz **Canlıya dön** düğmesini kullanın. Rozeti **Oynatıcıyı özelleştir → Canlı rozeti** ile gizleyebilirsiniz.
 
 - Kanal açılınca canlı an oynar. **Baştan izle**, yayıncı kayıt tutuyorsa süren yayını en başından açar; **Canlı izle** ile geri dönersiniz.
 - Kanaldan ayrılınca yayın, sohbetin üstündeki mini oynatıcıda devam eder ve hiçbir şeyi kapatmaz. Sürükleyip istediğiniz yere bırakabilir, iğne düğmesiyle geri koyabilirsiniz. **Ayarlar → Sinema ve mini** bölümünden kenar çubuğunun altına alabilir veya oynatmanın durmasını seçebilirsiniz.

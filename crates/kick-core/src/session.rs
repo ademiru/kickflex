@@ -14,7 +14,7 @@ use crate::parse::*;
 use crate::types::*;
 
 /// Guards against a cursor that never ends.
-const MAX_FOLLOWED_PAGES: usize = 200;
+const MAX_FOLLOWED_PAGES: usize = 2_000;
 const FOLLOWED_AT_ONCE: u64 = 4;
 const FOLLOWED_KEPT: Duration = Duration::from_secs(600);
 
@@ -190,8 +190,11 @@ impl Kick {
     }
 
     /// Followed channels: live ones first by viewers, then the rest by name.
-    pub async fn followed_list(&self) -> Result<Vec<FollowedChannel>> {
+    pub async fn followed_list(&self, refresh: bool) -> Result<Vec<FollowedChannel>> {
         let token = self.require_session()?;
+        if refresh {
+            self.follows_changed();
+        }
         let live_url = format!("{KICK}/api/v1/user/livestreams");
         let (pages, live) = tokio::join!(self.followed_pages(&token), self.http.get(&live_url, &[], Some(&token)));
         Ok(map_followed(&pages?, &live?))
@@ -245,25 +248,53 @@ pub(crate) struct KeptFollows {
 /// side by side; an answer that points elsewhere than expected is followed from there.
 async fn read_pages<F: Future<Output = Result<Value>>>(page: impl Fn(Option<String>) -> F) -> Result<Vec<Value>> {
     let next_of = |p: &Value| str_at(p, "/nextCursor").or_else(|| str_at(p, "/next_cursor"));
-    let mut pages = vec![page(None).await?];
+    let mut visited = std::collections::HashSet::new();
+    let mut pages = vec![followed_page(page(None).await?)?];
     let step = next_of(&pages[0]).and_then(|c| c.parse::<u64>().ok()).filter(|step| *step > 0);
-    while pages.len() < MAX_FOLLOWED_PAGES {
-        let Some(cursor) = pages.last().and_then(next_of) else { break };
+    while let Some(cursor) = pages.last().and_then(next_of) {
+        if pages.len() >= MAX_FOLLOWED_PAGES || visited.contains(&cursor) {
+            return Err(ApiError::internal("incomplete followed channel pagination"));
+        }
         let ahead = match (cursor.parse::<u64>(), step) {
-            (Ok(from), Some(step)) => (0..FOLLOWED_AT_ONCE).map(|i| (from + i * step).to_string()).collect(),
+            (Ok(from), Some(step)) if from.to_string() == cursor => (0..FOLLOWED_AT_ONCE)
+                .take(MAX_FOLLOWED_PAGES - pages.len())
+                .map_while(|i| from.checked_add(i.checked_mul(step)?))
+                .map(|n| n.to_string()).collect(),
             _ => vec![cursor],
         };
         let answers = futures_util::future::join_all(ahead.iter().map(|c| page(Some(c.clone())))).await;
         for (i, answer) in answers.into_iter().enumerate() {
-            pages.push(answer?);
+            if !visited.insert(ahead[i].clone()) {
+                return Err(ApiError::internal("repeated followed channel cursor"));
+            }
+            pages.push(followed_page(answer?)?);
             let next = pages.last().and_then(next_of);
             if next.is_none() || next.as_ref() != ahead.get(i + 1) {
                 break;
             }
         }
     }
-    pages.truncate(MAX_FOLLOWED_PAGES);
     Ok(pages)
+}
+
+// Never cache an unexpected response as a successful, live-only list.
+fn followed_page(mut page: Value) -> Result<Value> {
+    if page.is_array() || page["channels"].is_array() {
+        return Ok(page);
+    }
+    if page["data"]["channels"].is_array() {
+        let mut data = page["data"].take();
+        if data.get("nextCursor").is_none() && data.get("next_cursor").is_none() {
+            data["nextCursor"] = page["nextCursor"].take();
+            data["next_cursor"] = page["next_cursor"].take();
+        }
+        return Ok(data);
+    }
+    if page["data"].is_array() {
+        page["channels"] = page["data"].take();
+        return Ok(page);
+    }
+    Err(ApiError::internal("unexpected followed channel response"))
 }
 
 fn account_response(v: &Value) -> Result<Me> {
@@ -398,7 +429,7 @@ mod tests {
             assert_eq!(all, (0..count).collect::<Vec<_>>());
             asked.into_inner().len()
         };
-        for (count, odd) in [(0, None), (4, None), (5, None), (6, None), (188, None), (188, Some(20)), (43, Some(5))] {
+        for (count, odd) in [(0, None), (4, None), (5, None), (6, None), (188, None), (188, Some(20)), (43, Some(5)), (1_043, None)] {
             assert!(read(count, odd).await as u64 <= count / 5 + 12);
         }
         let words = std::cell::Cell::new(0);
@@ -407,8 +438,24 @@ mod tests {
             std::future::ready(Ok(json!({ "channels": [], "nextCursor": cursor.is_none().then_some("abc") })))
         }).await.unwrap();
         assert_eq!((pages.len(), words.get()), (2, 2));
-        let failed = read_pages(|cursor| std::future::ready(if cursor.is_none() { Ok(json!({"nextCursor": 5})) } else { Err(ApiError::network("x")) })).await;
+        let failed = read_pages(|cursor| std::future::ready(if cursor.is_none() { Ok(json!({"channels": [], "nextCursor": 5})) } else { Err(ApiError::network("x")) })).await;
         assert!(failed.is_err());
+    }
+
+    #[tokio::test]
+    async fn followed_pages_keep_offline_channels_and_reject_incomplete_reads() {
+        let pages = read_pages(|cursor| std::future::ready(Ok(match cursor.as_deref() {
+            None => json!({"data":{"channels":[{"slug":"ada"}]}, "next_cursor":"002"}),
+            Some("002") => json!({"data":[{"slug":"cem"}], "nextCursor":"last"}),
+            Some("last") => json!({"channels":[{"slug":"ada"},{"slug":"deniz"}]}),
+            _ => panic!("cursor was changed"),
+        }))).await.unwrap();
+        let channels = map_followed(&pages, &json!([]));
+        assert_eq!(channels.iter().map(|c| &*c.slug).collect::<Vec<_>>(), ["ada", "cem", "deniz"]);
+        for response in [json!({"error":"unavailable"}), json!({"channels":[],"nextCursor":"again"})] {
+            let result = read_pages(|_| std::future::ready(Ok(response.clone()))).await;
+            assert!(result.is_err());
+        }
     }
 
     #[test]

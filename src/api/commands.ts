@@ -138,7 +138,7 @@ export const api = {
   authStatus: () => call<Me | null>("auth_status", {}),
   authLogin: (google: boolean) => call<Me>("auth_login", { language, google }),
   authLogout: () => call<null>("auth_logout", {}),
-  followedList: () => call<FollowedChannel[]>("followed_list", {}),
+  followedList: (refresh = false) => call<FollowedChannel[]>("followed_list", { refresh }),
   followSet: (slug: string, follow: boolean) => call<null>("follow_set", { slug, follow }),
   /** Opens what a follow or an unfollow goes through, so the press itself is quick. */
   followReady: (follow: boolean) => call<null>("follow_ready", { follow }),

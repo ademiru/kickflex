@@ -12,7 +12,7 @@ export type StageSize = "fit" | "wide";
 export type Density = "tight" | "normal" | "airy";
 export type DeletedStyle = "label" | "dim" | "hide";
 /** Parts of the player that can be put away. */
-export type PlayerPart = "delay" | "skip" | "camera" | "record" | "moments" | "podcast" | "chat" | "pip" | "theater" | "title";
+export type PlayerPart = "liveBadge" | "delay" | "skip" | "camera" | "record" | "moments" | "podcast" | "chat" | "pip" | "theater" | "title";
 /** Where the small player rests: above chat, at the foot of the sidebar, or wherever it is dragged. */
 export type MiniDock = "chat" | "sidebar" | "float";
 
@@ -30,6 +30,7 @@ export const VIEW_DEFAULTS = {
   theme: "kick" as "kick" | "oled" | "rust",
   sidebarWidth: 232,
   sidebarCompact: false,
+  allLiveFollows: true,
   /** Moving pictures on Home and on stream cards. */
   livePreviews: true,
   /** The card with a moving picture beside a hovered sidebar channel. */
@@ -135,6 +136,7 @@ export const prefs = createStore({
   sidebarOpen: load("sidebarOpen", true, isBool),
   sidebarWidth: load("sidebarWidth", VIEW_DEFAULTS.sidebarWidth, between(196, 340)),
   sidebarCompact: load("sidebarCompact", VIEW_DEFAULTS.sidebarCompact, isBool),
+  allLiveFollows: load("allLiveFollows", VIEW_DEFAULTS.allLiveFollows, isBool),
   livePreviews: load("livePreviews", VIEW_DEFAULTS.livePreviews, isBool),
   // One switch used to cover both; whoever turned it off keeps both off.
   sidebarPreviews: load("sidebarPreviews", load("livePreviews", VIEW_DEFAULTS.sidebarPreviews, isBool), isBool),
@@ -152,7 +154,7 @@ export const prefs = createStore({
   glassBlur: load("glassBlur", VIEW_DEFAULTS.glassBlur, between(0, 24)),
   playColor: load("playColor", VIEW_DEFAULTS.playColor, isColor),
   controlsHide: load("controlsHide", VIEW_DEFAULTS.controlsHide, between(1, 10)),
-  playerHidden: load("playerHidden", VIEW_DEFAULTS.playerHidden, arrayOf(oneOf<PlayerPart>("delay", "skip", "camera", "record", "moments", "podcast", "chat", "pip", "theater", "title"))),
+  playerHidden: load("playerHidden", VIEW_DEFAULTS.playerHidden, arrayOf(oneOf<PlayerPart>("liveBadge", "delay", "skip", "camera", "record", "moments", "podcast", "chat", "pip", "theater", "title"))),
   chatPulse: load("chatPulse", VIEW_DEFAULTS.chatPulse, isBool),
   chatOpen: load("chatOpen", true, isBool),
   /** Sound without the picture. */

@@ -53,6 +53,7 @@ function change(patch: Partial<Look>, text: string) {
 }
 
 const PARTS: [PlayerPart, string][] = [
+  ["liveBadge", t("Live badge", "Canlı rozeti")],
   ["delay", t("Live delay", "Canlı gecikmesi")],
   ["skip", t("10 s skip", "10 sn sarma")],
   ["camera", t("Screenshot", "Ekran görüntüsü")],

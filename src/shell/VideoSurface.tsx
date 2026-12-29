@@ -91,6 +91,8 @@ export function VideoSurface({
   const awake = useAwake(root);
   const ownsVideo = usePlayer(s => s.slot === slot);
   const podcast = usePref("podcast") && ownsVideo;
+  const atLive = usePlayer(s => s.slot === slot && s.source?.kind === "live" && s.phase === "playing" && s.intent && !s.behindLive);
+  const showLive = !usePref("playerHidden").includes("liveBadge");
   useFrameSamples(ownsVideo && !compact && !podcast);
 
   // Scrolled out of sight, the page's player gives the video up and it moves to the corner.
@@ -125,6 +127,7 @@ export function VideoSurface({
       }}
     >
       <div ref={host} className="surface-video" />
+      {atLive && !podcast && showLive && <span className="surface-live">{t("LIVE", "CANLI")}</span>}
       {podcast && <Podcast />}
       <StateOverlay compact={compact} />
       {ownsVideo && <Feedback />}

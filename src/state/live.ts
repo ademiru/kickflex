@@ -51,14 +51,14 @@ export function noteFollowed(list: FollowedChannel[]) {
 }
 
 export function fetchFollowed(): Promise<FollowedChannel[]> {
-  return loadFollowed();
+  return loadFollowed(undefined, true);
 }
 
-function loadFollowed(isCurrent?: () => boolean): Promise<FollowedChannel[]> {
+function loadFollowed(isCurrent?: () => boolean, refresh = false): Promise<FollowedChannel[]> {
   const me = auth.get().me;
   if (!me) return Promise.resolve([]);
-  return fetchQuery(`followed:${me.id}`, api.followedList).then((list) => {
-    if (!isCurrent || isCurrent()) noteFollowed(list);
+  return fetchQuery(`followed:${me.id}`, () => api.followedList(refresh)).then((list) => {
+    if (auth.get().me?.id === me.id && (!isCurrent || isCurrent())) noteFollowed(list);
     return list;
   });
 }

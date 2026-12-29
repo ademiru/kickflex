@@ -35,7 +35,11 @@
 
 After an update, **What's new** lists the changes once. **Settings → App and connection** shows it again.
 
+**Following.** The sidebar shows live channels, skipping hidden channels, hidden categories and duplicates from the expanded Pinned section. Choose **All channels** to search the full list, including offline channels, and filter by status. Use **Sync follows with Kick** to pick up changes made on the web. Under **Settings → Appearance → Sidebar** you can limit the list to the first five live channels.
+
 ## Watching
+
+The **LIVE** badge stays in the upper left when controls fade, but only while playing at the live edge. If you fall behind, choose **Back to live**. Hide the badge under **Customize player → Live badge**.
 
 - Opening a channel plays the live moment. **From the start** plays the running broadcast from its beginning if the streamer keeps recordings; **Watch live** returns.
 - Leaving a channel moves the stream to a mini player above chat, where it covers nothing. Drag it out to float anywhere; its pin button puts it back. **Settings → Theater and mini** can also place it under the sidebar, or stop playback instead.

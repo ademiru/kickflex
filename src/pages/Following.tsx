@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { fetchFollowed } from "../state/live";
 import type { FollowedChannel } from "../api/types";
 import { SearchInput } from "../browse/FilterBar";
 import { fmtInt, uptime } from "../lib/format";
@@ -9,7 +10,7 @@ import { useAuthReady, useMe } from "../state/auth";
 import { usePlayer } from "../state/player";
 import { navigate } from "../state/router";
 import { channelContext, LiveTile, watchLive, type LiveTileData } from "../ui/cards";
-import { Avatar, EmptyState, ErrorState, PageHeader, Section, SignInState, useNow } from "../ui/common";
+import { Avatar, EmptyState, ErrorState, IconButton, PageHeader, Section, SignInState, useNow } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { KeptNotice, Page, TileSkeletons, useFollowed } from "./shared";
 
@@ -47,30 +48,52 @@ export function Following() {
   const playing = usePlayer((s) => (s.source?.kind === "live" ? s.source.channel.slug : null));
   const view = usePref("followView");
   const [find, setFind] = useState("");
-  const list = followed.data ?? [];
-  const liveCount = list.filter((f) => f.live).length;
+  const [scope, setScope] = useState<"all" | "live" | "offline">("all");
+  const [syncing, setSyncing] = useState(false);
+  const total = followed.data?.length ?? 0;
   const query = find.trim().toLowerCase();
-  const shown = query ? list.filter((f) => `${f.name} ${f.slug}`.toLowerCase().includes(query)) : list;
-  const live = shown.flatMap(({ live, ...channel }) => (live ? [{ ...channel, ...live }] : []));
-  const offline = shown.filter((f) => !f.live);
+  const { live, offline } = useMemo(() => {
+    const live: LiveTileData[] = [];
+    const offline: FollowedChannel[] = [];
+    for (const f of followed.data ?? []) {
+      if (query && !`${f.name} ${f.slug}`.toLowerCase().includes(query)) continue;
+      if (f.live) live.push({ ...f, ...f.live });
+      else offline.push(f);
+    }
+    return { live, offline };
+  }, [followed.data, query]);
+  const matches = live.length + offline.length;
+  const refresh = () => {
+    setSyncing(true);
+    // The shared query surfaces failures and retains the last good list.
+    void fetchFollowed().catch(() => {}).finally(() => setSyncing(false));
+  };
 
   return (
     <Page>
       <PageHeader
         title={t("Following", "Takip edilenler")}
         meta={me && followed.data ? [
-          `${fmtInt(list.length)} ${t(list.length === 1 ? "channel" : "channels", "kanal")}`,
-          followed.error && !liveCount ? "" : liveCount ? `${fmtInt(liveCount)} ${t("live", "canlı")}` : t("No one is live right now", "Şu an canlı yok"),
+          `${fmtInt(total)} ${t(total === 1 ? "channel" : "channels", "kanal")}`,
+          syncing ? t("Syncing with Kick…", "Kick ile eşitleniyor…") : t("Including offline channels", "Çevrimdışılar dahil"),
         ].filter(Boolean) : []}
         actions={<>
-          {list.length > 12 && <SearchInput value={find} placeholder={t("Find a channel", "Kanal bul")} onChange={setFind} />}
-          {liveCount > 0 && (
+          {total > 0 && <SearchInput value={find} placeholder={t("Find a channel", "Kanal bul")} onChange={setFind} />}
+          {scope !== "offline" && live.length > 0 && (
             <Segmented label={t("Layout", "Görünüm")} value={view} onChange={(followView) => prefs.set({ followView })}
               options={[["grid", t("Grid", "Izgara")], ["list", t("List", "Liste")]]} />
           )}
+          {me && followed.data && <IconButton icon="refresh" tip={t("Sync follows with Kick", "Takipleri Kick ile eşitle")} disabled={syncing} onClick={refresh} />}
         </>}
       />
       {me && <KeptNotice query={followed} />}
+      {me && total > 0 && (
+        <div className="follow-status">
+          <Segmented label={t("Channel status", "Kanal durumu")} value={scope} onChange={setScope}
+            options={[["all", `${t("All", "Tümü")} ${fmtInt(matches)}`], ["live", `${t("Live", "Canlı")} ${fmtInt(live.length)}`],
+              ["offline", `${t("Offline", "Çevrimdışı")} ${fmtInt(offline.length)}`]]} />
+        </div>
+      )}
       {!ready ? null : !me ? (
         <SignInState
           title={t("Channels you follow", "Takip ettiğin kanallar")}
@@ -80,21 +103,24 @@ export function Following() {
         <ErrorState error={followed.error} onRetry={followed.reload} />
       ) : followed.loading ? (
         <div className="grid grid-video"><TileSkeletons n={12} /></div>
-      ) : list.length === 0 ? (
+      ) : total === 0 ? (
         <EmptyState
           icon="users"
           title={t("You don't follow anyone yet", "Henüz kimseyi takip etmiyorsun")}
           body={t("Click the heart on a channel page to follow it.", "Bir kanal sayfasında kalp düğmesiyle takip edebilirsin.")}
         />
-      ) : shown.length === 0 ? (
+      ) : matches === 0 ? (
         <EmptyState
           icon="search"
           title={t(`No channel matches "${find.trim()}"`, `"${find.trim()}" ile eşleşen kanal yok`)}
           body={t("This only looks through the channels you follow.", "Yalnızca takip ettiğin kanallarda aranır.")}
         />
+      ) : (scope === "live" && !live.length) || (scope === "offline" && !offline.length) ? (
+        <EmptyState icon="users" title={t("No channels in this filter", "Bu filtrede kanal yok")}
+          body={t("Select All to see both live and offline channels.", "Canlı ve çevrimdışı kanalları birlikte görmek için Tümü’nü seç.")} />
       ) : (
         <>
-          {live.length > 0 && (
+          {scope !== "offline" && live.length > 0 && (
             <Section title={t("Live now", "Şu an canlı")}>
               {view === "grid" ? (
                 <div className="grid grid-video">
@@ -107,7 +133,7 @@ export function Following() {
               )}
             </Section>
           )}
-          {offline.length > 0 && (
+          {scope !== "live" && offline.length > 0 && (
             <Section title={t("Offline", "Çevrimdışı")}>
               <div className="off-grid">
                 {offline.map((f) => <OfflineCard key={f.slug} f={f} />)}

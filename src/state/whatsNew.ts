@@ -12,6 +12,17 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.3.1",
+    items: [
+      { icon: "heart", title: t("Beyond the first five", "İlk beşle sınırlı değil"),
+        text: t("The sidebar now shows all visible live channels you follow. Choose Show less for a shorter list. KickFlex remembers your choice.", "Yan menü artık takip ettiğin tüm görünür canlı kanalları gösteriyor. İlk beşle yetinmek istersen Daha az göster’i seç. KickFlex seçimini hatırlar.") },
+      { icon: "search", title: t("Find an offline channel", "Çevrimdışı kanalları da bul"),
+        text: t("Open All channels to search by name or filter by status. Use the refresh button in Following to sync changes made on Kick.", "Tüm kanallar’dan isimle ara veya canlı ve çevrimdışı kanalları ayrı gör. Web’deki değişiklikleri almak için Takip edilenler’de yenile düğmesine bas.") },
+      { icon: "play", title: t("Know when you’re live", "Canlı yayında mısın, geride mi?"),
+        text: t("The LIVE badge stays visible at the live edge, even when controls fade. Hide it under Customize player → Live badge.", "Yayını canlı izlerken kontroller gizlense de CANLI rozeti kalır. Geriden izlerken kaybolur. Oynatıcıyı özelleştir → Canlı rozeti ile kapatabilirsin.") },
+    ],
+  },
+  {
     version: "0.3.0",
     items: [
       { icon: "shield", title: t("Quick moderation", "Hızlı moderasyon"),

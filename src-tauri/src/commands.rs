@@ -131,8 +131,8 @@ pub async fn auth_logout(app: AppHandle) -> Res<()> {
 }
 
 #[tauri::command]
-pub async fn followed_list(app: AppHandle, state: State<'_, AppState>) -> Res<Vec<FollowedChannel>> {
-    let result = state.kick.followed_list().await;
+pub async fn followed_list(app: AppHandle, state: State<'_, AppState>, refresh: bool) -> Res<Vec<FollowedChannel>> {
+    let result = state.kick.followed_list(refresh).await;
     auth::check_unauthorized(&app, result).await
 }
 

@@ -1,3 +1,6 @@
+.follow-status { display: flex; overflow-x: auto; margin-bottom: 16px; }
+.follow-status .segmented { flex: none; font-variant-numeric: tabular-nums; }
+
 .live-rows {
   display: grid;
   gap: 2px;

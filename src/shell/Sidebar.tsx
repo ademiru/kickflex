@@ -191,7 +191,8 @@ function Pinned({ pinned, open, activeSlug }: { pinned: ChannelRef[]; open: bool
   );
 }
 
-function LiveGroup({ title, rows, activeSlug, loading, retry, limit, collapsed, onCollapse }: {
+function LiveGroup({ title, rows, activeSlug, loading, retry, limit, collapsed, onCollapse, totalFollows }: {
+  totalFollows?: number;
   title: string;
   rows: LiveRow[];
   activeSlug: string | null;
@@ -201,9 +202,12 @@ function LiveGroup({ title, rows, activeSlug, loading, retry, limit, collapsed, 
   collapsed: boolean;
   onCollapse: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  // A folded group keeps its heading: it is the only way to unfold it again.
-  if (!rows.length && !loading && !retry && !collapsed) return null;
+  const [moreSuggestions, setMoreSuggestions] = useState(false);
+  const allLive = usePref("allLiveFollows");
+  const expanded = totalFollows === undefined ? moreSuggestions : allLive;
+  const toggle = () => totalFollows === undefined ? setMoreSuggestions(!expanded) : prefs.set({ allLiveFollows: !expanded });
+  // Keep a route to the full list even when everyone is offline.
+  if (!rows.length && !totalFollows && !loading && !retry && !collapsed) return null;
   return (
     <section aria-busy={loading}>
       <Heading title={title} open={!collapsed} onToggle={onCollapse} />
@@ -223,9 +227,17 @@ function LiveGroup({ title, rows, activeSlug, loading, retry, limit, collapsed, 
         <ChannelRow key={channel.slug} channel={channel} stream={stream} active={activeSlug === channel.slug} />
       ))}
       {rows.length > limit && (
-        <button type="button" className="rk-more" aria-expanded={expanded} aria-label={expanded ? t("Show less", "Daha az göster") : t("Show more", "Daha fazla göster")} onClick={() => setExpanded(!expanded)}>
+        <button type="button" className="rk-more" aria-expanded={expanded} aria-label={expanded ? t("Show less", "Daha az göster") : t("Show more", "Daha fazla göster")} onClick={toggle}>
           <Icon name="chevronDown" size={14} />
           <span>{expanded ? t("Show less", "Daha az göster") : t(`${rows.length - limit} more live`, `${rows.length - limit} canlı kanal daha`)}</span>
+        </button>
+      )}
+      {!!totalFollows && (
+        <button type="button" className="rk-more rk-all-follows" onClick={() => navigate({ name: "following" })}
+          aria-label={t(`All ${totalFollows} channels, including offline`, `Tüm kanallar (${totalFollows}), çevrimdışılar dahil`)}
+          data-tip={t("Includes offline channels", "Çevrimdışı kanallar dahil")} data-tip-side="right">
+          <Icon name="forward" size={14} />
+          <span>{t("All channels", "Tüm kanallar")} · {fmtInt(totalFollows)}</span>
         </button>
       )}
       </>}
@@ -297,7 +309,8 @@ export function Sidebar() {
       </div>
       {!!pinned.length && <Pinned pinned={pinned} open={open} activeSlug={activeSlug} />}
       <LiveGroup
-        title={t("Followed channels", "Takip ettiklerin")}
+        title={t("Live follows", "Canlı takipler")}
+        totalFollows={followed.data?.length}
         rows={following}
         activeSlug={activeSlug}
         loading={followed.loading}
