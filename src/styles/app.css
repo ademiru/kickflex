@@ -3045,10 +3045,10 @@ kbd {
 
 .composer-box {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 4px;
-  height: 44px;
-  padding: 0 6px 0 12px;
+  min-height: 44px;
+  padding: 6px 6px 6px 12px;
   border-radius: var(--r8);
   background: var(--s3);
 }
@@ -3068,12 +3068,32 @@ kbd {
 .composer-input {
   flex: 1;
   min-width: 0;
+  field-sizing: content;
+  min-height: 32px;
+  max-height: 112px;
+  padding: 6px 0;
+  resize: none;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
   background: none;
   border: 0;
   font-size: 13px;
+  line-height: 20px;
+}
+
+.composer-input:placeholder-shown { max-height: 32px; overflow: hidden; }
+.composer-box > button { flex: none; }
+.composer-box > .composer-count { line-height: 32px; }
+
+@container chat (max-width: 310px) {
+  .composer { padding-inline: 8px; }
+  .composer-box { gap: 2px; padding-inline: 5px; }
+  .composer-box > .ibtn-glyph { width: 26px; }
 }
 
 .composer-input::placeholder {
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--t4);
 }
 

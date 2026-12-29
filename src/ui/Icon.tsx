@@ -78,6 +78,7 @@ const kickIcons = {
 // Desktop-only actions use the client's 16px outline grid.
 const S = (d: string) => <path d={d} />;
 const desktopIcons = {
+  microphone: <><rect x="5.5" y="1" width="5" height="9" rx="2.5" />{S("M3 7.5a5 5 0 0 0 10 0M8 12.5V15M6 15h4")}</>,
   grip: (
     <g fill="currentColor" stroke="none">
       {[4, 8, 12].flatMap((y) => [6, 10].map((x) => <circle key={`${x}:${y}`} cx={x} cy={y} r="1.1" />))}

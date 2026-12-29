@@ -44,6 +44,8 @@ Multi-view plays up to six streams. Click a picture to hear it and open its chat
 
 ### Chat
 
+- Dictate up to 30 seconds in Turkish or English. Check the draft before sending.
+
 - Pick your **name color and badges** per channel, reply, and complete `@names` and `:emotes` as you type.
 - Highlight or hide words and users, and choose the text size, spacing and badge frames.
 - Moderators get one-click delete, timeout and ban with **Undo**, plus the usual slash commands.
@@ -79,6 +81,7 @@ Every feature and setting is explained in the **[user guide](docs/GUIDE.md)**.
 
 - Your Kick session is stored in Windows Credential Manager. Sign-in cookies stay on your computer in a profile separate from your browser. **Sign out** clears both.
 - History, searches and settings stay on your computer.
+- Voice typing downloads the [Whisper base model](https://huggingface.co/ggerganov/whisper.cpp) from Hugging Face once (60 MB). Audio is processed locally, not saved or uploaded.
 - KickFlex talks to Kick, and to GitHub for updates. In streamer mode it also asks YouTube, Spotify or SoundCloud for the names of requested songs. The optional secure DNS setting uses Cloudflare and Google.
 
 ## Updates
@@ -89,7 +92,7 @@ New versions download in the background. Click **Update** in the top bar to rest
 
 A [React and TypeScript interface](src/) runs in WebView2; a [Tauri 2 app](src-tauri/) connects it to the [Rust client library](crates/kick-core/) that talks to Kick.
 
-You need Windows x64, Node.js 24, the stable Rust MSVC toolchain, Visual Studio C++ Build Tools and the Windows SDK.
+You need Windows x64, Node.js 24, the stable Rust MSVC toolchain, Visual Studio C++ Build Tools, the Windows SDK, CMake and libclang. Set `LIBCLANG_PATH` to your LLVM bin directory or run `pip install --target .clang.local libclang==18.1.1` from the project root.
 
 ```powershell
 npm ci

@@ -12,6 +12,17 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.3.2",
+    items: [
+      { icon: "microphone", title: t("Speak your message", "Mesajını söyle"),
+        text: t("Click the microphone, choose TR or EN and speak for up to 30 seconds. Confirm to add the text to your draft. Only you send it.", "Mikrofona bas, TR veya EN seç ve 30 saniyeye kadar konuş. Onayladığında metin taslağına eklenir. Mesajı sen gönderirsin.") },
+      { icon: "shield", title: t("Your voice stays on your device", "Sesin cihazında kalır"),
+        text: t("The first transcription downloads a 60 MB Whisper model. After that, dictation works offline. KickFlex never uploads or saves your audio.", "İlk kullanımda yaklaşık 60 MB’lık Whisper modeli indirilir. Sonrasında dikte internetsiz de çalışır. KickFlex sesini sunucuya göndermez, diske yazmaz.") },
+      { icon: "chat", title: t("Room for longer messages", "Uzun mesajlara daha çok yer"),
+        text: t("The message box wraps long links and grows up to five lines. Shift+Enter adds a line. Enter sends.", "Uzun bağlantılar bile alt satıra geçer. Mesaj kutusu beş satıra kadar büyür. Shift+Enter ile satır ekle, Enter ile gönder.") },
+    ],
+  },
+  {
     version: "0.3.1",
     items: [
       { icon: "heart", title: t("Beyond the first five", "İlk beşle sınırlı değil"),

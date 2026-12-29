@@ -146,6 +146,8 @@ export const api = {
   channelPlans: (slug: string) => call<ChannelPlans>("channel_plans", { slug }),
   /** Resolves when Kick's payment window closes: true once Kick counted the subscription or the gift. */
   subscribeOpen: (channelId: number, slug: string, gift: boolean) => call<boolean>("subscribe_open", { channelId, slug, gift, language }),
+  chatDictate: (samples: Uint8Array, lang: "tr" | "en") =>
+    invoke<string>("chat_dictate", samples, { headers: { "x-language": lang } }),
   /** `clientRef` is a UUID that comes back with the message. */
   chatSend: (channelId: number, content: string, clientRef: string, replyTo?: string) =>
     call<null>("chat_send", { channelId, content, clientRef, replyTo: replyTo ?? null }),

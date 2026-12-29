@@ -128,6 +128,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `ad_status` | `{}` | `AdStatus { optedIn, blocked, remaining, max, periodSeconds }` for your own channel |
 | `ad_break` | `{ slug, id /* UUID */, seconds: 7 \| 15 }` | `null` once Kick takes the request. Kick always uses your own channel, so another `slug` is refused. Never retried |
 | `channel_about` | `{ slug }` | `{panels: ChannelPanel[], gifters: GiftBoard[]}`: the About panels in the streamer's order and the sub gift leaderboards that are switched on (`week`, `month`, `all`) |
+| `chat_dictate` | Raw mono PCM (16 kHz, signed 16-bit LE, 0.5–30 s), `x-language: tr` or `en` | Local transcript or empty string for silence. Downloads the verified model on first use. No chat send. |
 | `chat_send` | `{ channelId, content, clientRef /* UUID */, replyTo?: string /* parent message id */ }` | `null` once Kick takes it, which doesn't mean it is shown. The message comes back with the same `clientRef`, or `chat:withheld` does. Never retried |
 | `chat_identity` | `{ channelId, userId }` | `ChatIdentity { color, badges: { key, selected, channel, badge }[] }`: your name color and the badges you may wear in this chat |
 | `chat_identity_set` | `{ channelId, userId, color: "#RRGGBB" \| null, badges: string[] }` | The `ChatIdentity` Kick accepted. Kept per channel. One request when the identity was read before. Replaces the whole choice with badge `key`s you have, at most four of the channel's and four others; `null` keeps the color |

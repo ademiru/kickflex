@@ -46,6 +46,8 @@ Arayüz İngilizce açılır. Türkçe için **Settings → Appearance → Langu
 
 ### Sohbet
 
+- Türkçe veya İngilizce 30 saniyeye kadar konuşun. Metni göndermeden önce taslakta kontrol edin.
+
 - Her kanal için **isim renginizi ve rozetlerinizi** seçin, mesajları yanıtlayın, yazarken `@isim` ve `:emote` tamamlayın.
 - Kelimeleri ve kullanıcıları vurgulayın ya da gizleyin; yazı boyutunu, satır aralığını ve rozet çerçevelerini ayarlayın.
 - Moderatörler tek tıkla siler, susturur, yasaklar ve **Geri al** ile döner. Bilinen `/` komutları da çalışır.
@@ -81,6 +83,7 @@ Bütün özellikler ve ayarlar **[kullanım kılavuzunda](docs/GUIDE.tr.md)** an
 
 - Kick oturumunuz Windows Kimlik Bilgisi Yöneticisi'nde saklanır. Giriş çerezleri bilgisayarınızda, tarayıcınızdan ayrı bir profilde kalır. **Çıkış yap** ikisini de siler.
 - Geçmiş, aramalar ve ayarlar bilgisayarınızda kalır.
+- Sesle yazma ilk kullanımda Hugging Face’ten [Whisper base modelini](https://huggingface.co/ggerganov/whisper.cpp) indirir (60 MB). Ses cihazda işlenir, diske yazılmaz ve internete gönderilmez.
 - KickFlex, Kick'e ve güncellemeler için GitHub'a bağlanır. Yayıncı modunda istenen şarkıların adını YouTube, Spotify veya SoundCloud'a sorar. İsteğe bağlı güvenli DNS ayarı Cloudflare ve Google'ı kullanır.
 
 ## Güncellemeler
@@ -91,7 +94,7 @@ Yeni sürümler arka planda iner. Hemen geçmek için üst çubuktaki **Güncell
 
 [React ve TypeScript arayüzü](src/) WebView2'de çalışır; [Tauri 2 uygulaması](src-tauri/) onu Kick ile konuşan [Rust kitaplığına](crates/kick-core/) bağlar.
 
-Windows x64, Node.js 24, kararlı Rust MSVC araç zinciri, Visual Studio C++ Build Tools ve Windows SDK gerekir.
+Windows x64, Node.js 24, kararlı Rust MSVC araç zinciri, Visual Studio C++ Build Tools, Windows SDK, CMake ve libclang gerekir. `LIBCLANG_PATH` değişkenini LLVM bin klasörüne ayarlayın veya proje kökünde `pip install --target .clang.local libclang==18.1.1` çalıştırın.
 
 ```powershell
 npm ci

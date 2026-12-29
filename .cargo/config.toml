@@ -1,0 +1,5 @@
+[env]
+# Generate Windows bindings; the upstream bundled bindings assume Linux types.
+LIBCLANG_PATH = { value = ".clang.local/clang/native", relative = true }
+# Release builds must not target the build machine's CPU.
+GGML_NATIVE = "OFF"

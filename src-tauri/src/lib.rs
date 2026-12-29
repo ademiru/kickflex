@@ -1,6 +1,7 @@
 mod auth;
 mod browser;
 mod commands;
+mod dictation;
 mod grabs;
 mod links;
 mod media;
@@ -193,6 +194,7 @@ pub fn run() {
             commands::channel_points,
             updates::update_ready,
             updates::update_now,
+            dictation::chat_dictate,
             commands::chat_send,
             commands::moderate,
             commands::chat_identity,

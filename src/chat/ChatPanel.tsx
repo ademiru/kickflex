@@ -16,6 +16,7 @@ import { refreshStanding, useChatStanding } from "./role";
 import { commandChoices, insertChoice, suggestions, type Choice } from "./completion";
 import { isFiltered, isMention } from "../state/mentions";
 import { quietRows } from "./quiet";
+import { Dictation } from "./Dictation";
 import { prefs, usePref } from "../state/prefs";
 import { enterStreamer, openStreamer, toggleChat, useCinema } from "../state/view";
 import { player } from "../state/player";
@@ -432,7 +433,8 @@ function Composer({
   const slow = moderator ? null : modes?.slow;
   const [picker, setPicker] = useState<"all" | "favorites" | null>(null);
   const [cooldown, setCooldown] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const [dictating, setDictating] = useState(false);
   const pickerBtn = useRef<HTMLButtonElement>(null);
   const [styling, setStyling] = useState(false);
   const stylingBtn = useRef<HTMLButtonElement>(null);
@@ -440,6 +442,9 @@ function Composer({
   const channelName = useChat((s) => s.target?.name) ?? slug;
   const emotes = useQuery<EmoteSet[]>(`emotes:${slug}`, () => api.channelEmotes(slug), 10 * 60_000);
   const silenced = !!muted || !!lock;
+  useEffect(() => {
+    if (silenced || !me) setDictating(false);
+  }, [silenced, me]);
   const [caret, setCaret] = useState(-1);
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<{ text: string; reply: ChatMessage | null } | null>(null);
@@ -450,8 +455,8 @@ function Composer({
     }
     return byName;
   }, [emotes.data]);
-  const completion = useMemo(() => !silenced && !picker && caret >= 0
-    ? (moderator && commandChoices(text, caret, COMMANDS)) || suggestions(text, caret, text.includes("@") ? speakers(room) : [], catalog.values()) : null, [text, caret, catalog, silenced, picker, moderator, room]);
+  const completion = useMemo(() => !dictating && !silenced && !picker && caret >= 0
+    ? (moderator && commandChoices(text, caret, COMMANDS)) || suggestions(text, caret, text.includes("@") ? speakers(room) : [], catalog.values()) : null, [text, caret, catalog, silenced, picker, moderator, room, dictating]);
   const selected = completion && index < completion.choices.length ? index : 0;
   const choose = (choice: Choice) => {
     if (!completion) return;
@@ -666,19 +671,41 @@ function Composer({
         ))}
       </div>}
       <div className="composer-box">
+        {dictating && me && !silenced && <Dictation onFinish={words => {
+          setDictating(false);
+          const field = input.current;
+          if (!field) return;
+          const left = text.slice(0, field.selectionStart);
+          const right = text.slice(field.selectionEnd);
+          const insert = (/\S$/.test(left) ? " " : "") + words + (/^\S/.test(right) ? " " : "");
+          const next = left + insert + right;
+          if (words && next.length > MAX_LEN) {
+            toast(t("Dictation exceeds the message limit. Try a shorter phrase.", "Dikte mesaj sınırını aşıyor. Daha kısa konuşmayı dene."));
+          } else if (words) {
+            setText(next);
+          }
+          requestAnimationFrame(() => {
+            if (input.current !== field) return;
+            field.focus();
+            if (words && next.length <= MAX_LEN) {
+              const end = left.length + insert.length;
+              field.setSelectionRange(end, end);
+            }
+          });
+        }} />}
         {me && <IdentityButton me={me} channelId={channelId} open={styling} onToggle={() => setStyling(!styling)} buttonRef={stylingBtn} />}
-        <input
+        <textarea
           ref={input}
+          rows={1}
           className="composer-input"
           value={text}
           maxLength={MAX_LEN}
           placeholder={silenced ? t("You can't chat right now", "Şu an yazamazsın") : placeholder}
           disabled={silenced}
           spellCheck={false}
-          role="combobox"
           aria-label={t("Chat message", "Sohbet mesajı")}
           aria-autocomplete="list"
-          aria-expanded={!!completion}
+          aria-haspopup="listbox"
           aria-controls={completion ? "chat-choices" : undefined}
           aria-activedescendant={completion ? `chat-choice-${selected}` : undefined}
           onBlur={() => setCaret(-1)}
@@ -723,6 +750,17 @@ function Composer({
           }}
         />
         {text.length > MAX_LEN - 80 && <span className="composer-count tnum">{MAX_LEN - text.length}</span>}
+        {me && <IconButton
+          variant="glyph"
+          icon="microphone"
+          tip={t("Voice typing · on device · 30 s", "Sesle yaz · cihazda · 30 sn")}
+          disabled={silenced || text.length >= MAX_LEN}
+          onClick={() => {
+            setPicker(null);
+            setStyling(false);
+            setDictating(true);
+          }}
+        />}
         <IconButton
           ref={pickerBtn}
           data-prize-home="emote"

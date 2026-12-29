@@ -67,6 +67,10 @@ Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–
 
 ## Sohbet
 
+Uzun mesajlarda kutu beş satıra kadar büyür. `Shift+Enter` yeni satır açar, `Enter` gönderir.
+
+**Sesle yaz.** Mikrofonu açıp konuşun. Ses seviyesini ve süreyi kutuda görebilirsiniz. `TR` / `EN` ile dili seçin. Onay düğmesi kaydı durdurup metni imlece ekler; 30 saniyede kayıt otomatik olarak metne çevrilir. Çarpıyla iptal edin. Mesaj kendiliğinden gönderilmez. İlk kullanımda yaklaşık 60 MB Whisper modeli indirilir. Mikrofon izni ve AVX2, FMA, F16C, BMI2 destekli işlemci gerekir. Ses bilgisayarda işlenir, diske kaydedilmez ve sunucuya gönderilmez.
+
 Sohbet başlığındaki büyüteçle o paneldeki mesajları kullanıcı adına veya metne göre arayın. `Enter` ve `Shift+Enter` sonuçlar arasında gezinir. `Esc` önce aramayı temizler, sonra kapatır.
 
 - Mesaj kutusunun solundaki rozet düğmesi o kanaldaki **isim renginizi** ve **rozetlerinizi** belirler: en fazla dört kanal rozeti ve dört Kick rozeti. Değişiklikler hemen Kick hesabınıza kaydedilir.

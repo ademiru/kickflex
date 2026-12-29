@@ -67,6 +67,10 @@ Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear
 
 ## Chat
 
+The message box grows up to five lines. `Shift+Enter` adds a line; `Enter` sends.
+
+**Voice typing.** Click the microphone and speak. Watch the level and timer, choose `TR` or `EN`, and confirm to insert text at the cursor. Recording ends and transcription starts automatically at 30 seconds. Use the cross to cancel. Nothing is sent to chat until you send it. The first transcription downloads a roughly 60 MB Whisper model. Requires microphone access and a CPU with AVX2, FMA, F16C and BMI2. Audio stays in memory on your device.
+
 Use the magnifier in the chat header to search that pane by name or text. `Enter` and `Shift+Enter` move between results. `Esc` clears the query, then closes search.
 
 - The badge button left of the message field sets your **name color** and **badges** in that channel: up to four of the channel's and four of your Kick badges. Changes are saved to your Kick account at once.
