@@ -143,6 +143,7 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 | `Alt+←` `Alt+→` | Geri ve ileri. Oklara sağ tıklayınca sayfa listesi açılır. |
 | `F5` | Sayfayı yenile |
 | `Ctrl+T` `Ctrl+W` | Sekme aç veya kapat |
+| `Ctrl+Shift+T` | Son kapatılan sekmeyi gezinme geçmişiyle aç (bu oturumdaki son 12 sekme) |
 | `Ctrl+Tab` `Ctrl+1`–`9` | Sonraki sekme veya seçilen sekme |
 | `Boşluk` veya `K` | Oynat ya da duraklat |
 | `M` | Sesi kapat veya aç |
@@ -165,7 +166,7 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 
 **Giriş yap → Google ile devam et** veya **Kick ile giriş yap** seçeneğini kullanın. Giriş çerezleri bu cihazda, tarayıcınızdan ayrı bir WebView2 profilinde kalır; bu profil Google girişinizi de hatırlayabilir. Kick oturumu güncellemeler arasında Windows Kimlik Bilgisi Yöneticisi'nde saklanır. **Çıkış yap** ikisini de siler. Kick oturumun süresini yine de sonlandırabilir.
 
-Ayarlar, aramalar, izleme geçmişi ve kaldığınız yerler, çıkış yapsanız da bu cihazda kalır. Geçmişi **Son izlenenler → Geçmişi temizle** ile silebilirsiniz.
+Ayarlar, aramalar, izleme geçmişi ve kaldığınız yerler, çıkış yapsanız da bu cihazda kalır. **Son izlenenler** bölümünde kanala veya başlığa göre arayabilir, türe göre filtreleyebilir veya **Yarım kalanlar** ile bitirmediğiniz yayınlara dönebilirsiniz. **Geçmişi temizle** yalnızca filtre sonuçlarını değil, tüm listeyi siler.
 
 Yayıncı modunda istenen şarkıların adını göstermek için KickFlex, sıradaki bağlantıları YouTube, Spotify veya SoundCloud'a sorar.
 

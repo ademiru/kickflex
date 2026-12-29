@@ -1,4 +1,4 @@
-import Hls, { ErrorTypes, Events, type ErrorData } from "hls.js";
+import type Hls from "hls.js";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api, toApiError } from "../api/commands";
 import { on } from "../api/events";
@@ -6,6 +6,7 @@ import type { Channel, Clip, Live, Vod } from "../api/types";
 import { t } from "../lib/i18n";
 import { fetchQuery, updateQueryData } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
+import { loadHls, type HlsModule } from "../player/hls";
 import { createIpcLoader } from "../player/ipcLoader";
 import { LiveSync } from "../player/liveSync";
 import { watchRecording } from "../player/recording";
@@ -273,7 +274,8 @@ export function setPodcast(on: boolean) {
   }
 }
 
-function attachHls(url: string, seq: number, opts: { live: boolean; startAt?: number }) {
+function attachHls({ default: Hls, Events, ErrorTypes }: HlsModule, url: string, seq: number, opts: { live: boolean; startAt?: number }) {
+  if (seq !== loadSeq) return;
   const h = new Hls({
     enableWorker: true,
     lowLatencyMode: false, // LiveSync holds the distance to live; hls.js would fight it
@@ -336,15 +338,15 @@ function attachHls(url: string, seq: number, opts: { live: boolean; startAt?: nu
     });
   }
   h.on(Events.ERROR, (_e, d) => {
-    if (seq === loadSeq && d.fatal) recover(d, seq, opts.live);
+    if (seq === loadSeq && d.fatal) recover(d.type === ErrorTypes.MEDIA_ERROR, seq, opts.live);
   });
   h.loadSource(url);
   h.attachMedia(video);
 }
 
-function recover(d: ErrorData, seq: number, live: boolean) {
+function recover(mediaError: boolean, seq: number, live: boolean) {
   if (!hls) return;
-  if (d.type === ErrorTypes.MEDIA_ERROR && attempts === 0) {
+  if (mediaError && attempts === 0) {
     attempts++;
     hls.recoverMediaError();
     startPlayback(seq);
@@ -387,7 +389,10 @@ function reconnect(seq: number, live: boolean) {
 /** Asks Kick for the source's current address and plays it. */
 async function load(source: Source, seq: number, startAt?: number) {
   if (source.kind === "live") {
-    const ch = await fetchQuery(`channel:${source.channel.slug}`, () => api.channelGet(source.channel.slug));
+    const [engine, ch] = await Promise.all([
+      loadHls(),
+      fetchQuery(`channel:${source.channel.slug}`, () => api.channelGet(source.channel.slug)),
+    ]);
     if (seq !== loadSeq) return;
     noteChannel(ch);
     if (!ch.live?.playbackUrl) {
@@ -395,13 +400,15 @@ async function load(source: Source, seq: number, startAt?: number) {
       return;
     }
     player.set({ source: { ...source, live: ch.live } });
-    attachHls(ch.live.playbackUrl, seq, { live: true });
+    attachHls(engine, ch.live.playbackUrl, seq, { live: true });
   } else {
-    const url =
+    const [engine, url] = await Promise.all([
+      loadHls(),
       source.kind === "vod"
-        ? (await api.vodSource(source.channel.id, source.vod.id)).playbackUrl
-        : (await api.clipSource(source.clip.id)).videoUrl;
-    if (seq === loadSeq) attachHls(url, seq, { live: false, startAt });
+        ? api.vodSource(source.channel.id, source.vod.id).then(src => src.playbackUrl)
+        : api.clipSource(source.clip.id).then(src => src.videoUrl),
+    ]);
+    attachHls(engine, url, seq, { live: false, startAt });
   }
 }
 
@@ -451,7 +458,10 @@ export function playLive(channel: Channel) {
     fail(t("Couldn’t get the stream URL", "Yayın adresi alınamadı"));
     return;
   }
-  attachHls(live.playbackUrl, seq, { live: true });
+  const url = live.playbackUrl;
+  void loadHls().then(engine => attachHls(engine, url, seq, { live: true })).catch((e: unknown) => {
+    if (seq === loadSeq) fail(ERROR_COPY[toApiError(e).kind].title);
+  });
   if (prefs.get().autoTheater && !prefs.get().podcast) player.set({ theater: true });
 }
 
@@ -470,14 +480,14 @@ export async function playVod(channel: PlayChannel, vod: Vod, from?: number) {
     channel: { slug: pc.slug, name: pc.name, avatar: pc.avatar },
   });
   try {
-    const src = await api.vodSource(channel.id, vod.id);
+    const [engine, src] = await Promise.all([loadHls(), api.vodSource(channel.id, vod.id)]);
     if (seq !== loadSeq) return;
     const saved = library.get().progress[vod.id];
     const dur = src.durationMs / 1000;
     // A broadcast that is still on has no length yet.
     const startAt = from !== undefined && (!dur || from < dur) ? Math.max(0, from) : saved && saved.t > 10 && saved.t < dur - 30 ? saved.t : undefined;
     player.set({ duration: dur || player.get().duration });
-    attachHls(src.playbackUrl, seq, { live: false, startAt });
+    attachHls(engine, src.playbackUrl, seq, { live: false, startAt });
   } catch (e) {
     if (seq === loadSeq) fail(ERROR_COPY[toApiError(e).kind].title);
   }
@@ -540,9 +550,8 @@ export async function playClip(channel: Channel, clip: Clip) {
     channel: { slug: pc.slug, name: pc.name, avatar: pc.avatar },
   });
   try {
-    const src = await api.clipSource(clip.id);
-    if (seq !== loadSeq) return;
-    attachHls(src.videoUrl, seq, { live: false });
+    const [engine, src] = await Promise.all([loadHls(), api.clipSource(clip.id)]);
+    attachHls(engine, src.videoUrl, seq, { live: false });
   } catch (e) {
     if (seq === loadSeq) fail(ERROR_COPY[toApiError(e).kind].title);
   }
@@ -550,6 +559,8 @@ export async function playClip(channel: Channel, clip: Clip) {
 
 /** Fetches (or reuses) the channel, then plays. For lists that only know the slug. */
 export async function withChannel(slug: string, run: (c: Channel) => void | Promise<void>) {
+  // Start the download while resolving the channel. Playback handles errors if it needs the engine.
+  void loadHls();
   try {
     const ch = await fetchQuery(`channel:${slug}`, () => api.channelGet(slug));
     noteChannel(ch);

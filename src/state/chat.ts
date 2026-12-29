@@ -127,6 +127,20 @@ function createRoom(id: number) {
   /** Deletions of messages not on screen (yet): Kick can remove one before the feed brings it. */
   const gone = new Map<string, Fate>();
 
+  // Index both lists. History is supplied as-is, so two history rows can share an id.
+  const retained = new Map<string, number>();
+
+  function trim(list: Row[]) {
+    if (list.length <= MAX_ROWS) return list;
+    for (let i = 0; i < list.length - MAX_ROWS; i++) {
+      const id = list[i].id;
+      const count = retained.get(id)!;
+      if (count === 1) retained.delete(id);
+      else retained.set(id, count - 1);
+    }
+    return list.slice(-MAX_ROWS);
+  }
+
   let queue: Op[] = [];
   let frame = 0;
 
@@ -143,36 +157,41 @@ function createRoom(id: number) {
     const s = chat.get();
     let rows = s.rows;
     let pending = s.pending;
-    let copied = false;
-    const own = () => {
-      if (!copied) {
-        rows = rows.slice();
-        pending = pending.slice();
-        copied = true;
-      }
-    };
     for (const op of ops) {
-      own();
       if (op.t === "add") {
-        if (rows.some((r) => r.id === op.row.id) || pending.some((r) => r.id === op.row.id)) continue;
         let row = op.row;
+        if (retained.has(row.id)) continue;
+        retained.set(row.id, 1);
         const fate = gone.get(row.id);
         if (row.kind === "msg" && fate) row = { ...row, deleted: true, fate };
         if (row.kind === "msg" && !row.deleted) feed.capture(row.m);
         if (row.kind === "activity") row.parts = feed.captureActivity(row.id, row.a, row.at);
-        (s.paused ? pending : rows).push(row);
-      } else if (op.t === "retire") {
-        for (const list of [rows, pending]) {
-          const index = list.findIndex((r) => r.id === op.row.id);
-          if (index >= 0) list[index] = op.row;
+        if (s.paused) {
+          if (pending === s.pending) pending = pending.slice();
+          pending.push(row);
+        } else {
+          if (rows === s.rows) rows = rows.slice();
+          rows.push(row);
         }
+      } else if (op.t === "retire") {
+        const replace = (list: Row[]) => {
+          const index = list.findIndex((r) => r.id === op.row.id);
+          if (index < 0) return list;
+          const next = list.slice();
+          next[index] = op.row;
+          return next;
+        };
+        rows = replace(rows);
+        pending = replace(pending);
       } else if (op.t === "drop") {
+        if (!retained.delete(op.id)) continue;
         rows = rows.filter((r) => r.id !== op.id);
         pending = pending.filter((r) => r.id !== op.id);
       } else if (op.t === "delete") {
         feed.deleted(op.id);
         gone.set(op.id, op.fate);
         if (gone.size > 200) gone.delete(gone.keys().next().value!);
+        if (!retained.has(op.id)) continue;
         const mark = (r: Row): Row => (r.kind === "msg" && r.id === op.id ? { ...r, deleted: true, fate: r.fate ?? op.fate } : r);
         rows = rows.map(mark);
         pending = pending.map(mark);
@@ -185,12 +204,13 @@ function createRoom(id: number) {
         pending = pending.map(mark);
       } else {
         feed.chatCleared();
+        retained.clear();
         rows = [];
         pending = [];
       }
     }
-    if (rows.length > MAX_ROWS) rows = rows.slice(-MAX_ROWS);
-    if (pending.length > MAX_ROWS) pending = pending.slice(-MAX_ROWS);
+    rows = trim(rows);
+    pending = trim(pending);
     feed.publish();
     chat.set({ rows, pending });
   }
@@ -243,9 +263,8 @@ function createRoom(id: number) {
       const msgs = target && (await api.chatHistory(target.channelId).catch(() => null));
       if (!msgs || my !== seq) return null;
       const me = auth.get().me?.id;
-      const have = new Set([...chat.get().rows, ...chat.get().pending].map((r) => r.id));
       for (const m of msgs) {
-        if (m.user.id !== me || have.has(m.id) || log.byId.has(m.id)) continue;
+        if (m.user.id !== me || retained.has(m.id) || log.byId.has(m.id)) continue;
         logMessage(m);
         enqueue({ t: "add", row: msgRow(m) });
         outbox.arrived(m);
@@ -357,10 +376,8 @@ function createRoom(id: number) {
       if (tries > 1) window.setTimeout(() => my === seq && void fillGap(channelId, since, my, tries - 1), 6000);
       return;
     }
-    const { rows, pending } = chat.get();
-    const have = new Set([...rows, ...pending].map((r) => r.id));
     for (const m of msgs) {
-      if (have.has(m.id) || log.byId.has(m.id) || Date.parse(m.at) < since) continue;
+      if (retained.has(m.id) || log.byId.has(m.id) || Date.parse(m.at) < since) continue;
       if (m.user.id === auth.get().me?.id) outbox.arrived(m);
       logMessage(m);
       enqueue({ t: "add", row: msgRow(m) });
@@ -384,6 +401,7 @@ function createRoom(id: number) {
     if (prev) api.chatLeave(prev.channelId).catch(() => {});
     queue = [];
     gone.clear();
+    retained.clear();
     outbox.reset();
     dropWaiting();
     resetLog(t?.channelId ?? null);
@@ -420,10 +438,9 @@ function createRoom(id: number) {
           heardAt = Math.max(heardAt, Date.parse(m.at) || 0);
         }
         feed.publish();
-        chat.set({
-          rows: msgs.slice(-MAX_ROWS).map(msgRow),
-          history: "ready",
-        });
+        const rows = msgs.slice(-MAX_ROWS).map(msgRow);
+        for (const row of rows) retained.set(row.id, (retained.get(row.id) ?? 0) + 1);
+        chat.set({ rows, history: "ready" });
       })
       .catch((e: unknown) => {
         if (my !== seq) return;
@@ -477,8 +494,8 @@ function createRoom(id: number) {
   function setPaused(paused: boolean) {
     const s = chat.get();
     if (s.paused === paused) return;
-    if (paused) chat.set({ paused });
-    else chat.set({ paused, rows: [...s.rows, ...s.pending].slice(-MAX_ROWS), pending: [] });
+    if (paused || !s.pending.length) chat.set({ paused });
+    else chat.set({ paused, rows: trim(s.rows.concat(s.pending)), pending: [] });
   }
 
   // ---------------------------------------------------------------- events

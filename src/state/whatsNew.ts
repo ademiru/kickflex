@@ -12,6 +12,17 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.2.3",
+    items: [
+      { icon: "history", title: t("Reopen a closed tab", "Kapattığın sekmeyi geri aç"),
+        text: t("Press Ctrl+Shift+T to bring back a tab and its back and forward history. Press again for the one before it.", "Ctrl+Shift+T ile sekmeyi geri ve ileri geçmişiyle birlikte aç. Bir kez daha basarsan önceki sekme gelir.") },
+      { icon: "search", title: t("Find where you left off", "Kaldığın yayını bul"),
+        text: t("Search Recently watched by channel or title. Choose Continue watching to see only unfinished broadcasts.", "Son izlenenler’de kanal veya başlık ara. Yarım kalanlar ile sadece bitirmediğin yayınları gör.") },
+      { icon: "play", title: t("A lighter start", "Daha hafif açılış"),
+        text: t("The video engine now loads on demand. Busy chats and updates to followed channels also take less work.", "Video motoru artık ihtiyaç olduğunda yüklenir. Yoğun sohbette ve takip listen yenilenirken uygulama daha az işlem yapar.") },
+    ],
+  },
+  {
     version: "0.2.2",
     items: [
       { icon: "link", title: t("Kick links from Discord open here", "Discord'daki Kick bağlantıları burada açılır"), setup: "app",

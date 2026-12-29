@@ -194,6 +194,10 @@ function MessageList({ actions, personal, rows: all, pending = 0, paused, histor
         || m.badges.some(b => b.type === "moderator" || b.type === "broadcaster");
     });
   }, [filtered, quiet, actions]);
+  // While paused, only the pending count changes. Keep the visible subtree intact.
+  const messages = useMemo(() => rows.map((r) => (
+    <MessageRow key={r.id} row={r} actions={actions} />
+  )), [rows, actions]);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const intent = useRef(0);
@@ -259,9 +263,7 @@ function MessageList({ actions, personal, rows: all, pending = 0, paused, histor
           )}
           {history === "ready" && rows.length === 0 && <div className="chat-empty">{replay
             ? t("No messages at this point", "Bu bölümde mesaj yok") : t("No messages yet", "Henüz mesaj yok")}</div>}
-          {rows.map((r) => (
-            <MessageRow key={r.id} row={r} actions={actions} />
-          ))}
+          {messages}
           {replay && historyError && rows.length > 0 && <ErrorState error={historyError} onRetry={retryChat} compact />}
         </div>
       </div>

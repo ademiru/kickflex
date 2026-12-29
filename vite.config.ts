@@ -12,8 +12,8 @@ export default defineConfig(() => ({
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
-  // Desktop app loaded from disk: one bundle (hls.js included) beats extra round trips.
-  build: { chunkSizeWarningLimit: 1500 },
+  // Playback loads separately; keep the initial bundle below 1 MB.
+  build: { chunkSizeWarningLimit: 1000 },
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,

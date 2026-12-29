@@ -15,9 +15,10 @@ type Entry = {
 };
 
 const cache = new Map<string, Entry>();
-const listeners = new Map<string, Set<() => void>>();
-/** Last fetcher per key, so invalidation can refetch what is on screen. */
-const fetchers = new Map<string, () => Promise<unknown>>();
+type Fetcher = () => Promise<unknown>;
+// A component can switch keys while another still watches the old one.
+const listeners = new Map<string, Map<() => void, Fetcher>>();
+const fetcherFor = (key: string) => listeners.get(key)?.values().next().value;
 
 // ---------------------------------------------------------------- kept on disk
 
@@ -54,16 +55,16 @@ function retryLater(key: string, tries: number) {
   const wait = Math.min(RETRY_FIRST * 2 ** (tries - 1), RETRY_LONGEST) * (0.8 + Math.random() * 0.4);
   retries.set(key, window.setTimeout(() => {
     retries.delete(key);
-    const fn = fetchers.get(key);
+    const fn = fetcherFor(key);
     const entry = cache.get(key);
-    if (!fn || !listeners.get(key)?.size || entry?.inflight || !entry?.error) return;
+    if (!fn || entry?.inflight || !entry?.error) return;
     cache.set(key, { ...entry, quiet: true });
     fetchQuery(key, fn).catch(() => {});
   }, wait));
 }
 
 function notify(key: string) {
-  listeners.get(key)?.forEach((fn) => fn());
+  listeners.get(key)?.forEach((_, notifyView) => notifyView());
 }
 
 /** Fetches through the shared cache. Concurrent callers share one request. */
@@ -112,8 +113,8 @@ export function invalidate(prefix: string) {
   for (const [key, e] of cache) {
     if (!key.startsWith(prefix)) continue;
     e.at = 0;
-    const fn = fetchers.get(key);
-    if (fn && listeners.get(key)?.size) fetchQuery(key, fn).catch(() => {});
+    const fn = fetcherFor(key);
+    if (fn) fetchQuery(key, fn).catch(() => {});
   }
 }
 
@@ -129,9 +130,9 @@ export function expireAll() {
 /** Asks again for everything on screen; false when Kick refused any of it. */
 export async function refetchShown(): Promise<boolean> {
   const running: Promise<unknown>[] = [];
-  for (const [key, shown] of listeners) {
-    const fn = fetchers.get(key);
-    if (shown.size && fn && !justRead(cache.get(key))) running.push(fetchQuery(key, fn));
+  for (const key of listeners.keys()) {
+    const fn = fetcherFor(key);
+    if (fn && !justRead(cache.get(key))) running.push(fetchQuery(key, fn));
   }
   return (await Promise.allSettled(running)).every((r) => r.status === "fulfilled");
 }
@@ -151,7 +152,7 @@ export type Query<T> = {
  */
 export function useQuery<T>(key: string | null, fn: () => Promise<T>, staleMs = 30_000): Query<T> {
   const fnRef = useRef(fn);
-  fnRef.current = fn;
+  useEffect(() => { fnRef.current = fn; });
   const [, force] = useState(0);
   const entry = key ? entryOf(key) : undefined;
 
@@ -160,18 +161,17 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>, staleMs = 
     fetchQuery(key, () => fnRef.current()).catch(() => {});
   }, [key]);
 
-  if (key) fetchers.set(key, () => fnRef.current());
-
   useEffect(() => {
     if (!key) return;
-    let set = listeners.get(key);
-    if (!set) listeners.set(key, (set = new Set()));
-    const fn = () => force((n) => n + 1);
-    set.add(fn);
+    let views = listeners.get(key);
+    if (!views) listeners.set(key, (views = new Map()));
+    const refresh = () => force((n) => n + 1);
+    views.set(refresh, () => fnRef.current());
     const e = cache.get(key);
     if (!e || (!e.inflight && Date.now() - e.at > staleMs)) run();
     return () => {
-      set.delete(fn);
+      views.delete(refresh);
+      if (!views.size) listeners.delete(key);
     };
   }, [key, run, staleMs]);
 

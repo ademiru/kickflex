@@ -1,7 +1,8 @@
-import Hls, { ErrorTypes, Events } from "hls.js";
+import type Hls from "hls.js";
 import { api, toApiError } from "../api/commands";
 import type { Channel } from "../api/types";
 import { fetchQuery } from "../lib/query";
+import { loadHls, type HlsModule } from "../player/hls";
 import { createIpcLoader } from "../player/ipcLoader";
 import { LiveSync } from "../player/liveSync";
 import { noteChannel } from "../state/live";
@@ -115,13 +116,16 @@ export class LiveTile {
     const run = ++this.run;
     this.detach();
     try {
-      const channel = await fetchQuery(`channel:${this.slug}`, () => api.channelGet(this.slug));
+      const [engine, channel] = await Promise.all([
+        loadHls(),
+        fetchQuery(`channel:${this.slug}`, () => api.channelGet(this.slug)),
+      ]);
       if (this.closed || run !== this.run) return;
       noteChannel(channel);
       this.set({ channel });
       if (channel.live?.playbackUrl) {
         if (this.state.phase === "offline") this.set({ phase: "loading" });
-        this.attach(channel.live.playbackUrl);
+        this.attach(engine, channel.live.playbackUrl);
         return;
       }
       // Not live: look again now and then, and the picture starts by itself.
@@ -153,7 +157,7 @@ export class LiveTile {
     this.timer = window.setTimeout(() => void this.load(), RETRY_MS[this.attempts++]);
   }
 
-  private attach(url: string) {
+  private attach({ default: Hls, Events, ErrorTypes }: HlsModule, url: string) {
     const h = new Hls({
       enableWorker: true,
       lowLatencyMode: false,

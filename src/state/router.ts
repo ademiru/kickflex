@@ -153,11 +153,29 @@ export function selectTab(id: number) {
   router.set({ active: id });
 }
 
+// Keep navigation history, not mounted pages, players or account data.
+const closed: { tab: Tab; at: number }[] = [];
+
+export function restoreClosedTab(): "empty" | "full" | "restored" {
+  const { tabs } = router.get();
+  if (!closed.length) return "empty";
+  if (tabs.length >= MAX_TABS) return "full";
+  rememberScroll();
+  const { tab, at } = closed.pop()!;
+  const next = tabs.slice();
+  next.splice(at, 0, tab);
+  router.set({ tabs: next, active: tab.id });
+  return "restored";
+}
+
 /** The last tab stays: without one there is no page to show. */
 export function closeTab(id: number) {
   const { tabs, active } = router.get();
   const at = tabs.findIndex((tab) => tab.id === id);
   if (at < 0 || tabs.length === 1) return;
+  if (id === active) rememberScroll();
+  closed.push({ tab: tabs[at], at });
+  if (closed.length > MAX_TABS) closed.shift();
   const next = tabs.filter((tab) => tab.id !== id);
   router.set({ tabs: next, active: id === active ? next[Math.min(at, next.length - 1)].id : active });
 }

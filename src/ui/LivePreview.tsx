@@ -1,7 +1,7 @@
-import Hls, { Events } from "hls.js";
 import { useEffect, useRef } from "react";
 import { api, toApiError } from "../api/commands";
 import { fetchQuery } from "../lib/query";
+import { loadHls, type HlsModule } from "../player/hls";
 import { createIpcLoader } from "../player/ipcLoader";
 import { usePref } from "../state/prefs";
 import "./livePreview.css";
@@ -34,7 +34,7 @@ function choose() {
 }
 
 /** Returns its disposer. `failed` runs at most once, when the picture breaks or takes too long. */
-function play(host: HTMLElement, url: string, failed: () => void) {
+function play({ default: Hls, Events }: HlsModule, host: HTMLElement, url: string, failed: () => void) {
   const video = document.createElement("video");
   video.muted = video.defaultMuted = true;
   video.volume = 0;
@@ -88,7 +88,7 @@ export function LivePreview({ slug, active, ambient = false, sidebar = false }: 
   const host = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = host.current;
-    if (!el || !Hls.isSupported()) return;
+    if (!el) return;
     const candidate: Candidate = {
       ambient,
       start() {
@@ -103,8 +103,13 @@ export function LivePreview({ slug, active, ambient = false, sidebar = false }: 
             if (left) again = window.setTimeout(attempt, 700 * 2 ** (RETRIES - left), left - 1);
             else delete el.dataset.loading;
           };
-          void fetchQuery(`playback:${slug}`, () => api.livePlayback(slug), left === RETRIES ? 60_000 : 0).then((url) => {
-            if (!cancelled) dispose = play(el, url, retry);
+          void Promise.all([
+            loadHls(),
+            fetchQuery(`playback:${slug}`, () => api.livePlayback(slug), left === RETRIES ? 60_000 : 0),
+          ]).then(([engine, url]) => {
+            if (cancelled) return;
+            if (engine.default.isSupported()) dispose = play(engine, el, url, retry);
+            else delete el.dataset.loading;
           }, (error: unknown) => {
             if (toApiError(error).kind !== "notFound") retry();
             else if (!cancelled) delete el.dataset.loading;

@@ -4,7 +4,7 @@ import { on } from "../api/events";
 import type { Channel as Ch, Clip, LiveCard, Page as P, Vod } from "../api/types";
 import { fmtAgo, fmtClock, fmtCompact, fmtDate, fmtInt, LANGUAGES } from "../lib/format";
 import { t } from "../lib/i18n";
-import { useQuery, type Query } from "../lib/query";
+import { fetchQuery, useQuery, type Query } from "../lib/query";
 import { useStore } from "../lib/store";
 import { channelMenu } from "../state/actions";
 import { useStanding } from "../chat/role";
@@ -401,14 +401,14 @@ export function ChannelPage({ slug }: { slug: string }) {
         return;
       }
       if (!notificationsQuiet()) toast(t(`${ch.name} is live`, `${ch.name} yayına başladı`));
-      api.channelGet(ch.slug).then(
+      fetchQuery(`channel:${ch.slug}`, () => api.channelGet(ch.slug)).then(
         (fresh) => {
           noteChannel(fresh);
-          reload();
+          refreshRef(fresh);
           const src = player.get().source;
           if (fresh.live && (!src || (src.channel.slug === ch.slug && src.kind === "live"))) playLive(fresh);
         },
-        () => reload(),
+        () => {}, // fetchQuery already reports the error and retries transient failures.
       );
     });
   }, [ch, reload]);

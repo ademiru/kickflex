@@ -15,17 +15,23 @@ export type LiveInfo = { live: boolean; viewers: number; title: string | null };
 /** Last known live state per channel slug, fed by followed_list, channel_get and polling. */
 export const liveStatus = createStore({ map: {} as Record<string, LiveInfo> });
 
-function record(entries: [string, LiveInfo][]) {
-  const map = { ...liveStatus.get().map };
+function record(channels: readonly Pick<FollowedChannel, "slug" | "live">[]) {
+  const previous = liveStatus.get().map;
+  let map = previous;
   const { bells } = library.get();
-  for (const [slug, info] of entries) {
+  for (const { slug, live } of channels) {
     const before = map[slug];
-    map[slug] = info;
-    const bell = bells.find((b) => b.slug === slug);
-    if (bell && before && !before.live && info.live) {
+    const viewers = live?.viewers ?? 0;
+    const title = live?.title ?? null;
+    if (before && before.live === !!live && before.viewers === viewers && before.title === title) continue;
+    if (map === previous) map = { ...previous };
+    map[slug] = { live: !!live, viewers, title };
+    if (before && !before.live && live) {
+      const bell = bells.find((b) => b.slug === slug);
+      if (!bell) continue;
       const now = Date.now();
       // Quiet hours silence the toast; the inbox still has it in the morning.
-      addNote({ id: `live:${slug}:${Math.floor(now / 1_800_000)}`, kind: "live", title: t(`${bell.name} is live`, `${bell.name} yayında`), text: info.title, slug, image: bell.avatar }, now);
+      addNote({ id: `live:${slug}:${Math.floor(now / 1_800_000)}`, kind: "live", title: t(`${bell.name} is live`, `${bell.name} yayında`), text: title, slug, image: bell.avatar }, now);
       if (!notificationsQuiet()) toast(
         t(`${bell.name} is live`, `${bell.name} yayında`),
         { label: t("Watch", "İzle"), run: () => navigate({ name: "channel", slug }) },
@@ -33,15 +39,15 @@ function record(entries: [string, LiveInfo][]) {
       );
     }
   }
-  liveStatus.set({ map });
+  if (map !== previous) liveStatus.set({ map });
 }
 
 export function noteChannel(c: Channel) {
-  record([[c.slug, { live: !!c.live, viewers: c.live?.viewers ?? 0, title: c.live?.title ?? null }]]);
+  record([c]);
 }
 
 export function noteFollowed(list: FollowedChannel[]) {
-  record(list.map((f) => [f.slug, { live: !!f.live, viewers: f.live?.viewers ?? 0, title: f.live?.title ?? null }]));
+  record(list);
 }
 
 export function fetchFollowed(): Promise<FollowedChannel[]> {

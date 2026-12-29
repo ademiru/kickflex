@@ -141,6 +141,7 @@ Type in **Find a setting** to search all sections. **Reset section** can be undo
 | `Alt+←` `Alt+→` | Back and forward. Right-click the arrows for the list of pages. |
 | `F5` | Refresh the page |
 | `Ctrl+T` `Ctrl+W` | Open or close a tab |
+| `Ctrl+Shift+T` | Reopen the last closed tab with its navigation history, up to 12 tabs per session |
 | `Ctrl+Tab` `Ctrl+1`–`9` | Next tab, or pick one |
 | `Space` or `K` | Play or pause |
 | `M` | Mute |
@@ -163,7 +164,7 @@ Scrolling over the progress bar moves 5 seconds, or 1 with `Shift`; over the spe
 
 Choose **Sign in → Continue with Google** or **Sign in with Kick**. Sign-in cookies stay in a dedicated WebView2 profile on this device, separate from your browser; it may also remember your Google sign-in. The Kick session is kept in Windows Credential Manager across updates. **Sign out** clears both. Kick can still expire a session.
 
-Preferences, searches, viewing history and playback positions stay on this device, even after you sign out. Clear your history from **Recently watched**.
+Preferences, searches, viewing history and playback positions stay on this device, even after you sign out. In **Recently watched**, search by channel or title, filter by type or choose **Continue watching** for unfinished broadcasts. **Clear history** clears the whole list, not just the filtered results.
 
 To name requested songs in streamer mode, KickFlex asks YouTube, Spotify or SoundCloud about the links in the queue.
 

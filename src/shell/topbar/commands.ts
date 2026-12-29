@@ -7,6 +7,7 @@ import { player, setFullscreen, setTheater, togglePip } from "../../state/player
 import { prefs } from "../../state/prefs";
 import { refresh } from "../../state/refresh";
 import { navigate, type Route } from "../../state/router";
+import { reopenTab } from "../../state/tabs";
 import { enterStreamer, toggleChat } from "../../state/view";
 import type { IconName } from "../../ui/Icon";
 import { openSettings, type SettingsTab } from "../panels";
@@ -48,6 +49,7 @@ export function commands(slug: string | null): Command[] {
     page("clip", "Clips", "Klipler", { name: "clips" }),
     command("page:multi", "multi", "Multi-view", "Çoklu izleme", () => openMulti()),
     page("history", "Recently watched", "Son izlenenler", { name: "recent" }),
+    command("reopen", "history", "Reopen closed tab", "Kapatılan sekmeyi geri aç", reopenTab, "Ctrl Shift T"),
     page("gift", "Rewards", "Ödüller", { name: "rewards" }),
     ...(document.querySelector(".id-button") ? [command("identity", "smile" as const, "Name color and badges", "İsim rengi ve rozetler", () => document.querySelector<HTMLElement>(".id-button")?.click())] : []),
     command("chat", "chat", "Show or hide chat", "Sohbeti göster veya gizle", toggleChat, "C"),

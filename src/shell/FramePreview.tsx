@@ -1,5 +1,6 @@
-import Hls, { Events } from "hls.js";
+import type Hls from "hls.js";
 import { useEffect, useRef } from "react";
+import { loadHls, type HlsModule } from "../player/hls";
 import { recordingUrl, usePlayer, video } from "../state/player";
 import { usePref } from "../state/prefs";
 
@@ -82,7 +83,9 @@ export function FramePreview({ time }: { time: number }) {
     if (!url) return;
     const el = canvas.current!;
     let hls: Hls | undefined;
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    const start = ({ default: Hls, Events }: HlsModule) => {
+      if (cancelled || url !== recordingUrl()) return;
       const media = document.createElement("video");
       decoder.current = media;
       media.muted = true;
@@ -101,8 +104,14 @@ export function FramePreview({ time }: { time: number }) {
       });
       stream.attachMedia(media);
       stream.loadSource(url);
+    };
+    const timer = window.setTimeout(() => {
+      void loadHls().then(start, () => {
+        if (!cancelled) el.hidden = true;
+      });
     }, 220);
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       if (decoder.current) decoder.current.onloadedmetadata = decoder.current.onseeked = null;
       hls?.destroy();

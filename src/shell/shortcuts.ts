@@ -10,7 +10,7 @@ import { exitStreamer, toggleChat } from "../state/view";
 import { multi, setMain, setMultiFull, toggleMainSound } from "../multi/state";
 import { refresh } from "../state/refresh";
 import { back, forward, navigate, router, selectTab, stepTab } from "../state/router";
-import { openInTab, shutTab } from "../state/tabs";
+import { openInTab, reopenTab, shutTab } from "../state/tabs";
 
 function typing(t: EventTarget | null) {
   return t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA");
@@ -62,6 +62,11 @@ export function useShortcuts(streamer: boolean) {
       if (e.ctrlKey && !e.altKey && e.key === "Tab") {
         e.preventDefault();
         stepTab(e.shiftKey ? -1 : 1);
+        return;
+      }
+      if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        if (!e.repeat) reopenTab();
         return;
       }
       if (e.ctrlKey && !e.altKey && !e.shiftKey && /^[tw1-9]$/i.test(e.key)) {

@@ -1,13 +1,19 @@
 import { t } from "../lib/i18n";
 import { endMultiQuietly } from "../multi/state";
 import { player, stop } from "./player";
-import { closeTab, openingAside, openTab, router, tabRoute, type Route } from "./router";
+import { closeTab, openingAside, openTab, restoreClosedTab, router, tabRoute, type Route } from "./router";
 import { toast } from "./toasts";
 
 const tooMany = () => toast(t("Too many tabs are open. Close one first.", "Çok fazla sekme açık. Önce birini kapat."));
 
 export function openInTab(route: Route, select = true) {
   if (!openTab(route, select)) tooMany();
+}
+
+export function reopenTab() {
+  const result = restoreClosedTab();
+  if (result === "full") tooMany();
+  if (result === "empty") toast(t("No closed tabs to reopen", "Geri açılacak sekme yok"));
 }
 
 /** Closes a tab. The stream that played in it ends too, unless another tab shows the same channel. */

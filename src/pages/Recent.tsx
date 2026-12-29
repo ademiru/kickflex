@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { SearchInput } from "../browse/FilterBar";
+import { Segmented } from "../ui/form";
 import { fmtAgo, fmtClock } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
@@ -59,6 +62,23 @@ export function Recent() {
     s.source ? (s.source.kind === "live" ? `c:${s.source.channel.slug}` : s.source.kind === "vod" ? s.source.vod.id : s.source.clip.id) : null,
   );
   const now = useNow();
+  const [filter, setFilter] = useState<"all" | "resume" | RecentItem["type"]>("all");
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const shown = !query && filter === "all" ? recent : recent.filter((item) => {
+    if (filter === "resume") {
+      const saved = item.type === "vod" && progress[item.id];
+      if (!saved || saved.t <= 10 || saved.t >= saved.d - 30) return false;
+    } else if (filter !== "all" && item.type !== filter) return false;
+    if (!query) return true;
+    const channel = item.type === "channel" ? item : item.channel;
+    return channel.name.toLowerCase().includes(query) || channel.slug.toLowerCase().includes(query)
+      || (item.type !== "channel" && item.title.toLowerCase().includes(query));
+  });
+  const reset = () => {
+    setFilter("all");
+    setSearch("");
+  };
 
   return (
     <Page>
@@ -70,25 +90,44 @@ export function Recent() {
         ] : []}
         actions={
           recent.length > 0 && (
-            <Button variant="secondary" onClick={clearRecent}>
+            <Button variant="secondary" onClick={() => { reset(); clearRecent(); }}>
               {t("Clear history", "Geçmişi temizle")}
             </Button>
           )
         }
       />
+      {recent.length > 0 && (
+        <div className="filterbar" data-sticky="">
+          <SearchInput value={search} onChange={setSearch} placeholder={t("Channel or title", "Kanal veya başlık")} />
+          <Segmented<typeof filter> label={t("Watch history", "İzleme geçmişi")} value={filter} onChange={setFilter}
+            options={[
+              ["all", t("All", "Tümü")],
+              ["resume", t("Continue watching", "Yarım kalanlar")],
+              ["channel", t("Channels", "Kanallar")],
+              ["vod", t("Broadcasts", "Yayınlar")],
+              ["clip", t("Clips", "Klipler")],
+            ]} />
+        </div>
+      )}
       {recent.length === 0 ? (
         <EmptyState
           icon="history"
           title={t("You haven't watched anything yet", "Henüz bir şey izlemedin")}
           body={t("Channels, broadcasts and clips you watch will appear here.", "İzlediğin kanallar, yayınlar ve klipler burada listelenir.")}
         />
+      ) : !shown.length ? (
+        <EmptyState icon="search" title={filter === "resume" && !query
+          ? t("No unfinished broadcasts", "Yarım kalan yayın yok")
+          : t("No matching items", "Eşleşen öğe yok")}>
+          <Button onClick={reset}>{t("Clear filters", "Filtreleri temizle")}</Button>
+        </EmptyState>
       ) : (
         <TrackList
-          cols="28px minmax(0,1fr) 110px 110px 96px"
+          cols="28px minmax(0,1fr) 110px 110px 140px"
           optional={[2]}
           head={["#", t("Title", "Başlık"), t("Type", "Tür"), t("Watched", "İzlendi"), <span className="ta-r">{t("Duration", "Süre")}</span>]}
         >
-          {recent.map((r, i) => {
+          {shown.map((r, i) => {
             const key = r.type === "channel" ? `c:${r.slug}` : r.id;
             const current = currentId === key;
             const p = r.type === "vod" ? progress[r.id] : undefined;
