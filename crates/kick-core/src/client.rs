@@ -15,11 +15,17 @@ pub struct Kick {
     pub(crate) category_ids: Mutex<HashMap<String, u64>>,
     /// Chat identities as last read or saved, by channel and user.
     pub(crate) identities: Mutex<HashMap<(u64, u64), ChatIdentity>>,
+    pub(crate) followed: Mutex<crate::session::KeptFollows>,
 }
 
 impl Kick {
     pub fn new() -> Result<Self> {
-        Ok(Self { http: Http::new()?, session: RwLock::new(None), category_ids: Mutex::new(HashMap::new()), identities: Mutex::new(HashMap::new()) })
+        Ok(Self { http: Http::new()?, session: RwLock::new(None), category_ids: Mutex::new(HashMap::new()), identities: Mutex::new(HashMap::new()), followed: Mutex::default() })
+    }
+
+    /// Where requests go when Kick's firewall turns this client away. Only the first one set counts.
+    pub fn set_relay(&self, relay: crate::http::Relay) {
+        self.http.set_relay(relay);
     }
 
     /// Sets or clears the kick.com session token (the decoded `session_token` cookie).

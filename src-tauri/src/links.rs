@@ -6,6 +6,8 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
+use crate::browser::kick_page;
+
 const SCHEME: &str = "kickflex:";
 const MAX_LENGTH: usize = 2048;
 
@@ -14,9 +16,8 @@ const MAX_LENGTH: usize = 2048;
 pub struct Links(Mutex<Option<String>>);
 
 fn address(args: impl IntoIterator<Item = String>) -> Option<String> {
-    let starts = |arg: &str, with: &str| arg.get(..with.len()).is_some_and(|s| s.eq_ignore_ascii_case(with));
     args.into_iter().skip(1).find(|arg| {
-        arg.len() <= MAX_LENGTH && [SCHEME, "https://kick.com/", "https://www.kick.com/"].iter().any(|with| starts(arg, with))
+        arg.len() <= MAX_LENGTH && (arg.get(..SCHEME.len()).is_some_and(|s| s.eq_ignore_ascii_case(SCHEME)) || kick_page(arg))
     })
 }
 
@@ -75,6 +76,7 @@ mod tests {
         assert_eq!(of(&["app.exe", "kickflex:https://kick.com/xqc"]).as_deref(), Some("kickflex:https://kick.com/xqc"));
         assert_eq!(of(&["app.exe", "--flag", "KickFlex://xqc"]).as_deref(), Some("KickFlex://xqc"));
         assert_eq!(of(&["app.exe", "https://kick.com/xqc"]).as_deref(), Some("https://kick.com/xqc"));
+        assert_eq!(of(&["app.exe", "--web", "http://m.kick.com/xqc"]).as_deref(), Some("http://m.kick.com/xqc"));
         assert_eq!(of(&["kickflex:xqc"]), None, "the first argument is the program");
         assert_eq!(of(&["app.exe", "https://kick.com.evil.example/xqc"]), None);
         assert_eq!(of(&["app.exe", "ışık", "file:///c:/x"]), None);

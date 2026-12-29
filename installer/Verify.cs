@@ -114,6 +114,8 @@ static class Verify {
         const string Links = Key + @"\kickflex";
         using (var command = Registry.CurrentUser.CreateSubKey(Links + @"\shell\open\command"))
             command.SetValue("", "\"" + Install.App + "\" \"%1\"");
+        using (var command = Registry.CurrentUser.CreateSubKey(Key + @"\KickFlexURL\shell\open\command"))
+            command.SetValue("", "\"" + Install.App + "\" --web \"%1\"");
         Assert(Install.Run(remove, args) == 0, "Uninstall failed");
         Assert(!File.Exists(Install.App) && !File.Exists(Uninstaller), "Files left installed");
         Assert(!File.Exists(Start) && !File.Exists(Desktop), "Shortcuts left installed");

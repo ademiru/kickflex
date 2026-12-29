@@ -21,6 +21,8 @@
 
 **Kick bağlantıları.** Bir kick.com adresini komut çubuğuna veya sayfaya yapıştırın (`Ctrl+V`): kanal, klip, geçmiş yayın veya kategori hemen açılır. Sohbette ve **Hakkında** bölümünde tıkladığınız Kick bağlantıları da KickFlex'te açılır; `Ctrl` ile veya orta tıklama yeni sekmede açar, sağ tık menüsünde tarayıcı seçeneği vardır. **Ayarlar → Uygulama ve bağlantı → Kick bağlantıları** ile kapatabilirsiniz. Yayıncı modunda bağlantılar tarayıcıda açılır.
 
+**Discord'dan ve diğer uygulamalardan.** **Ayarlar → Uygulama ve bağlantı → Diğer uygulamalardaki bağlantılar**'ı açın, ardından açılan Windows penceresinde KickFlex'i varsayılan yapın. Hangi programda olursa olsun tıkladığınız Kick kanalı, kaydı, klibi ve kategorisi artık KickFlex'te açılır; diğer bütün bağlantılar doğrudan önceki tarayıcınıza veya anahtarın altında seçtiğiniz tarayıcıya gider. Tarayıcının içinde tıkladığınız bağlantılar o tarayıcıda kalır.
+
 **Tarayıcıdan KickFlex'e.** **Ayarlar → Uygulama ve bağlantı → Tarayıcın için düğme → Kopyala**'ya basın, tarayıcınızda yeni bir yer imi oluşturup adresine yapıştırın. Bir Kick sayfasındayken bu yer imine tıklayınca oradaki video durur ve sayfa KickFlex'te açılır. `kickflex://kanaladi` adresleri de çalışır.
 
 **Zil ve seviye.** Zil; yayın bildirimlerini, açık sohbetlerde sizden bahsedilen mesajları ve sandık ödüllerini saklar. Seviye düğmesi XP'yi, seriyi ve sandıkları gösterir.
@@ -49,7 +51,7 @@ Güncellemeden sonra **Yenilikler** penceresi değişiklikleri bir kez gösterir
 - Geçmiş yayınlar kaldığınız yerden devam eder. **Sohbet tekrarı** oynatmayı ve sarmayı izler; yukarı kaydırıp okuduktan sonra **Videoyla eşitle** ile dönün. Kick'in arşivlediği mesajlarla sınırlıdır.
 - Kayıtlar ve indirilenler `Videolar\KickFlex`, ekran görüntüleri `Resimler\KickFlex` klasörüne kaydedilir.
 
-Takip ücretsizdir; ücretli veya hediye abonelikten ayrıdır. **Abonelikleri yönet** Kick'i açar. Takipten çıkmak ödemeyi iptal etmez.
+Takip ücretsizdir; ücretli veya hediye abonelikten ayrıdır. **Abone ol** fiyatı, emote'ları ve rozetleri gösterir, sonra Kick'in kendi ödeme formunu bir pencerede açar; ödeme onaylanınca pencere kendiliğinden kapanır. KickFlex ödeme bilgilerini görmez ve doldurmaz. **Abonelikleri yönet** Kick'i tarayıcında açar. Takipten çıkmak ödemeyi iptal etmez.
 
 ## Çoklu izleme
 

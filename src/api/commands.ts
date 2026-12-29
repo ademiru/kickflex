@@ -6,6 +6,7 @@ import type {
   Category,
   Channel,
   ChannelAbout,
+  ChannelPlans,
   ChannelStanding,
   Challenge,
   ChannelReward,
@@ -32,6 +33,7 @@ import type {
   StreamInfo,
   Vod,
   VodSource,
+  WebLinks,
 } from "./types";
 
 const KINDS: readonly ApiErrorKind[] = [
@@ -106,6 +108,13 @@ export const api = {
   vodGet: (slug: string, id: string) => call<Vod>("vod_get", { slug, id }),
   /** The address KickFlex was opened with from outside, once. */
   linkTake: () => call<string | null>("link_take"),
+  openInBrowser: (url: string) => call<void>("open_in_browser", { url }),
+  /** Kick links clicked in other programs. */
+  webLinks: () => call<WebLinks>("web_links"),
+  webLinksSet: (on: boolean) => call<WebLinks>("web_links_set", { on }),
+  webLinksBrowser: (id: string) => call<WebLinks>("web_links_browser", { id }),
+  /** Shows KickFlex among Windows' default apps. */
+  webLinksChoose: () => call<void>("web_links_choose"),
   livestreams: (opts: { category?: string; language?: string; cursor?: string } = {}) =>
     call<Page<LiveCard>>("livestreams", opts),
   categoriesTop: () => call<Category[]>("categories_top", {}),
@@ -131,7 +140,12 @@ export const api = {
   authLogout: () => call<null>("auth_logout", {}),
   followedList: () => call<FollowedChannel[]>("followed_list", {}),
   followSet: (slug: string, follow: boolean) => call<null>("follow_set", { slug, follow }),
+  /** Opens what a follow or an unfollow goes through, so the press itself is quick. */
+  followReady: (follow: boolean) => call<null>("follow_ready", { follow }),
   followConfirm: (slug: string, follow: boolean) => call<null>("follow_confirm", { slug, follow, language }),
+  channelPlans: (slug: string) => call<ChannelPlans>("channel_plans", { slug }),
+  /** Resolves when Kick's payment window closes: true once Kick counted the subscription or the gift. */
+  subscribeOpen: (channelId: number, slug: string, gift: boolean) => call<boolean>("subscribe_open", { channelId, slug, gift, language }),
   /** `clientRef` is a UUID that comes back with the message. */
   chatSend: (channelId: number, content: string, clientRef: string, replyTo?: string) =>
     call<null>("chat_send", { channelId, content, clientRef, replyTo: replyTo ?? null }),

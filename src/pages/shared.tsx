@@ -5,7 +5,9 @@ import { fmtAgo } from "../lib/format";
 import { t } from "../lib/i18n";
 import { keepOnDisk, useQuery, type Query } from "../lib/query";
 import { isObj, isStr } from "../lib/storage";
+import { useStore } from "../lib/store";
 import { useMe } from "../state/auth";
+import { pendingFollows } from "../state/follow";
 import { noteFollowed } from "../state/live";
 import { Skel } from "../ui/common";
 import { Icon } from "../ui/Icon";
@@ -53,7 +55,8 @@ export function useFollowed(): Query<FollowedChannel[]> {
 /** Kick sometimes leaves the answer out of a channel; the followed list then knows it. */
 export function useFollowing(channel: Pick<Channel, "slug" | "following"> | null | undefined): boolean {
   const { data } = useFollowed();
-  return channel?.following ?? !!data?.some((f) => f.slug === channel?.slug);
+  const pending = useStore(pendingFollows, (s) => (channel ? s.map[channel.slug] : undefined));
+  return pending ?? channel?.following ?? !!data?.some((f) => f.slug === channel?.slug);
 }
 
 export function TileSkeletons({ n, box }: { n: number; box?: boolean }) {

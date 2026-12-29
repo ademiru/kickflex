@@ -80,6 +80,11 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `clip_get` | `{ id }` | `Clip`, for a clip known only by its address |
 | `vod_get` | `{ slug, id }` | `Vod` for the id in a kick.com address. Older broadcasts have another id there than `vod_source` takes; the start time joins the two. `notFound` once Kick no longer lists it |
 | `link_take` | `{}` | `string \| null`: the `kickflex:` or kick.com address KickFlex was started with, once. `link:open` announces one that arrives while it runs. Any web page can send one, so it may only open pages and play videos |
+| `web_links` | `{}` | `WebLinks`: whether Kick links clicked in other programs open here, and the browsers for the rest. KickFlex is on Windows' list of browsers only while this is on. `RustyKick.exe --web <address>` is what Windows runs; anything but a Kick page leaves for the browser before the app starts |
+| `web_links_set` | `{ on }` | `WebLinks` |
+| `web_links_browser` | `{ id }` | `WebLinks`; `id` is one of its `browsers` |
+| `web_links_choose` | `{}` | nothing; opens KickFlex's page in Windows' default apps |
+| `open_in_browser` | `{ url }` | nothing. The only way out to a web page: a plain open would come back while KickFlex is the default |
 | `livestreams` | `{ category?: string /* slug */, language?: string /* comma-separated codes */, cursor?: string }` | `Page<LiveCard>`, sorted by viewers, top first; 24 a page, 100 within a category. Kick ignores any other filter, so viewer range, age, title and the rest run in `src/browse` |
 | `channel_user` | `{ slug, username }` | `ChannelUser`: account age, follow date and sub months in that channel |
 | `chat_rules` | `{ slug }` | `string`, empty when the channel has none |
@@ -100,8 +105,11 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `auth_login` | `{ language?: "en" \| "tr", google?: boolean }` | `Me`. Opens Kick's sign-in page, optionally selecting Google. Resolves after the session is validated and saved; rejects with `invalid` if the user closes the window |
 | `auth_logout` | `{}` | `null`. Clears the session and the login webview's cookies |
 | `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
-| `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. |
-| `follow_confirm` | `{ slug, follow, language?: "en" \| "tr" }` | When the API refuses: loads Kick's channel page out of sight, presses its own follow button (unfollow: "Following", then the confirmation), and closes as soon as Kick reports the new state. Shows the window after 10 s without confirmation. Resolves on close; refresh the channel and verify `following`. |
+| `follow_set` | `{ slug, follow }` | `null` on acceptance, or when it was already so. Following goes through a hidden page of Kick's with its bot check running; unfollowing goes directly and, if Kick's firewall refuses, once through a hidden blank kick.com page. |
+| `follow_ready` | `{ follow }` | Opens that page ahead of the press. It closes by itself when unused. |
+| `channel_plans` | `{ slug }` | `{ subscribe: {amount, currency} \| null, gift: … \| null }`: what a month costs; `null` is not on sale |
+| `subscribe_open` | `{ channelId, slug, gift, language?: "en" \| "tr" }` | Opens Kick's own `/{slug}/subscribe` page, signed in, in a window, and brings up its payment form or gift choices with the page's own button. The form is neither filled in nor read. Closes by itself once Kick counts the subscription or gift. `boolean`: whether it did. `notFound` when the channel sells none. |
+| `follow_confirm` | `{ slug, follow, language?: "en" \| "tr" }` | When the API and the relay both refuse: loads Kick's channel page out of sight, presses its own follow button (unfollow: "Following", then the confirmation), and closes as soon as Kick reports the new state. Shows the window after 10 s without confirmation. Resolves on close; refresh the channel and verify `following`. |
 | `channel_standing` | `{ channelId, slug, username }` | `{followingSince, subscription: "paid" \| "gift" \| null, subscribedSince, subscriptionEnds, subscribedMonths, giftedSubs, kicks, broadcaster, moderator, ban: {permanent, since, until} \| null}`: the signed-in viewer's history, role and chat ban in the channel |
 | `rewards_challenges` | `{}` | `Challenge[]`: Kick's watch-time chests (daily, weekly, events) with minutes watched, status (`in_progress` \| `claimable` \| `claimed`), the prize when opened and Kick's chest animation |
 | `rewards_claim_challenge` | `{ id }` | `{roulette: Prize[], winner: Prize \| null}`: opens a finished chest; an opened one returns its prize again |

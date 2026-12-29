@@ -3466,6 +3466,7 @@ body:has(.usercard) .toasts {
 .whats-new li > .icon { box-sizing: content-box; padding: 9px; border-radius: var(--r8); background: var(--s3); color: var(--accent); }
 .whats-new li strong { font-size: 14px; font-weight: 650; }
 .whats-new li p { margin: 3px 0 0; color: var(--t2); font-size: 13px; line-height: 1.5; }
+.whats-new li .btn { height: 34px; margin-top: 10px; }
 .whats-new footer { display: flex; justify-content: flex-end; padding: 14px 24px 18px; border-top: 1px solid var(--line); }
 .whats-new footer .btn { height: 36px; min-width: 96px; justify-content: center; }
 

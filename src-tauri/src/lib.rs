@@ -1,9 +1,11 @@
 mod auth;
+mod browser;
 mod commands;
 mod grabs;
 mod links;
 mod media;
 mod network;
+mod relay;
 mod updates;
 
 use std::sync::{Arc, Mutex};
@@ -13,6 +15,8 @@ use kick_core::types::Me;
 use kick_core::{ApiError, Kick, Presence, Realtime};
 use tauri::webview::PageLoadEvent;
 use tauri::{Emitter, Manager};
+
+pub use browser::pass_on;
 
 /// Shared by every command.
 pub struct AppState {
@@ -66,6 +70,7 @@ pub fn run() {
         .setup(|app| {
             network::start(app.handle());
             let kick = Arc::new(Kick::new()?);
+            kick.set_relay(relay::start(app.handle()));
             let handle = app.handle().clone();
             let (realtime, task) = Realtime::new(
                 kick.clone(),
@@ -95,6 +100,9 @@ pub fn run() {
             app.manage(state);
             app.manage(updates::Updates::default());
             app.manage(links::from_start());
+            if let Err(e) = browser::start() {
+                log::warn!("web links are not registered: {e}");
+            }
             if !cfg!(debug_assertions) {
                 if let Err(e) = links::register() {
                     log::warn!("kickflex: links are not registered: {e}");
@@ -137,6 +145,11 @@ pub fn run() {
             commands::clip_get,
             commands::vod_get,
             links::link_take,
+            browser::web_links,
+            browser::web_links_set,
+            browser::web_links_browser,
+            browser::web_links_choose,
+            browser::open_in_browser,
             commands::livestreams,
             commands::categories_top,
             commands::search,
@@ -154,7 +167,10 @@ pub fn run() {
             commands::auth_logout,
             commands::followed_list,
             commands::follow_set,
+            commands::follow_ready,
             commands::follow_confirm,
+            commands::channel_plans,
+            commands::subscribe_open,
             commands::watch_presence,
             commands::channel_standing,
             commands::rewards_challenges,

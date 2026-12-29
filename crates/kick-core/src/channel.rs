@@ -173,8 +173,14 @@ impl Kick {
         let token = self.require_session()?;
         let method = if follow { Method::POST } else { Method::DELETE };
         let url = format!("{KICK}/api/v2/channels/{slug}/follow");
-        let answer = self.http.follow(method, &url, &token).await?;
-        follow_result(&answer, follow)
+        let answer = self.http.follow(method, &url, &token).await;
+        self.follows_changed();
+        match answer {
+            Ok(answer) => follow_result(&answer, follow),
+            // Already so: followed or left elsewhere since the page was read.
+            Err(e) if e.kind == ErrorKind::Invalid && e.message.contains(if follow { "already follow" } else { "not following" }) => Ok(()),
+            Err(e) => Err(e),
+        }
     }
 }
 

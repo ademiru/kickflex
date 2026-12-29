@@ -24,10 +24,6 @@
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
     "core:webview:allow-set-webview-zoom",
-    {
-      "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://*" }, { "url": "http://*" }]
-    },
     "opener:allow-reveal-item-in-dir"
   ]
 }

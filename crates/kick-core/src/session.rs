@@ -1,6 +1,8 @@
 //! The signed-in viewer: who they are and whom they follow.
 
 use std::collections::HashMap;
+use std::sync::{Arc, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
@@ -12,7 +14,9 @@ use crate::parse::*;
 use crate::types::*;
 
 /// Guards against a cursor that never ends.
-const MAX_FOLLOWED_PAGES: usize = 50;
+const MAX_FOLLOWED_PAGES: usize = 200;
+const FOLLOWED_AT_ONCE: u64 = 4;
+const FOLLOWED_KEPT: Duration = Duration::from_secs(600);
 
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -92,6 +96,45 @@ fn map_standing(me: &Value, identity: Option<&Value>) -> ChannelStanding {
     }
 }
 
+/// What a channel charges, once a month or per gift. `None` is not on sale.
+#[derive(Debug, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelPlans {
+    subscribe: Option<Price>,
+    gift: Option<Price>,
+}
+
+#[derive(Debug, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Price {
+    amount: f64,
+    currency: String,
+}
+
+/// Currencies Kick states in whole units instead of hundredths.
+const WHOLE: [&str; 16] =
+    ["BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"];
+
+fn map_plans(v: &Value) -> ChannelPlans {
+    let data = if at(v, "/data").is_object() { at(v, "/data") } else { v };
+    let price = |pointer: &str| {
+        let plans = at(data, pointer).as_array()?;
+        // Kick charges dollars unless the way of paying asks for another currency.
+        let plan = plans.iter().find(|p| str_at(p, "/currency").is_some_and(|c| c.eq_ignore_ascii_case("usd"))).or(plans.first())?;
+        let currency = str_at(plan, "/currency").unwrap_or_else(|| "USD".into()).to_ascii_uppercase();
+        let amount = u64_at(plan, "/price")? as f64;
+        Some(Price { amount: if WHOLE.contains(&currency.as_str()) { amount } else { amount / 100.0 }, currency })
+    };
+    ChannelPlans { subscribe: price("/subscriptions/0/plans"), gift: price("/gifts/0/plans") }
+}
+
+/// What paying on Kick changes for the viewer: whether they are subscribed, and subs gifted so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Support {
+    pub subscribed: bool,
+    pub gifted: u64,
+}
+
 fn map_points(v: &Value) -> Result<u64> {
     u64_at(v, "/data/points").ok_or_else(|| ApiError::internal("missing channel points"))
 }
@@ -122,6 +165,18 @@ impl Kick {
         Ok(map_standing(&me?, identity.ok().as_ref()))
     }
 
+    pub async fn channel_plans(&self, slug: &str) -> Result<ChannelPlans> {
+        let slug = check_segment("slug", slug)?;
+        let token = self.require_session()?;
+        Ok(map_plans(&self.http.get(&format!("{WEB}/api/v1/channels/{slug}/plans"), &[], Some(&token)).await?))
+    }
+
+    pub async fn support(&self, channel_id: u64) -> Result<Support> {
+        let token = self.require_session()?;
+        let me = map_standing(&self.http.get(&format!("{WEB}/api/v1/channels/{channel_id}/me"), &[], Some(&token)).await?, None);
+        Ok(Support { subscribed: me.subscription.is_some(), gifted: me.gifted_subs })
+    }
+
     /// The signed-in viewer, with the current session.
     pub async fn me(&self) -> Result<Me> {
         let token = self.require_session()?;
@@ -137,22 +192,78 @@ impl Kick {
     /// Followed channels: live ones first by viewers, then the rest by name.
     pub async fn followed_list(&self) -> Result<Vec<FollowedChannel>> {
         let token = self.require_session()?;
-        let token = token.as_str();
-        let followed_url = format!("{KICK}/api/v2/channels/followed");
         let live_url = format!("{KICK}/api/v1/user/livestreams");
-        let (first, live) =
-            tokio::join!(self.http.get(&followed_url, &[], Some(token)), self.http.get(&live_url, &[], Some(token)));
-        let mut pages = vec![first?];
-        let live = live?;
-        while pages.len() < MAX_FOLLOWED_PAGES {
-            let Some(cursor) = pages.last().and_then(|p| str_at(p, "/nextCursor").or_else(|| str_at(p, "/next_cursor"))) else {
-                break;
-            };
-            let page = self.http.get(&followed_url, &[("cursor", cursor)], Some(token)).await?;
-            pages.push(page);
-        }
-        Ok(map_followed(&pages, &live))
+        let (pages, live) = tokio::join!(self.followed_pages(&token), self.http.get(&live_url, &[], Some(&token)));
+        Ok(map_followed(&pages?, &live?))
     }
+
+    /// Kick names a handful of follows per answer, so a long list takes dozens of them. Who is followed
+    /// changes rarely and is kept for a while; who is live is asked every time.
+    async fn followed_pages(&self, token: &str) -> Result<Arc<Vec<Value>>> {
+        let kept = || self.followed.lock().unwrap_or_else(PoisonError::into_inner);
+        let before = {
+            let kept = kept();
+            if let Some((owner, at, pages)) = &kept.pages
+                && owner == token
+                && at.elapsed() < FOLLOWED_KEPT
+            {
+                return Ok(pages.clone());
+            }
+            kept.changes
+        };
+        let url = format!("{KICK}/api/v2/channels/followed");
+        let page = |cursor: Option<String>| {
+            let query: Vec<_> = cursor.map(|c| ("cursor", c)).into_iter().collect();
+            let url = &url;
+            async move { self.http.get(url, &query, Some(token)).await }
+        };
+        let pages = Arc::new(read_pages(page).await?);
+        let mut kept = kept();
+        // A follow made meanwhile may be missing from these.
+        if kept.changes == before {
+            kept.pages = Some((token.to_owned(), Instant::now(), pages.clone()));
+        }
+        Ok(pages)
+    }
+
+    /// The next list is read anew.
+    pub(crate) fn follows_changed(&self) {
+        let mut kept = self.followed.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.changes += 1;
+        kept.pages = None;
+    }
+}
+
+/// The followed pages as last read, and how often a follow was changed here.
+#[derive(Default)]
+pub(crate) struct KeptFollows {
+    pages: Option<(String, Instant, Arc<Vec<Value>>)>,
+    changes: u64,
+}
+
+/// Every page from the first on. The cursor counts channels, so the pages after the first are asked for
+/// side by side; an answer that points elsewhere than expected is followed from there.
+async fn read_pages<F: Future<Output = Result<Value>>>(page: impl Fn(Option<String>) -> F) -> Result<Vec<Value>> {
+    let next_of = |p: &Value| str_at(p, "/nextCursor").or_else(|| str_at(p, "/next_cursor"));
+    let mut pages = vec![page(None).await?];
+    let step = next_of(&pages[0]).and_then(|c| c.parse::<u64>().ok()).filter(|step| *step > 0);
+    while pages.len() < MAX_FOLLOWED_PAGES {
+        let Some(cursor) = pages.last().and_then(next_of) else { break };
+        let ahead = match (cursor.parse::<u64>(), step) {
+            (Ok(from), Some(step)) => (0..FOLLOWED_AT_ONCE).map(|i| (from + i * step).to_string()).collect(),
+            _ => vec![cursor],
+        };
+        let answers = futures_util::future::join_all(ahead.iter().map(|c| page(Some(c.clone())))).await;
+        for (i, answer) in answers.into_iter().enumerate() {
+            pages.push(answer?);
+            let next = pages.last().and_then(next_of);
+            if next.is_none() || next.as_ref() != ahead.get(i + 1) {
+                break;
+            }
+        }
+    }
+    pages.truncate(MAX_FOLLOWED_PAGES);
+    Ok(pages)
 }
 
 fn account_response(v: &Value) -> Result<Me> {
@@ -253,6 +364,51 @@ mod tests {
         assert_eq!(map_me(&json!({})), None);
         let me = map_me(&json!({"id": 5, "username": "Ada", "profile_pic": "https://files.kick.com/a.webp", "streamer_channel": {"slug": "ada"}})).unwrap();
         assert_eq!(me, Me { id: 5, username: "Ada".into(), slug: "ada".into(), avatar: Some("https://files.kick.com/a.webp".into()) });
+    }
+
+    #[test]
+    fn plans_read_dollars_first_and_nothing_on_sale() {
+        let v = json!({"data": {
+            "subscriptions": [{"plans": [{"id": "a", "price": 499, "currency": "usd"}]}],
+            "gifts": [{"plans": [{"id": "b", "price": 800, "currency": "jpy"}, {"id": "c", "price": 499, "currency": "USD"}]}],
+        }});
+        let usd = || Some(Price { amount: 4.99, currency: "USD".into() });
+        assert_eq!(map_plans(&v), ChannelPlans { subscribe: usd(), gift: usd() });
+        let yen = json!({"subscriptions": [{"plans": [{"price": 800, "currency": "jpy"}]}], "gifts": []});
+        assert_eq!(map_plans(&yen), ChannelPlans { subscribe: Some(Price { amount: 800.0, currency: "JPY".into() }), gift: None });
+        assert_eq!(map_plans(&json!({"data": {"subscriptions": [], "gifts": []}})), ChannelPlans { subscribe: None, gift: None });
+    }
+
+    #[tokio::test]
+    async fn followed_pages_are_read_side_by_side_without_gaps() {
+        // `count` channels, five to a page, the cursor being the next channel's place.
+        let read = |count: u64, odd: Option<u64>| async move {
+            let asked = std::cell::RefCell::new(Vec::new());
+            let pages = read_pages(|cursor| {
+                let from: u64 = cursor.map_or(0, |c| c.parse().unwrap());
+                asked.borrow_mut().push(from);
+                // One page may be shorter than the others.
+                let len = if odd == Some(from) { 2 } else { 5 };
+                let to = (from + len).min(count);
+                std::future::ready(Ok(json!({ "channels": (from..to).collect::<Vec<_>>(), "nextCursor": (to < count).then_some(to) })))
+            })
+            .await
+            .unwrap();
+            let all: Vec<u64> = pages.iter().flat_map(|p| p["channels"].as_array().unwrap()).map(|n| n.as_u64().unwrap()).collect();
+            assert_eq!(all, (0..count).collect::<Vec<_>>());
+            asked.into_inner().len()
+        };
+        for (count, odd) in [(0, None), (4, None), (5, None), (6, None), (188, None), (188, Some(20)), (43, Some(5))] {
+            assert!(read(count, odd).await as u64 <= count / 5 + 12);
+        }
+        let words = std::cell::Cell::new(0);
+        let pages = read_pages(|cursor| {
+            words.set(words.get() + 1);
+            std::future::ready(Ok(json!({ "channels": [], "nextCursor": cursor.is_none().then_some("abc") })))
+        }).await.unwrap();
+        assert_eq!((pages.len(), words.get()), (2, 2));
+        let failed = read_pages(|cursor| std::future::ready(if cursor.is_none() { Ok(json!({"nextCursor": 5})) } else { Err(ApiError::network("x")) })).await;
+        assert!(failed.is_err());
     }
 
     #[test]

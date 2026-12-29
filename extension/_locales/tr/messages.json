@@ -1,0 +1,17 @@
+{
+  "name": {
+    "message": "KickFlex bağlantıları"
+  },
+  "description": {
+    "message": "Tıkladığın Kick bağlantılarını KickFlex'te açar."
+  },
+  "on": {
+    "message": "Kick bağlantıları KickFlex'te açılıyor. Duraklatmak için tıkla."
+  },
+  "off": {
+    "message": "Duraklatıldı: Kick bağlantıları tarayıcıda kalıyor. Sürdürmek için tıkla."
+  },
+  "failed": {
+    "message": "KickFlex açılamadı, sayfa burada kaldı. KickFlex'i bir kez başlatıp yeniden dene."
+  }
+}

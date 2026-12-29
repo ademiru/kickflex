@@ -1,0 +1,17 @@
+{
+  "name": {
+    "message": "KickFlex links"
+  },
+  "description": {
+    "message": "Opens the Kick links you click in KickFlex."
+  },
+  "on": {
+    "message": "Kick links open in KickFlex. Click to pause."
+  },
+  "off": {
+    "message": "Paused: Kick links stay in the browser. Click to resume."
+  },
+  "failed": {
+    "message": "KickFlex could not be opened, so the page stayed here. Start KickFlex once, then try again."
+  }
+}

@@ -3,12 +3,25 @@ import { t } from "../lib/i18n";
 import { isStr, load, save } from "../lib/storage";
 import { createStore } from "../lib/store";
 import { unseenNotes } from "../lib/unseenNotes";
+import type { SettingsTab } from "../shell/panels";
 import type { IconName } from "../ui/Icon";
 
-export type Notes = { version: string; items: { icon: IconName; title: string; text: string }[] };
+/** `setup`: the settings section where it is turned on. */
+export type Notes = { version: string; items: { icon: IconName; title: string; text: string; setup?: SettingsTab }[] };
 
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
+  {
+    version: "0.2.2",
+    items: [
+      { icon: "link", title: t("Kick links from Discord open here", "Discord'daki Kick bağlantıları burada açılır"), setup: "app",
+        text: t("Turn it on once and Kick links you click in any app open in KickFlex. Everything else still goes to your browser.", "Bir kez aç; hangi uygulamada olursa olsun tıkladığın Kick bağlantıları KickFlex'te açılsın. Diğer her şey yine tarayıcına gider.") },
+      { icon: "heartFill", title: t("Follow in an instant", "Takip artık anında"),
+        text: t("The button changes the moment you press it, and Kick hears about it in the background. Your followed list no longer waits when Kick is being difficult.", "Düğme bastığın anda değişir, Kick'e arka planda iletilir. Kick zorluk çıkarınca takip listen de artık bekletmiyor.") },
+      { icon: "star", title: t("Subscribe without leaving", "Uygulamadan çıkmadan abone ol"),
+        text: t("Subscribe shows the price, the emotes and the badges first, then brings up Kick's own payment form. The window closes by itself when you're in.", "Abone ol, önce fiyatı, emote'ları ve rozetleri gösterir, sonra Kick'in kendi ödeme formunu açar. Ödeme onaylanınca pencere kendiliğinden kapanır.") },
+    ],
+  },
   {
     version: "0.2.1",
     items: [

@@ -21,6 +21,8 @@
 
 **Kick links.** Paste a kick.com address into the command bar or anywhere on the page (`Ctrl+V`) and the channel, clip, past broadcast or category opens at once. Kick links you click in chat and **About** open in KickFlex too; `Ctrl`+click or middle click uses a new tab, and the right-click menu offers the browser. Turn this off in **Settings → App and connection → Kick links**. In streamer mode links open in the browser.
 
+**From Discord and other apps.** Turn on **Settings → App and connection → Links in other apps**, then set KickFlex as the default in the Windows window that opens. Kick channels, broadcasts, clips and categories you click in any program now open in KickFlex; every other link goes straight to the browser you used before, or the one you pick below the switch. Links you click inside a browser stay in that browser.
+
 **From your browser.** Press **Settings → App and connection → Button for your browser → Copy**, then create a bookmark in your browser and paste it as the address. Clicking that bookmark on a Kick page pauses the video there and opens the page in KickFlex. `kickflex://channelname` addresses work as well.
 
 **Bell and level.** The bell keeps live alerts, mentions in open chats and chest prizes. The level button shows XP, streak and chests.
@@ -49,7 +51,7 @@ After an update, **What's new** lists the changes once. **Settings → App and c
 - Past broadcasts resume where you left off. **Chat replay** follows playback and seeking; scroll up to read, then choose **Sync with video**. It depends on Kick's chat archive.
 - Recordings and downloads go to `Videos\KickFlex`, screenshots to `Pictures\KickFlex`.
 
-Following a channel is free and separate from a paid or gifted subscription. **Manage subscriptions** opens Kick; unfollowing does not cancel billing.
+Following a channel is free and separate from a paid or gifted subscription. **Subscribe** shows the price, emotes and badges, then opens Kick's own payment form in a window that closes by itself when the payment is through; KickFlex never sees or fills in payment details. **Manage subscriptions** opens Kick in your browser; unfollowing does not cancel billing.
 
 ## Multi-view
 

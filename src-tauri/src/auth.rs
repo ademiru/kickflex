@@ -18,6 +18,7 @@ const KICK_HOME: &str = "https://kick.com/";
 const KICK_LOGIN: &str = "https://id.kick.com/login?redirect=https%3A%2F%2Fkick.com%2F";
 const SESSION_COOKIE: &str = "session_token";
 const FOLLOW_WINDOW: &str = "follow";
+const SUBSCRIBE_WINDOW: &str = "subscribe";
 const COOKIE_POLL: Duration = Duration::from_millis(700);
 
 /// Keep the original Windows credential namespace across updates. No secrets in frontend storage.
@@ -76,8 +77,11 @@ async fn forget(app: &AppHandle) -> Result<(), ApiError> {
     blocking(move || store::delete(&service)).await?;
     state.kick.set_session(None);
     state.presence.stop();
-    if let Some(window) = app.get_webview_window(FOLLOW_WINDOW) {
-        let _ = window.destroy();
+    crate::relay::close(app);
+    for label in [FOLLOW_WINDOW, SUBSCRIBE_WINDOW] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.destroy();
+        }
     }
     if had_session {
         state.realtime.viewer(None);
@@ -143,6 +147,17 @@ fn profile(app: &AppHandle) -> Result<PathBuf, ApiError> {
         .map_err(|_| ApiError::internal("sign-in profile unavailable"))
 }
 
+/// The profile, emptied first if signing out could not finish doing so.
+fn ready_profile(app: &AppHandle) -> Result<PathBuf, ApiError> {
+    let dir = profile(app)?;
+    let marker = dir.with_extension("clear");
+    if marker.exists() {
+        clear_profile(&dir)?;
+        std::fs::remove_file(marker).map_err(|_| ApiError::internal("resetting sign-in profile"))?;
+    }
+    Ok(dir)
+}
+
 fn clear_profile(dir: &Path) -> Result<(), ApiError> {
     match std::fs::remove_dir_all(dir) {
         Ok(()) => Ok(()),
@@ -176,18 +191,156 @@ pub async fn logout(app: &AppHandle) -> Result<(), ApiError> {
     }).await
 }
 
-/// Follows or unfollows on Kick's own page, which Kick's follow limits accept when the API refuses.
-/// No session data crosses frontend IPC; the command resolves when the window closes.
-pub async fn follow_window(app: &AppHandle, slug: &str, follow: bool, turkish: bool) -> Result<(), ApiError> {
-    use tauri::webview::{Cookie, NewWindowResponse};
-
+fn channel_page(slug: &str, page: &str) -> Result<Url, ApiError> {
     if slug.is_empty() || slug.len() > 100 || !slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
         return Err(ApiError::invalid("invalid channel"));
     }
+    Url::parse(&format!("{KICK_HOME}{slug}{page}")).map_err(|_| ApiError::invalid("invalid channel"))
+}
+
+/// kick.com's own scripts read this cookie to authorize their API calls (the follow button among
+/// them), exactly as kick.com sets it; hidden from them, the page only looks signed in.
+fn session_cookie(token: &str) -> tauri::webview::Cookie<'static> {
+    let encoded = percent_encoding::utf8_percent_encode(token, percent_encoding::NON_ALPHANUMERIC).to_string();
+    tauri::webview::Cookie::build((SESSION_COOKIE, encoded)).domain("kick.com").path("/").secure(true).http_only(false).build()
+}
+
+/// Resolves when the window is gone.
+fn closed(window: &tauri::WebviewWindow) -> tokio::sync::oneshot::Receiver<()> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let sender = std::sync::Mutex::new(Some(tx));
+    window.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Destroyed)
+            && let Some(tx) = sender.lock().unwrap_or_else(PoisonError::into_inner).take()
+        {
+            let _ = tx.send(());
+        }
+    });
+    rx
+}
+
+/// Kick's own subscribe page, signed in, with its payment form or gift choices already open. Choosing
+/// how to pay and paying is between the viewer and Kick: the form is neither filled in nor read.
+/// Resolves when the window closes, by itself once Kick reports the change; `true` if it did.
+pub async fn subscribe_window(app: &AppHandle, channel_id: u64, slug: &str, gift: bool, turkish: bool) -> Result<bool, ApiError> {
+    let url = channel_page(slug, "/subscribe")?;
     let state = app.state::<AppState>();
     let token = state.kick.session().ok_or_else(|| ApiError::unauthorized("not signed in"))?;
     let main = app.get_webview_window("main").ok_or_else(|| ApiError::internal("missing main window"))?;
-    let url = Url::parse(&format!("{KICK_HOME}{slug}")).map_err(|_| ApiError::invalid("invalid channel"))?;
+    let error = |_| ApiError::internal("could not open Kick");
+    // One at a time; its name is free again only once it is really gone.
+    if let Some(open) = app.get_webview_window(SUBSCRIBE_WINDOW) {
+        open.destroy().map_err(error)?;
+        for _ in 0..100 {
+            if app.get_webview_window(SUBSCRIBE_WINDOW).is_none() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+    let title = match (turkish, gift) {
+        (true, false) => format!("Kick · {slug} kanalına abone ol"),
+        (true, true) => format!("Kick · {slug} kanalına abonelik hediye et"),
+        (false, false) => format!("Kick · Subscribe to {slug}"),
+        (false, true) => format!("Kick · Gift subs to {slug}"),
+    };
+    let window = WebviewWindowBuilder::new(app, SUBSCRIBE_WINDOW, WebviewUrl::External(Url::parse("about:blank").expect("valid blank page")))
+        .title(title)
+        .inner_size(860.0, 760.0)
+        .min_inner_size(480.0, 560.0)
+        .parent(&main).map_err(error)?
+        .center()
+        .data_directory(ready_profile(app)?)
+        .general_autofill_enabled(false)
+        // Banks and payment providers have their own addresses.
+        .on_navigation(|url| url.scheme() == "https" || url.as_str() == "about:blank")
+        // The channel is already playing in the main window.
+        .initialization_script(r#"document.addEventListener("play", (e) => { e.target.muted = true; e.target.pause(); }, true);"#)
+        .build().map_err(error)?;
+    let gone = closed(&window);
+    if let Err(err) = window.set_cookie(session_cookie(&token)).and_then(|_| window.navigate(url)) {
+        let _ = window.destroy();
+        return Err(error(err));
+    }
+    let kick = state.kick.clone();
+    // What Kick counted before the payment; without it the viewer closes the window themselves.
+    let before = kick.support(channel_id).await.ok();
+    let changed = |now: kick_core::Support| before.is_some_and(|before| if gift { now.gifted > before.gifted } else { now.subscribed && !before.subscribed });
+    tokio::select! {
+        // Closed right after paying, before the last look.
+        _ = gone => Ok(kick.support(channel_id).await.is_ok_and(changed)),
+        result = watch_payment(&kick, &window, channel_id, gift, changed) => {
+            let _ = window.destroy();
+            result.map(|()| true)
+        }
+    }
+}
+
+/// Opens what the viewer asked for on Kick's page, by the page's own button: the one with the price
+/// brings up the payment form, the one beside it the gift choices. One press in the page's life, and
+/// never inside a dialog: the form has a Pay button of its own, which only the viewer may press.
+fn payment_script(gift: bool) -> String {
+    format!(
+        r##"(() => {{
+  if (location.origin !== "https://kick.com" || document.readyState === "loading") return "wait";
+  if (!location.pathname.endsWith("/subscribe")) return "none";
+  if (window.kickflexPressed || [...document.querySelectorAll("[role=dialog]")].some((d) => d.getClientRects().length && !d.closest("#onetrust-consent-sdk"))) return "open";
+  // Until React has taken the button over, a press does nothing.
+  const buttons = [...document.querySelectorAll("main button, body > div button")]
+    .filter((b) => !b.disabled && !b.closest("[role=dialog], form") && Object.keys(b).some((k) => k.startsWith("__reactProps")));
+  const priced = buttons.find((b) => /^(Subscribe|Abone Ol)\s*\$\d/.test(b.innerText.trim()));
+  const button = {gift} ? buttons.find((b) => ["Gift subs", "Abonelik hediye et"].includes(b.innerText.trim())) : priced;
+  if (!button) return "wait";
+  window.kickflexPressed = true;
+  button.click();
+  return "open";
+}})()"##
+    )
+}
+
+/// Resolves once Kick counts the subscription or the gift.
+async fn watch_payment(
+    kick: &kick_core::Kick,
+    window: &tauri::WebviewWindow,
+    channel_id: u64,
+    gift: bool,
+    changed: impl Fn(kick_core::Support) -> bool,
+) -> Result<(), ApiError> {
+    const STEP: Duration = Duration::from_millis(400);
+    const CHECK: Duration = Duration::from_secs(4);
+    let script = payment_script(gift);
+    // A page in another language or layout is left as it is after this: its own buttons are right there.
+    for _ in 0..40 {
+        match crate::relay::eval(window, script.clone()).await.as_deref() {
+            Some(r#""open""#) => break,
+            Some(r#""none""#) => return Err(ApiError::not_found("the channel sells no subscriptions")),
+            _ => tokio::time::sleep(STEP).await,
+        }
+    }
+    let mut pause = CHECK;
+    loop {
+        tokio::time::sleep(pause).await;
+        match kick.support(channel_id).await {
+            Ok(now) if changed(now) => {
+                // Kick's own confirmation gets its moment.
+                tokio::time::sleep(CHECK).await;
+                return Ok(());
+            }
+            Ok(_) => pause = CHECK,
+            Err(_) => pause = (pause * 2).min(Duration::from_secs(30)),
+        }
+    }
+}
+
+/// Follows or unfollows on Kick's own page, which Kick's follow limits accept when the API refuses.
+/// No session data crosses frontend IPC; the command resolves when the window closes.
+pub async fn follow_window(app: &AppHandle, slug: &str, follow: bool, turkish: bool) -> Result<(), ApiError> {
+    use tauri::webview::NewWindowResponse;
+
+    let url = channel_page(slug, "")?;
+    let state = app.state::<AppState>();
+    let token = state.kick.session().ok_or_else(|| ApiError::unauthorized("not signed in"))?;
+    let main = app.get_webview_window("main").ok_or_else(|| ApiError::internal("missing main window"))?;
     let blank = Url::parse("about:blank").expect("valid blank page");
     let error = |_| ApiError::internal("could not open Kick");
     let prompt = match (turkish, follow) {
@@ -207,30 +360,18 @@ pub async fn follow_window(app: &AppHandle, slug: &str, follow: bool, turkish: b
             || (url.scheme() == "https" && matches!(url.host_str(), Some("kick.com" | "id.kick.com")) && url.port().is_none()))
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .build().map_err(error)?;
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    let sender = std::sync::Mutex::new(Some(tx));
-    window.on_window_event(move |event| {
-        if matches!(event, tauri::WindowEvent::Destroyed)
-            && let Some(tx) = sender.lock().unwrap_or_else(PoisonError::into_inner).take()
-        {
-            let _ = tx.send(());
-        }
-    });
-    let encoded = percent_encoding::utf8_percent_encode(&token, percent_encoding::NON_ALPHANUMERIC).to_string();
-    // kick.com's own scripts read this cookie to authorize their API calls (the follow button among
-    // them), exactly as kick.com sets it; hidden from them, the page only looks signed in.
-    let cookie = Cookie::build((SESSION_COOKIE, encoded)).domain("kick.com").path("/").secure(true).http_only(false).build();
+    let gone = closed(&window);
     if state.kick.session().as_ref() != Some(&token) {
         let _ = window.destroy();
         return Err(ApiError::unauthorized("session changed"));
     }
     // The page works out of sight; the window only shows up if that stalls.
-    if let Err(err) = window.set_cookie(cookie).and_then(|_| window.navigate(url)) {
+    if let Err(err) = window.set_cookie(session_cookie(&token)).and_then(|_| window.navigate(url)) {
         let _ = window.destroy();
         return Err(error(err));
     }
     tauri::async_runtime::spawn(press_follow(app.clone(), window.clone(), slug.to_owned(), follow));
-    rx.await.map_err(|_| ApiError::internal("Kick window interrupted"))
+    gone.await.map_err(|_| ApiError::internal("Kick window interrupted"))
 }
 
 /// Kick's follow button, by the labels its English and Turkish pages use, pressed once per page.
@@ -332,12 +473,7 @@ fn kick_login_page(url: &Url) -> bool {
 }
 
 fn open_window(app: &AppHandle, turkish: bool, google: bool, epoch: u64) -> Result<(), ApiError> {
-    let dir = profile(app)?;
-    let marker = dir.with_extension("clear");
-    if marker.exists() {
-        clear_profile(&dir)?;
-        std::fs::remove_file(marker).map_err(|_| ApiError::internal("resetting sign-in profile"))?;
-    }
+    let dir = ready_profile(app)?;
     let choose_google = std::sync::atomic::AtomicBool::new(google);
     let url: Url = KICK_LOGIN.parse().map_err(|e| ApiError::internal(format!("{e}")))?;
     let main = app.get_webview_window("main");

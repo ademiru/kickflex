@@ -4,6 +4,7 @@ import { useStore } from "../lib/store";
 import { closeWhatsNew, whatsNew, type Notes } from "../state/whatsNew";
 import { Button } from "../ui/common";
 import { Icon } from "../ui/Icon";
+import { showSettings } from "./panels";
 
 function Dialog({ notes }: { notes: Notes[] }) {
   const el = useRef<HTMLDialogElement>(null);
@@ -30,7 +31,10 @@ function Dialog({ notes }: { notes: Notes[] }) {
                 {n.items.map((item) => (
                   <li key={item.title}>
                     <Icon name={item.icon} size={18} />
-                    <div><strong>{item.title}</strong><p>{item.text}</p></div>
+                    <div>
+                      <strong>{item.title}</strong><p>{item.text}</p>
+                      {item.setup && <Button icon="settings" onClick={() => { el.current!.close(); showSettings(item.setup!); }}>{t("Set it up", "Ayarla")}</Button>}
+                    </div>
                   </li>
                 ))}
               </ul>

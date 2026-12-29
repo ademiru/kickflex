@@ -1,6 +1,7 @@
 //! The one HTTP client every Kick call goes through.
 
-use std::sync::{Arc, LazyLock, Mutex};
+use std::pin::Pin;
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::Duration;
 
 use reqwest::{Method, RequestBuilder, header};
@@ -27,8 +28,13 @@ const PAUSES: [Duration; 2] = [Duration::from_secs(2), Duration::from_secs(5)];
 const LONGEST_PAUSE: Duration = Duration::from_secs(8);
 
 fn is_firewall(e: &ApiError) -> bool {
-    e.kind == ErrorKind::RateLimited && e.message.contains("security policy")
+    matches!(e.kind, ErrorKind::RateLimited | ErrorKind::Blocked) && e.message.contains("security policy")
 }
+
+/// Sends a request (method, address, bearer) from a browser page and answers with the HTTP status and
+/// body. An `Internal` error means the request never left; anything else, that its outcome is unknown.
+pub type Relay = Box<dyn Fn(Method, String, Option<String>) -> RelayAnswer + Send + Sync>;
+pub type RelayAnswer = Pin<Box<dyn Future<Output = Result<(u16, String)>> + Send>>;
 
 #[derive(Clone)]
 pub(crate) struct Http {
@@ -37,6 +43,7 @@ pub(crate) struct Http {
     /// Every read waits until then: one refusal slows all of them down, not just its own.
     quiet_until: Arc<Mutex<Instant>>,
     follow_until: Arc<tokio::sync::Mutex<Instant>>,
+    relay: Arc<OnceLock<Relay>>,
 }
 
 impl Http {
@@ -56,7 +63,30 @@ impl Http {
             slots: Arc::new(Semaphore::new(PARALLEL)),
             quiet_until: Arc::new(Mutex::new(Instant::now())),
             follow_until: Arc::new(tokio::sync::Mutex::new(Instant::now())),
+            relay: Arc::default(),
         })
+    }
+
+    pub(crate) fn set_relay(&self, relay: Relay) {
+        let _ = self.relay.set(relay);
+    }
+
+    /// The same request from a browser page, which Kick's firewall lets through when it turns this
+    /// client away. A refused request was never carried out, so repeating a write is safe.
+    /// `None` when it could not be sent.
+    async fn relayed(&self, method: Method, url: &str, bearer: Option<&str>) -> Option<Result<Value>> {
+        if ![KICK, WEB].iter().any(|host| url.strip_prefix(host).is_some_and(|rest| rest.starts_with('/'))) {
+            return None;
+        }
+        let relay = self.relay.get()?;
+        match relay(method, url.to_owned(), bearer.map(str::to_owned)).await {
+            Ok((status, body)) => Some(read_answer(status, &body)),
+            Err(e) if e.kind == ErrorKind::Internal => {
+                log::warn!("relay: {}", e.message);
+                None
+            }
+            Err(e) => Some(Err(e)),
+        }
     }
 
     pub(crate) fn client(&self) -> &reqwest::Client {
@@ -88,6 +118,11 @@ impl Http {
                 // Kick's firewall turns away single addresses for minutes while the others work. One
                 // more try for that address, without holding up every other read.
                 (Err(e), pause) if is_firewall(e) => {
+                    if let Ok(request) = self.client.get(url).query(query).build()
+                        && let Some(answer) = self.relayed(Method::GET, request.url().as_str(), bearer).await
+                    {
+                        return answer;
+                    }
                     if pause != Some(PAUSES[0]) {
                         return result;
                     }
@@ -122,14 +157,26 @@ impl Http {
         self.run(request, bearer).await.0
     }
 
-    /// Never replay a write. A follow limit applies across channels, not to chat or playback.
+    /// Never replay a write Kick may have carried out. A follow limit applies across channels, not to chat or playback.
     pub(crate) async fn follow(&self, method: Method, url: &str, bearer: &str) -> Result<Value> {
         let mut until = self.follow_until.lock().await;
         if *until > Instant::now() {
             return Err(ApiError::new(ErrorKind::RateLimited, "follow on cooldown"));
         }
-        let (result, delay) = self.run(self.client.request(method, url), Some(bearer)).await;
-        if matches!(&result, Err(e) if e.kind == ErrorKind::RateLimited) {
+        // Kick takes a follow only from a page its bot check has passed, never from this client.
+        if method == Method::POST
+            && let Some(answer) = self.relayed(method.clone(), url, Some(bearer)).await
+        {
+            return answer;
+        }
+        let (mut result, delay) = self.run(self.client.request(method.clone(), url), Some(bearer)).await;
+        if method != Method::POST
+            && matches!(&result, Err(e) if is_firewall(e))
+            && let Some(answer) = self.relayed(method, url, Some(bearer)).await
+        {
+            result = answer;
+        }
+        if matches!(&result, Err(e) if e.kind == ErrorKind::RateLimited && !is_firewall(e)) {
             *until = Instant::now() + delay.unwrap_or(Duration::from_secs(60)).clamp(Duration::from_secs(1), Duration::from_secs(86400));
         }
         result
@@ -157,14 +204,18 @@ impl Http {
         let status = response.status();
         *retry_after = response.headers().get(header::RETRY_AFTER).and_then(|v| v.to_str().ok()?.parse().ok()).map(Duration::from_secs);
         let body = response.text().await?;
-        if !status.is_success() {
-            return Err(ApiError::from_status(status.as_u16(), &body));
-        }
-        if body.trim().is_empty() {
-            return Ok(Value::Null);
-        }
-        json_body(&body)
+        read_answer(status.as_u16(), &body)
     }
+}
+
+fn read_answer(status: u16, body: &str) -> Result<Value> {
+    if !(200..300).contains(&status) {
+        return Err(ApiError::from_status(status, body));
+    }
+    if body.trim().is_empty() {
+        return Ok(Value::Null);
+    }
+    json_body(body)
 }
 
 #[cfg(test)]
@@ -199,6 +250,31 @@ mod tests {
         assert!(*http.follow_until.lock().await >= before + Duration::from_secs(120));
         let second = http.follow(Method::DELETE, &format!("{url}/b"), "test").await.unwrap_err();
         assert_eq!(second.kind, ErrorKind::RateLimited);
+    }
+
+    #[tokio::test]
+    async fn the_relay_only_sends_to_kick_and_reports_what_kick_said() {
+        let http = Http::new().unwrap();
+        assert!(http.relayed(Method::GET, "https://kick.com/a", None).await.is_none(), "no relay yet");
+        http.set_relay(Box::new(|method, url, bearer| {
+            Box::pin(async move {
+                match url.as_str() {
+                    "https://kick.com/gone" => Err(ApiError::internal("no page")),
+                    "https://kick.com/lost" => Err(ApiError::network("no answer")),
+                    "https://kick.com/no" => Ok((422, r#"{"message":"The given data was invalid.","errors":{"channel":["You are not following this channel."]}}"#.into())),
+                    _ => Ok((200, format!(r#"{{"method":"{method}","bearer":"{}"}}"#, bearer.unwrap_or_default()))),
+                }
+            })
+        }));
+        let sent = http.relayed(Method::DELETE, "https://web.kick.com/a", Some("t")).await.unwrap().unwrap();
+        assert_eq!((sent["method"].as_str(), sent["bearer"].as_str()), (Some("DELETE"), Some("t")));
+        for other in ["https://kick.com.example.com/a", "https://example.com/", "http://kick.com/a"] {
+            assert!(http.relayed(Method::GET, other, Some("t")).await.is_none());
+        }
+        assert!(http.relayed(Method::GET, "https://kick.com/gone", None).await.is_none());
+        assert_eq!(http.relayed(Method::POST, "https://kick.com/lost", None).await.unwrap().unwrap_err().kind, ErrorKind::Network);
+        let refused = http.relayed(Method::DELETE, "https://kick.com/no", None).await.unwrap().unwrap_err();
+        assert!(refused.message.contains("not following"), "{}", refused.message);
     }
 
     #[tokio::test]

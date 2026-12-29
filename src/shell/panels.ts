@@ -19,6 +19,10 @@ export function openSettings(el: HTMLElement, tab: SettingsTab) {
   else panels.set({ open: { type: "settings", tab, anchor: el.getBoundingClientRect() } });
 }
 
+/** From somewhere without a button of its own: under the top bar, where the settings button is. */
+export const showSettings = (tab: SettingsTab) =>
+  panels.set({ open: { type: "settings", tab, anchor: new DOMRect(innerWidth - 14, 52, 0, 0) } });
+
 export function openPlayerPanel(el: HTMLElement) {
   if (panels.get().open?.type === "player") closePanel();
   else panels.set({ open: { type: "player", anchor: el.getBoundingClientRect() } });

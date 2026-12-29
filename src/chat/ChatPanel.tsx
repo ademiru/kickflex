@@ -21,7 +21,8 @@ import { enterStreamer, openStreamer, toggleChat, useCinema } from "../state/vie
 import { player } from "../state/player";
 import { useRoute } from "../state/router";
 import { toast } from "../state/toasts";
-import { toggleFollow } from "../state/follow";
+import { followHover, toggleFollow } from "../state/follow";
+import { subscribe } from "../state/subscribe";
 import { Avatar, Button, ErrorState, IconButton, Skel, Verified } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
@@ -543,8 +544,11 @@ function Composer({
             )}
           </div>
           {lock.kind === "followAge" && <Remaining until={lock.until} />}
+          {lock.kind === "subscribers" && (
+            <Button icon="star" onClick={() => void subscribe({ id: channelId, slug, name })}>{t("Subscribe", "Abone ol")}</Button>
+          )}
           {lock.kind === "followers" && (
-            <Button icon="heart" onClick={() => void toggleFollow(slug, name, false)}>{t("Follow", "Takip et")}</Button>
+            <Button icon="heart" {...followHover(false)} onClick={() => void toggleFollow(slug, name, false)}>{t("Follow", "Takip et")}</Button>
           )}
         </div>
       )}

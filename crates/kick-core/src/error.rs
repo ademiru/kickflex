@@ -76,7 +76,7 @@ fn kick_message(body: &str) -> String {
     let Ok(value) = serde_json::from_str::<serde_json::Value>(body) else {
         return String::new();
     };
-    for pointer in ["/data/details", "/message", "/error", "/data/type", "/status/message"] {
+    for pointer in ["/data/details", "/errors/channel/0", "/message", "/error", "/data/type", "/status/message"] {
         if let Some(text) = value.pointer(pointer).and_then(|v| v.as_str()) {
             let text = text.trim();
             if !text.is_empty() {

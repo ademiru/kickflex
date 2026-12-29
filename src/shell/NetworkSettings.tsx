@@ -7,7 +7,7 @@ import { player, togglePlay, usePlayer } from "../state/player";
 import { toast, toastError } from "../state/toasts";
 import { Button } from "../ui/common";
 import { Field, Group, Switch } from "../ui/form";
-import { panels } from "./panels";
+import { showSettings } from "./panels";
 
 const verdicts = {
   ok: t("System DNS reached all tested servers. Check playback quality or retry.", "Sistem DNS’i test edilen sunuculara ulaştı. Kaliteyi kontrol et veya yeniden dene."),
@@ -26,7 +26,7 @@ function warn() {
   lastWarning = performance.now();
   toast(t("Trouble connecting to Kick?", "Kick bağlantısında sorun mu var?"), {
     label: t("Check connection", "Bağlantıyı kontrol et"),
-    run: () => panels.set({ open: { type: "settings", tab: "app", anchor: new DOMRect(innerWidth - 14, 52, 0, 0) } }),
+    run: () => showSettings("app"),
   }, 12000);
 }
 

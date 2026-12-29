@@ -91,6 +91,8 @@ export function initKickLinks(): () => void {
     if (!text || !use) return;
     const target = parseHandoff(text);
     if (target) openKick(target);
+    // Windows sent it here instead of the browser.
+    else if (/^https?:/i.test(text)) openExternal(text);
     else toast(t("KickFlex can't open this Kick page", "KickFlex bu Kick sayfasını açamıyor"));
   };
   // A restart for an update repeats the first start's address; its tabs are back already.

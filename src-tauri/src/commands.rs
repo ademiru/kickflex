@@ -143,8 +143,26 @@ pub async fn follow_set(app: AppHandle, state: State<'_, AppState>, slug: String
 }
 
 #[tauri::command]
+pub async fn follow_ready(app: AppHandle, state: State<'_, AppState>, follow: bool) -> Res<()> {
+    if !state.kick.signed_in() {
+        return Ok(());
+    }
+    crate::relay::prepare(&app, follow).await
+}
+
+#[tauri::command]
 pub async fn follow_confirm(app: AppHandle, slug: String, follow: bool, language: Option<String>) -> Res<()> {
     auth::follow_window(&app, &slug, follow, language.as_deref() == Some("tr")).await
+}
+
+#[tauri::command]
+pub async fn channel_plans(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<kick_core::ChannelPlans> {
+    auth::check_unauthorized(&app, state.kick.channel_plans(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn subscribe_open(app: AppHandle, channel_id: u64, slug: String, gift: bool, language: Option<String>) -> Res<bool> {
+    auth::subscribe_window(&app, channel_id, &slug, gift, language.as_deref() == Some("tr")).await
 }
 
 #[tauri::command]

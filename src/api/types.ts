@@ -104,6 +104,9 @@ export type ClipSource = { id: string; videoUrl: string };
 export type SubscriberBadge = { months: number; src: string };
 export type Social = { platform: "instagram" | "x" | "youtube" | "tiktok" | "discord" | "facebook"; handle: string; url: string };
 export type ChannelPanel = { id: number; title: string; description: string; link: string | null; image: string | null };
+/** Not on sale when null. */
+export type Price = { amount: number; currency: string };
+export type ChannelPlans = { subscribe: Price | null; gift: Price | null };
 export type ChannelStanding = {
   followingSince: string | null;
   subscription: "paid" | "gift" | string | null;
@@ -284,6 +287,15 @@ export type GrabUpdate = {
   seconds: number;
   total: number | null;
   path: string | null;
+};
+
+/** Kick links clicked in other programs. */
+export type WebLinks = {
+  on: boolean;
+  /** Windows gives web links to KickFlex. */
+  chosen: boolean;
+  /** The first one gets every link that isn't Kick. */
+  browsers: { id: string; name: string }[];
 };
 
 export type EventMap = {

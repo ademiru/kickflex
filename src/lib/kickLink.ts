@@ -1,4 +1,5 @@
 import type { Route } from "../state/router";
+import kickOnly from "./kickOnly.json" with { type: "json" };
 
 /** What a kick.com address leads to, when KickFlex has a place for it. */
 export type KickTarget = { url: string } & (
@@ -13,10 +14,7 @@ const BARE = /^(?:www\.|m\.|player\.)?kick\.com(?:[/?#]|$)/i;
 const NAME = /^[a-z0-9_-]{1,100}$/i;
 const CLIP = /^clip_[a-z0-9]{10,40}$/i;
 /** kick.com's own pages, which are not channels. */
-const RESERVED = new Set(("about account api app auth blog browse careers categories category clip clips community-guidelines contact cookie-policy creator " +
-  "creators dashboard discover dmca dmca-policy download drops emotes explore feed following help home jobs kicks legal live login logout " +
-  "messages moderator notifications popout press privacy privacy-policy profile register rewards rules search settings signin signup sitemap " +
-  "stream subscriptions support terms terms-of-service transactions user users video videos wallet").split(" "));
+const RESERVED = new Set(kickOnly);
 
 /** Share links count seconds, or read like `1h2m3s`. */
 function seconds(t: string | null): number | null {

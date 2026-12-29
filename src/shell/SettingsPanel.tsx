@@ -28,6 +28,7 @@ import { closePanel, panels, type SettingsTab } from "./panels";
 import { MomentsPanel } from "./Moments";
 import { LookFields, PlayerLookPanel } from "./PlayerLook";
 import { PlayerPanel } from "./PlayerPanel";
+import { WebLinks } from "./WebLinks";
 import { Choice, DEFAULTS, FitField, LatencyField, pct, PictureFields, Slide, Toggle, type Setting } from "./settingFields";
 
 // ---------------------------------------------------------------- sections
@@ -271,11 +272,10 @@ function Filters() {
 function App() {
   return (
     <>
-      <NetworkSettings />
-      <NotificationSettings />
       <Group title={t("Kick links", "Kick bağlantıları")}>
-        <Toggle k="kickLinksHere" label={t("Open in KickFlex", "KickFlex'te aç")}
-          hint={t("Links in chat and About. Streamer mode always uses the browser.", "Sohbet ve Hakkında'daki bağlantılar. Yayıncı modu hep tarayıcıyı kullanır.")} />
+        <WebLinks />
+        <Toggle k="kickLinksHere" label={t("Links in KickFlex", "KickFlex'teki bağlantılar")}
+          hint={t("Kick links in chat and About open here too. Streamer mode always uses the browser.", "Sohbet ve Hakkında'daki Kick bağlantıları da burada açılır. Yayıncı modu hep tarayıcıyı kullanır.")} />
         <Field label={t("Button for your browser", "Tarayıcın için düğme")}
           hint={t("Add a bookmark in your browser and paste this as its address. Click it on any Kick page to continue here.", "Tarayıcında yer imi ekle, adresine bunu yapıştır. Bir Kick sayfasındayken tıklayınca burada açılır.")}>
           <button type="button" className="btn btn-secondary" onClick={() => void copyText(BOOKMARK, t("Copied. Paste it as the bookmark's address.", "Kopyalandı. Yer iminin adresine yapıştır."))}>
@@ -283,6 +283,8 @@ function App() {
           </button>
         </Field>
       </Group>
+      <NetworkSettings />
+      <NotificationSettings />
       <Group title={`KickFlex ${appVersion}`}>
         <Field label={t("What's new in this version", "Bu sürümdeki yenilikler")}>
           <button type="button" className="btn btn-secondary" onClick={() => (closePanel(), showWhatsNew())}>{t("Show", "Göster")}</button>

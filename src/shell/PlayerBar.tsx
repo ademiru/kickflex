@@ -3,7 +3,7 @@ import type { Channel } from "../api/types";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useFollowing } from "../pages/shared";
-import { toggleFollow } from "../state/follow";
+import { followHover, toggleFollow } from "../state/follow";
 import { sourceTitle, stop, type Source } from "../state/player";
 import { navigate } from "../state/router";
 import { IconButton } from "../ui/common";
@@ -40,6 +40,7 @@ export function PlayerBar({ source }: { source: Source }) {
           icon={following ? "heartFill" : "heart"}
           tip={following ? t("Following", "Takip ediliyor") : t("Follow", "Takip et")}
           active={following}
+          {...followHover(following)}
           onClick={() => void toggleFollow(slug, name, following)}
         />
         {floating && <IconButton variant="glyph" icon="pin" tip={t("Pin above chat", "Sohbetin üstüne sabitle")} onClick={() => prefs.set({ miniDock: "chat", chatOpen: true })} />}

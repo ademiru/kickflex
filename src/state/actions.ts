@@ -1,4 +1,4 @@
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { api } from "../api/commands";
 import { t } from "../lib/i18n";
 import type { MenuItem } from "../ui/Menu";
 import { hideCategory, hideChannel, library, togglePin, type ChannelRef } from "./library";
@@ -23,7 +23,9 @@ export function openExternal(url: string, onOpened?: () => void) {
     toast(t("Invalid or unsafe link", "Geçersiz veya güvenli olmayan bağlantı"));
     return;
   }
-  void openUrl(link.href).then(onOpened, () => toast(t("Couldn’t open the browser", "Tarayıcı açılamadı")));
+  // The browser extension sends Kick links here; this one is meant for the browser.
+  if (/(^|\.)kick\.com$/.test(link.hostname) && !link.hash) link.hash = "browser";
+  void api.openInBrowser(link.href).then(onOpened, () => toast(t("Couldn’t open the browser", "Tarayıcı açılamadı")));
 }
 
 /** Shared ⋯ / context menu for anything that is a channel. */
