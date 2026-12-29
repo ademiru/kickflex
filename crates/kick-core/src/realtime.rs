@@ -79,7 +79,7 @@ fn map_activity(event: &str, feed: &str, data: &Value) -> Option<Activity> {
             kind: "reward", user: Some(text("/username")?), title: Some(text("/reward_title")?), text: text("/user_input"), ..Default::default()
         },
         "FollowerAdded" if feed.starts_with("private-") => Activity { kind: "follow", user: Some(text("/user/username")?), ..Default::default() },
-        // Renewals also arrive as their own chat message; the chat leaves `resub` out.
+        // Renewal text also arrives in a separate chat message.
         "SubscriptionEvent" if feed.ends_with(".v2") => {
             let months = u64_at(data, "/months").filter(|m| *m > 1);
             Activity {

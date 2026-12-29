@@ -12,10 +12,8 @@ import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
 import type { Layout } from "./arrange";
 import { earnerOf } from "./earner";
+import { isLayout, lineup, MAX_TILES, type Lineup } from "./groups";
 import { LiveTile, type TileState } from "./tile";
-
-/** More than this and neither the pictures nor most computers are worth it. */
-export const MAX_TILES = 6;
 
 export type MultiState = {
   list: ChannelRef[];
@@ -31,8 +29,6 @@ export type MultiState = {
   open: boolean;
   full: boolean;
 };
-
-const isLayout = (v: unknown): v is Layout => v === "grid" || v === "focus";
 
 const isSlug = (v: unknown): v is string | null => v === null || typeof v === "string";
 
@@ -63,13 +59,17 @@ function setList(list: ChannelRef[]) {
   save("multi", list);
 }
 
-function start({ slug }: ChannelRef) {
-  if (engines.has(slug)) return;
-  const { volume, muted } = prefs.get();
-  const engine = new LiveTile(slug, { muted: multi.get().main !== slug || muted, volume: volume || 0.5 }, (state) =>
+function createEngine(slug: string, muted: boolean) {
+  const engine = new LiveTile(slug, { muted, volume: prefs.get().volume || 0.5 }, (state) =>
     multi.set((s) => ({ tiles: { ...s.tiles, [slug]: state } })),
   );
   engines.set(slug, engine);
+  return engine;
+}
+
+function start({ slug }: ChannelRef) {
+  if (engines.has(slug)) return;
+  const engine = createEngine(slug, multi.get().main !== slug || prefs.get().muted);
   multi.set((s) => ({ tiles: { ...s.tiles, [slug]: engine.state } }));
 }
 
@@ -150,6 +150,34 @@ function refOf(slug: string): ChannelRef {
   return { slug, name: c?.name ?? slug, avatar: c?.avatar ?? null };
 }
 
+/** Reuse overlapping streams. Publish the new lineup and chat/XP targets together. */
+export function switchLineup({ slugs, main, split, xp, layout }: Lineup) {
+  const current = multi.get();
+  if (!current.open) return;
+  const muted = engines.get(current.main ?? "")?.state.muted ?? prefs.get().muted;
+  const list = slugs.map((slug) => current.list.find((c) => c.slug === slug) ?? refOf(slug));
+  for (const [slug, engine] of engines) {
+    if (slugs.includes(slug)) continue;
+    engine.destroy();
+    engines.delete(slug);
+  }
+  const tiles: MultiState["tiles"] = {};
+  for (const slug of slugs) {
+    const silent = slug !== main || muted;
+    const engine = engines.get(slug) ?? createEngine(slug, silent);
+    tiles[slug] = engine.state;
+  }
+  multi.set({ list, main, split, xp, layout, tiles });
+  for (const [slug, engine] of engines) {
+    const silent = slug !== main || muted;
+    if (engine.state.muted !== silent) engine.sound({ muted: silent });
+  }
+  save("multi", list);
+  save("multiLayout", layout);
+  save("multiSplit", split);
+  save("multiXp", xp);
+}
+
 /**
  * Opens the page. Given channels (the open tabs) become its streams; otherwise an empty page
  * starts with what plays now. What plays now keeps the sound.
@@ -158,7 +186,12 @@ export function openMulti(slugs?: string[]) {
   const source = player.get().source;
   const playing = source?.kind === "live" ? source.channel.slug : null;
   const want = [...new Set(slugs ?? (playing && !multi.get().list.length ? [playing] : []))];
-  if (want.length) setList(want.slice(0, MAX_TILES).map(refOf));
+  if (want.length) {
+    const selected = want.slice(0, MAX_TILES);
+    const current = multi.get();
+    if (current.open) switchLineup(lineup(selected, current));
+    else setList(selected.map(refOf));
+  }
   if (want.length > MAX_TILES) toast(t(`Only the first ${MAX_TILES} tabs fit.`, `Yalnızca ilk ${MAX_TILES} sekme sığdı.`));
   if (playing) multi.set({ main: playing });
   navigate({ name: "multi" });

@@ -55,18 +55,22 @@ Takip ücretsizdir; ücretli veya hediye abonelikten ayrıdır. **Abone ol** fiy
 
 ## Çoklu izleme
 
+**Gruplar** veya `G` ile kanalları, sıralarını, düzeni, odaklanan yayını, ikinci sohbeti ve XP seçimini bu cihaza kaydedin. Boş ekrandan da bir grubu açabilir, adını değiştirebilir veya silebilirsiniz.
+
 Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–`6` tuşlarına basınca ses ve sohbet ona geçer. Diğerlerinin sesini kendi çubuklarından açabilirsiniz. Sohbet başlığındaki bölme düğmesi ilkinin altında ikinci bir sohbet açar.
 
 **XP** düğmesi, sesten bağımsız olarak Kick'e bildirilecek tek yayını seçer. O yayın kapanırsa dönene kadar oynayan başka bir yayın bildirilir.
 
 ## Sohbet
 
+Sohbet başlığındaki büyüteçle o paneldeki mesajları kullanıcı adına veya metne göre arayın. `Enter` ve `Shift+Enter` sonuçlar arasında gezinir. `Esc` önce aramayı temizler, sonra kapatır.
+
 - Mesaj kutusunun solundaki rozet düğmesi o kanaldaki **isim renginizi** ve **rozetlerinizi** belirler: en fazla dört kanal rozeti ve dört Kick rozeti. Değişiklikler hemen Kick hesabınıza kaydedilir.
 - `@isim` veya `:emote` yazın, ok tuşlarıyla seçin, `Tab` ya da `Enter` ile tamamlayın. `Ctrl+E` veya emote düğmesine sağ tıklamak favori emote'ları açar.
 - **Ayarlar → Filtreler** kelimeleri ve kullanıcıları vurgular veya gizler.
 - **Ayarlar → Mod ve yayıncı → Çerçeveli mesajlar** moderatör mesajlarını etiketli bir çerçevede gösterir; isterseniz yayıncı, VIP, abone ve diğer rozetleri de ekleyebilirsiniz. Başlangıçta kapalıdır.
 - Mesajlarda yaklaşık üç rozet görünür; kalanlar için **+2** yazısının üzerine gelin. Sayıyı **Ayarlar → Sohbet görünümü → Mesaj başına rozet** belirler.
-- Alınan ödüller, yeni ve hediye abonelikler, KICKs ve baskınlar sohbette görünür.
+- Ödüller, abonelikler, yenilemeler, hediye abonelikler, KICKs ve baskınlar küçük piksel kartlarıyla görünür. Kullanıcı adına basarak kartını açabilirsiniz. Takipler yayıncı modundaki **Kanal etkinlikleri** panelinde gösterilir.
 - Yazdığınız mesaj sohbete düşmezse ya da silinirse size görünmeye devam eder; altında ne olduğu yazar: Kick engelledi, otomatik moderasyon (Kick bildirirse kuralıyla) ya da bir moderatör sildi, veya Kick neden bildirmedi.
 - Yasaklıysanız, susturulduysanız ya da sohbet modu yüzünden yazamıyorsanız mesaj kutusu bunu kanala girer girmez söyler.
 - Kanal puanınızı yayıncının ödüllerine harcamak için oynatıcının altındaki puana tıklayın.
@@ -75,8 +79,10 @@ Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–
 
 - Her mesajda hızlı düğmeler vardır: silme, seçtiğiniz en çok üç susturma süresi ve yasaklama. Tek tıkla uygulanır, **Geri al** ile dönülür.
 - Aynı işlemler komutla da yapılır: `/timeout`, `/ban`, `/unban`, `/clear`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
-- Kullanıcı kartını veya mesajın sağ tık menüsünü de kullanabilirsiniz.
-- **Sohbet araçları → Moderasyon** yavaş, takipçi, abone ve emote modlarını değiştirir; kanala katıldığınızdan beri görülen işlemleri listeler. Moderatör adı ve gerekçe, Kick paylaşırsa görünür.
+- Sohbette veya yayıncı panelindeki mesaj kaydında mesaja sağ tıklayın. Klavyeyle kullanıcı adına odaklanıp `Shift+F10` tuşlarına basın. Mesaj geçmişini açabilir, mesajı silebilir, süre seçebilir veya **Gerekçeli sustur** ile önce gerekçe belirleyebilirsiniz. Kalıcı yasak ve etkin kısıtlamayı kaldırma ayrı onay gerektirir. Oklarla gezinin, `Enter` ile seçin, `Esc` ile geri dönün. **Benden gizle** yalnızca sizin görünümünüzü değiştirir.
+- **Kalkan** veya `Ctrl+Shift+M` ile moderasyonu açın. Yayıncı modunun **Moderasyon** panelinde de aynı araçlar bulunur. Son yazanlardan birini seçin veya `@isim` yazıp oklar ve `Enter` ile seçin. Son mesajı kontrol edin, isterseniz gerekçe seçin. Süreye basmak hemen susturur; bu panelde kalıcı yasak için ayrıca onay gerekir. `Esc` seçimi iptal eder.
+- **İşlem geçmişi** kanala katıldığınızdan beri görülen işlemleri listeler. Kullanıcı, moderatör, gerekçe veya işlem türüne göre arayın. **Yalnızca etkin olanlar** biten ve kaldırılan kısıtlamaları gizler. Bu liste kanalın tüm yasaklarını kapsamaz.
+- **Sohbet modları** yavaş, takipçi, abone ve emote modlarını değiştirir.
 
 ## Yayıncı modu
 

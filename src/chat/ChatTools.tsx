@@ -6,14 +6,20 @@ import { locale, t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { openUser } from "../shell/panels";
-import { useRoom } from "../state/chat";
+import { useChat, useRoom } from "../state/chat";
+import { useMe } from "../state/auth";
+import { usePref } from "../state/prefs";
+import { deleteMessage } from "./modActions";
+import { messageMenu } from "./messageMenu";
 import { roleOf, type Role } from "../state/chatLog";
 import type { ToolTab } from "../state/chatTools";
 import { usePlayer } from "../state/player";
 import { useNow } from "../ui/common";
 import { Segmented } from "../ui/form";
 import { Icon } from "../ui/Icon";
-import { ModLine, Tokens } from "./Message";
+import { Tokens } from "./Message";
+import { QuickMod } from "./QuickMod";
+import { ModHistory } from "./ModHistory";
 import { ModeControls } from "./ModeControls";
 import { useCanModerate } from "./role";
 
@@ -51,7 +57,12 @@ function SearchBox({ value, onChange, placeholder, focus }: { value: string; onC
 const SHOWN = 200;
 
 export function Log({ slug, focus }: { slug: string; focus?: boolean }) {
-  const { log, logVersion, tools } = useRoom();
+  const room = useRoom();
+  const { log, logVersion, tools } = room;
+  const me = useMe();
+  const modTimes = usePref("modTimes");
+  const channelId = useChat((s) => s.target?.channelId);
+  const moderator = useCanModerate() && !!channelId;
   const version = useStore(logVersion, (s) => s.v);
   const { query, user } = useStore(tools, (s) => s);
   const [role, setRole] = useState<"all" | Role | "deleted">("all");
@@ -99,12 +110,19 @@ export function Log({ slug, focus }: { slug: string; focus?: boolean }) {
         {found.length === 0 && <p className="chat-empty">{log.total
           ? t("No matching messages", "Eşleşen mesaj yok")
           : t("No messages since you joined the chat", "Sohbete katıldığından beri mesaj gelmedi")}</p>}
-        {found.map(({ m, deleted }) => (
-          <div key={m.id} className="msg" data-logged="" data-deleted={deleted ? "" : undefined}>
+        {found.map(({ m, deleted }) => {
+          const menu = (e: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLButtonElement>) => messageMenu(e, m, deleted, {
+            slug, me: me?.username ?? null, modTimes, onReply: null, onMention: null,
+            onDelete: moderator ? (msg) => void deleteMessage(room, channelId, msg) : null,
+          });
+          return <div key={m.id} className="msg" data-logged="" data-deleted={deleted ? "" : undefined} onContextMenu={menu}>
             <span className="msg-time tnum">{clockTime(m.at)}</span>
             <button
               type="button"
               className="msg-name"
+              data-moderation={moderator ? "" : undefined}
+              aria-keyshortcuts="Shift+F10"
+              onKeyDown={menu}
               style={{ color: nameColor(m.user.color, m.user.username) }}
               onClick={(e) => openUser(e.currentTarget, m.user.username, slug)}
             >
@@ -113,8 +131,8 @@ export function Log({ slug, focus }: { slug: string; focus?: boolean }) {
             <span className="msg-text">
               <Tokens message={m} />
             </span>
-          </div>
-        ))}
+          </div>;
+        })}
       </div>
     </>
   );
@@ -242,21 +260,15 @@ export function Stats({ slug }: { slug: string }) {
 }
 
 export function Moderation({ slug }: { slug: string }) {
-  const { log, logVersion } = useRoom();
-  useStore(logVersion, (s) => s.v);
+  const { logVersion } = useRoom();
+  const deleted = useStore(logVersion, (s) => s.deletedCount);
   const rules = useQuery<string>(`rules:${slug}`, () => api.chatRules(slug), 10 * 60_000);
-  const deleted = log.entries.filter((e) => e.deleted).length;
   const moderator = useCanModerate();
   return (
     <div className="tool-list tool-stats">
-      {moderator && <ModeControls />}
-      <section className="mod-log">
-        <h3 className="tool-head">
-          {t("Moderation history", "İşlem geçmişi")} <span className="tnum">{fmtInt(log.actions.length)}</span>
-        </h3>
-        {!log.actions.length && <p className="field-hint">{t("No actions since you joined.", "Katıldığından beri işlem yapılmadı.")}</p>}
-        {log.actions.map((row) => <ModLine key={row.id} row={row} slug={slug} detailed />)}
-      </section>
+      {moderator && <QuickMod key={slug} slug={slug} />}
+      {moderator && <ModeControls key={`modes:${slug}`} />}
+      <ModHistory key={`history:${slug}`} slug={slug} />
       <section>
         <h3 className="tool-head">{t("Chat rules", "Sohbet kuralları")}</h3>
         <p className="rules">{rules.data || (rules.loading ? "…" : rules.error

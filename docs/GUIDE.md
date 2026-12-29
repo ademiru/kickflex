@@ -55,18 +55,22 @@ Following a channel is free and separate from a paid or gifted subscription. **S
 
 ## Multi-view
 
+Choose **Groups** or press `G` to save the channel order, layout, focused stream, second chat and XP selection on this device. Open, rename or delete a group even from an empty multi-view.
+
 Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear it and open its chat. Unmute others from their own bar. The split button in the chat header shows a second chat below the first.
 
 **XP** selects the one stream reported to Kick, independently of sound. If it goes offline, another playing stream stands in until it returns.
 
 ## Chat
 
+Use the magnifier in the chat header to search that pane by name or text. `Enter` and `Shift+Enter` move between results. `Esc` clears the query, then closes search.
+
 - The badge button left of the message field sets your **name color** and **badges** in that channel: up to four of the channel's and four of your Kick badges. Changes are saved to your Kick account at once.
 - Type `@name` or `:emote`, choose with the arrow keys and complete with `Tab` or `Enter`. `Ctrl+E` or right-clicking the emote button opens your favorite emotes.
 - **Settings → Filters** highlights or hides words and users.
 - **Settings → Mods and streamers → Framed messages** puts moderator messages in a labelled frame, and those of the broadcaster, VIPs, subscribers and others if you pick them. Off by default.
 - A message shows about three badges; point at **+2** to see the rest. **Settings → Chat look → Badges per message** changes that.
-- Redeemed rewards, new and gifted subs, KICKs and raids appear in chat.
+- Small pixel cards show rewards, subscriptions, renewals, gifts, KICKs and raids. Select a username to open their profile. Follows appear in streamer mode under **Channel events**.
 - If a message of yours never appears or is deleted, you still see it, with what happened: Kick blocked it, automatic moderation (with the rule, if Kick names it) or a moderator deleted it, or Kick gave no reason.
 - If you are banned, timed out or blocked by a chat mode, the message field says so as soon as you enter.
 - Click your channel points under the player to spend them on the streamer's rewards.
@@ -75,8 +79,10 @@ Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear
 
 - Every message has quick buttons: delete, up to three timeouts of your choice, and ban. They act at once and offer **Undo**.
 - The same actions work as commands: `/timeout`, `/ban`, `/unban`, `/clear`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
-- You can also act from the user card or a message's right-click menu.
-- **Chat tools → Moderation** changes the slow, followers, subscribers and emotes-only modes, and lists actions seen since you joined. Moderator names and reasons appear only if Kick shares them.
+- Right-click a message in chat or the streamer log, or focus the username and press `Shift+F10`. View message history, delete a message, pick a duration or choose **Timeout with reason**. Permanent bans and lifting an active restriction require confirmation here. Use arrows to navigate, `Enter` to choose and `Esc` to go back. **Hide for me** affects only your view.
+- Use the **shield** or `Ctrl+Shift+M` to open moderation. Streamer mode has the same **Moderation** panel. Pick a recent chatter or type `@name` and use the arrows and `Enter`. Check their last message and optionally select a reason. A duration applies a timeout immediately; permanent bans in this panel require confirmation. `Esc` cancels the selection.
+- **Moderation history** lists actions seen since joining. Search by viewer, moderator or reason, or filter by action. **Active only** excludes expired and lifted restrictions. This isn't a complete list of channel bans.
+- **Chat modes** controls slow, followers, subscribers and emotes-only modes.
 
 ## Streamer mode
 

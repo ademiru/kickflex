@@ -1,0 +1,70 @@
+@font-face {
+  font-family: 'KickFlex Pixel';
+  src: url('../../site/pixel.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* prizes.svg: seven 34 × 28 cells. Only the visible cell moves. */
+.event-card[data-kind=kicks]  { --ink: #bdff39; --cell: 0; }
+.event-card[data-kind=resub]  { --ink: #ffcb44; --cell: 1; }
+.event-card[data-kind=gift]   { --ink: #d790ff; --cell: 2; }
+.event-card[data-kind=sub]    { --ink: #4ff4d1; --cell: 3; }
+.event-card[data-kind=raid]   { --ink: #6ecaff; --cell: 4; }
+.event-card[data-kind=reward] { --ink: #ffa874; --cell: 5; }
+.event-card[data-kind=follow] { --ink: #ff729b; --cell: 6; }
+
+.event-card {
+  --steps: polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));
+  clip-path: var(--steps);
+  background: color-mix(in srgb, var(--ink) 24%, var(--s0));
+  padding: 1px;
+  color: var(--t1);
+  overflow-wrap: anywhere;
+  font-size: max(13px, 1em);
+  line-height: 1.38;
+}
+.event-face {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  padding: 4px 7px 4px 4px;
+  clip-path: var(--steps);
+  background: color-mix(in srgb, var(--ink) 5%, var(--s0));
+}
+.event-sprite {
+  position: relative;
+  height: 36px;
+  background: url('./prizes.svg') calc(var(--cell) * 100% / 6) center / 700% 100% no-repeat;
+}
+.event-sprite::before, .event-sprite::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  clip-path: polygon(0 3px,3px 3px,3px 0,4px 0,4px 3px,100% 3px,100% 4px,4px 4px,4px 100%,3px 100%,3px 4px,0 4px);
+  background: var(--ink);
+}
+.event-sprite::before { top: 2px; right: 1px; }
+.event-sprite::after { bottom: 3px; left: 0; }
+.event-card[data-spark='1'] .event-sprite::before { right: auto; left: 1px; }
+.event-card[data-spark='1'] .event-sprite::after { left: auto; right: 0; }
+.event-copy button { max-width: 100%; font-weight: 700; overflow-wrap: anywhere; text-align: start; }
+.event-copy button:is(:hover, :focus-visible) { text-decoration: underline; }
+.event-copy strong { display: inline-block; max-width: 100%; color: var(--ink); font: 1em/1.38 'KickFlex Pixel', monospace; }
+.event-copy :is(button, b) { margin-inline-end: 3px; }
+.event-copy small { display: block; font-size: max(12px, .91em); color: var(--t2); }
+.event-face time { color: var(--t3); font-size: 12px; }
+.event-face > :is(p, .queue-link, details) { grid-column: 1 / -1; margin: 3px 4px; min-width: 0; }
+.event-face summary { cursor: pointer; color: var(--t2); font-size: 12px; }
+.msg.msg-activity { padding: 2px 8px; }
+.chat[data-cards] .chat-content > .msg.msg-activity { padding: 0; }
+.event-panel .event-row { padding: 3px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .chat-list .event-sprite { animation: prize-in 360ms ease-out; }
+  .chat-list [data-kind=kicks] .event-sprite { animation-name: coin-in; }
+  .chat-list [data-kind=raid] .event-sprite { animation-name: raid-in; }
+}
+@keyframes prize-in { from { transform: scale(.78) rotate(-9deg); } 60% { transform: scale(1.06) rotate(3deg); } }
+@keyframes coin-in { from { transform: scaleX(.2); } 60% { transform: scaleX(1.06); } }
+@keyframes raid-in { from { transform: translate(-6px, 6px); } }

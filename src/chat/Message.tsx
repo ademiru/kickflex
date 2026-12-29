@@ -1,18 +1,18 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
-import type { ChatMessage, SubscriberBadge, Token } from "../api/types";
+import type { ChatMessage, SubscriberBadge } from "../api/types";
 import { nameColor } from "../lib/color";
 import { fmtClock } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { openUser } from "../shell/panels";
-import { copyText } from "../state/actions";
+import { deleteLabel, messageMenu, replyLabel } from "./messageMenu";
 import { linkMenu, openLink, openLinkAside, opensHere } from "../state/kickLinks";
 import { isMention } from "../state/mentions";
 import type { DeletedStyle } from "../state/prefs";
 import { navigate } from "../state/router";
-import { toast } from "../state/toasts";
 import { useRoom, type ActivityRow, type ModRow, type Row } from "../state/chat";
-import { chatLinkId, isSongReward } from "../state/chatLinks";
-import { ACTIVITY_ICON, activityText, someone, withoutEmoteCodes } from "./activity";
+import { chatLinkId } from "../state/chatLinks";
+import { withoutEmoteCodes } from "./activity";
+import { EventCard } from "./EventCard";
 import { ActivityTarget } from "./RequestTarget";
 import { Icon, type IconName } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
@@ -20,7 +20,6 @@ import { BadgeRow, roleLabel } from "./Badges";
 import { fateText } from "./fate";
 import { frameOf } from "./frames";
 import { isProtected, minutesText, punish } from "./modActions";
-import { toggleUser } from "./UserCard";
 
 const SPLIT = /(@[\p{L}\p{N}_]{2,25}|https?:\/\/[^\s]+|(?<![\p{L}\p{N}_./-])(?:www\.)?kick\.com\/[^\s]+)/giu;
 
@@ -88,11 +87,7 @@ export function Tokens({ message }: { message: ChatMessage }): ReactNode {
   );
 }
 
-export const plainText = (tokens: Token[]) => tokens.map((t) => ("emote" in t ? t.emote.name : t.text)).join("");
-
 const hm = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
-const replyLabel = t("Reply", "Yanıtla");
-const deleteLabel = t("Delete message", "Mesajı sil");
 
 export type MessageActions = {
   me: string | null;
@@ -193,33 +188,15 @@ export function ModLine({ row, slug, detailed = false }: { row: ModRow; slug: st
 
 function ActivityLine({ row, slug }: { row: ActivityRow; slug: string }) {
   const { a, parts } = row;
-  const sender = a.user
-    ? <button type="button" className="activity-user" onClick={(e) => openUser(e.currentTarget, a.user!, slug)}>{a.user}</button>
-    : <span className="activity-user">{someone}</span>;
   const content = parts?.map((part, i) => typeof part === "string"
     ? <p key={i} dir="auto">{part}</p>
     : <ActivityTarget key={part.id} entry={part} />);
-  if (a.kind === "reward") {
-    const song = isSongReward(a.title);
-    return (
-      <div className="msg msg-reward">
-        <div className="reward-heading">
-          <Icon name={song ? "music" : "gift"} size={16} />
-          {sender}
-          <span>{a.title}</span>
-          <time className="tnum">{hm.format(row.at)}</time>
-        </div>
-        {content}
-      </div>
-    );
-  }
   return (
-    <div className="msg msg-activity" data-kind={a.kind}>
-      <Icon name={ACTIVITY_ICON[a.kind]} size={16} />
-      <div>
-        {sender} {activityText(a)}
-        {content ?? (a.text && <p><Text text={withoutEmoteCodes(a.text)} /></p>)}
-      </div>
+    <div className="msg msg-activity">
+      <EventCard activity={a} onUser={(anchor, user) => openUser(anchor, user, slug)}
+        time={a.kind === "reward" ? hm.format(row.at) : undefined}>
+        {content ?? (a.text && <p dir="auto"><Text text={withoutEmoteCodes(a.text)} /></p>)}
+      </EventCard>
     </div>
   );
 }
@@ -234,7 +211,7 @@ function Act({ icon, tip, run, cls = "" }: { icon: IconName; tip: string; run: (
   );
 }
 
-export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row; actions: MessageActions }) {
+export const MessageRow = memo(function MessageRow({ row, actions, current }: { row: Row; actions: MessageActions; current?: boolean }) {
   if (row.kind === "mod") return <ModLine row={row} slug={actions.slug} />;
   if (row.kind === "activity") return <ActivityLine row={row} slug={actions.slug} />;
   if (row.kind === "sys")
@@ -259,36 +236,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
   const frame = frameOf(m, actions.frames);
   const quick = !!actions.onDelete && actions.modButtons !== "off";
 
-  const menu = (e: React.MouseEvent<HTMLElement>) => {
-    e.preventDefault();
-    const name = m.user.username;
-    const anchor = e.currentTarget.querySelector<HTMLElement>(".msg-name") ?? e.currentTarget;
-    openMenu(anchor, [
-      { header: name },
-      ...(actions.onReply && !row.deleted ? [{ label: replyLabel, icon: "reply" as const, onSelect: () => actions.onReply!(m) }] : []),
-      ...(actions.me && actions.onMention ? [{ label: t("Mention", "Bahset"), icon: "chat" as const, onSelect: () => actions.onMention!(name) }] : []),
-      { label: t("Copy message", "Mesajı kopyala"), icon: "copy", onSelect: () => void copyText(plainText(m.tokens), t("Message copied", "Mesaj kopyalandı")) },
-      { label: t("Copy username", "Kullanıcı adını kopyala"), icon: "copy", onSelect: () => void copyText(name, t("Username copied", "Kullanıcı adı kopyalandı")) },
-      { sep: true },
-      ...(actions.onDelete ? [
-        ...(row.deleted ? [] : [{ label: deleteLabel, icon: "trash" as const, onSelect: () => actions.onDelete!(m) }]),
-        ...(isProtected(m, actions.me) ? [] : [
-          ...actions.modTimes.map((min) => ({ label: t(`Time out for ${minutesText(min)}`, `${minutesText(min)} sustur`), icon: "clock" as const, onSelect: () => void punish(actions.slug, name, "timeout", min) })),
-          { label: t("Ban", "Yasakla"), icon: "x" as const, onSelect: () => void punish(actions.slug, name, "ban") },
-          { label: t("With a reason…", "Gerekçe yazarak…"), icon: "more" as const, onSelect: () => openUser(anchor, name, actions.slug) },
-        ]),
-        { sep: true as const },
-      ] : []),
-      {
-        label: t("Hide user", "Kullanıcıyı gizle"),
-        icon: "eyeOff",
-        onSelect: () => {
-          toggleUser("chatMutedUsers", name);
-          toast(t(`Hid ${name}`, `${name} gizlendi`), { label: t("Undo", "Geri al"), run: () => toggleUser("chatMutedUsers", name) });
-        },
-      },
-    ]);
-  };
+  const menu = (e: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLButtonElement>) => messageMenu(e, m, !!row.deleted, actions);
 
   // Always shown, they float at the end of the first line, so they have to come before the text.
   const always = quick && actions.modButtons === "always";
@@ -316,8 +264,8 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
   );
 
   return (
-    <div className="msg" data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} data-own={own ? "" : undefined} onContextMenu={menu}>
-      {m.replyTo && (
+    <div className="msg" aria-current={current} data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} data-own={own ? "" : undefined} onContextMenu={menu}>
+      {current === undefined && m.replyTo && (
         <div className="msg-reply">
           <Icon name="reply" size={12} />
           <span className="msg-reply-user">@{m.replyTo.user}</span>
@@ -342,6 +290,9 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
             <button
               type="button"
               className="msg-name"
+              data-moderation={actions.onDelete ? "" : undefined}
+              aria-keyshortcuts="Shift+F10"
+              onKeyDown={menu}
               style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}
               onClick={(e) => openUser(e.currentTarget, m.user.username, actions.slug)}
             >

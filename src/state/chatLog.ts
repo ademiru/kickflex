@@ -1,6 +1,6 @@
 import type { ChatMessage } from "../api/types";
 import type { ModRow } from "./chat";
-import { createStore } from "../lib/store";
+import { createStore } from "../lib/store.ts";
 
 /** Everything seen in an open chat since joining it. Kept in memory only, outside the rendered list. */
 export type Entry = { m: ChatMessage; deleted: boolean };
@@ -13,6 +13,9 @@ const ROLES: Role[] = ["broadcaster", "moderator", "vip", "og", "subscriber"];
 export const roleOf = (m: ChatMessage): Role =>
   ROLES.find((r) => m.badges.some((b) => b.type === r || (r === "subscriber" && b.type === "founder"))) ?? "viewer";
 
+export const activeRestriction = (row: ModRow, at: number) =>
+  row.action !== "unban" && !row.ended && (row.until == null || row.until > at);
+
 export function createLog() {
   const log = {
     entries: [] as Entry[],
@@ -24,17 +27,30 @@ export function createLog() {
     minutes: [] as number[],
     since: Date.now(),
     total: 0,
+    deletedCount: 0,
   };
 
-  /** Bumped at most twice a second, so open panels refresh without following every message. */
-  const logVersion = createStore({ v: 0 });
-  let timer = 0;
+  /** Batch message refreshes, but notify moderation panels of actions and deletions immediately. */
+  const logVersion = createStore({ v: 0, actions: 0, deletedCount: 0 });
+  let pending = false;
   const changed = () => {
-    timer ||= window.setTimeout(() => {
-      timer = 0;
+    if (pending) return;
+    pending = true;
+    setTimeout(() => {
+      pending = false;
       logVersion.set((s) => ({ v: s.v + 1 }));
     }, 500);
   };
+
+  function actionsChanged() {
+    logVersion.set((s) => ({ actions: s.actions + 1, deletedCount: log.deletedCount }));
+    changed();
+  }
+
+  function markDeleted(e: Entry) {
+    e.deleted = true;
+    log.deletedCount++;
+  }
 
   let channel: number | null = null;
   function resetLog(channelId: number | null) {
@@ -48,7 +64,8 @@ export function createLog() {
     log.minutes = [];
     log.since = Date.now();
     log.total = 0;
-    changed();
+    log.deletedCount = 0;
+    actionsChanged();
   }
 
   function logMessage(m: ChatMessage) {
@@ -57,7 +74,11 @@ export function createLog() {
     log.entries.push(entry);
     log.byId.set(m.id, entry);
     if (log.entries.length > MAX + 500) {
-      for (const old of log.entries.splice(0, 500)) log.byId.delete(old.m.id);
+      for (const old of log.entries.splice(0, 500)) {
+        log.byId.delete(old.m.id);
+        if (old.deleted) log.deletedCount--;
+      }
+      logVersion.set({ deletedCount: log.deletedCount });
     }
     log.total++;
     const minute = Math.floor((Date.now() - log.since) / 60_000);
@@ -82,7 +103,9 @@ export function createLog() {
 
   function logDeleted(id: string) {
     const e = log.byId.get(id);
-    if (e) e.deleted = true;
+    if (!e || e.deleted) return;
+    markDeleted(e);
+    logVersion.set({ deletedCount: log.deletedCount });
     changed();
   }
 
@@ -92,16 +115,16 @@ export function createLog() {
     const index = log.actions.findIndex((a) => a.user.toLowerCase() === key);
     const prior = log.actions[index];
     let retired: ModRow | undefined;
-    if (prior && prior.action !== "unban" && (prior.until == null || prior.until > row.at)) {
+    if (prior && activeRestriction(prior, row.at)) {
       retired = { ...prior, ended: row.action === "unban" ? "lifted" : "replaced" };
       log.actions[index] = retired;
     }
     log.actions.unshift(row);
     if (log.actions.length > 500) log.actions.pop();
     if (row.action !== "unban") {
-      for (const e of log.entries) if (e.m.user.username.toLowerCase() === key) e.deleted = true;
+      for (const e of log.entries) if (!e.deleted && e.m.user.username.toLowerCase() === key) markDeleted(e);
     }
-    changed();
+    actionsChanged();
     return retired;
   }
 

@@ -10,7 +10,7 @@ import { auth, handleSessionError, signIn, useMe } from "../state/auth";
 import { openSettings } from "../shell/panels";
 import { RoomContext, setChatTargets, useChat, useReplaySource, useRoom, useRooms, type ChatState, type ChatTarget, type ReplaySource, type Room } from "../state/chat";
 import { setSplit, useMulti } from "../multi/state";
-import { COMMANDS, parseCommand, runCommand } from "./modActions";
+import { COMMANDS, deleteMessage, parseCommand, runCommand } from "./modActions";
 import { chatLock, type ChatLock } from "./access";
 import { refreshStanding, useChatStanding } from "./role";
 import { commandChoices, insertChoice, suggestions, type Choice } from "./completion";
@@ -33,7 +33,9 @@ import { IdentityButton, IdentityPanel } from "./IdentityPanel";
 import { PanelEdge } from "../ui/PanelEdge";
 import { GiftLeaders } from "./GiftLeaders";
 import { PanelGrip } from "./PanelGrip";
-import { MessageRow, plainText, Remaining, Tokens, type MessageActions } from "./Message";
+import { MessageRow, Remaining, Tokens, type MessageActions } from "./Message";
+import { createChatSearch, plainText } from "./messageText";
+import "./chatFind.css";
 import { useReplay } from "./useReplay";
 import "./moderate.css";
 import "./replay.css";
@@ -149,25 +151,26 @@ function Pinned({ actions }: { actions: MessageActions }) {
   );
 }
 
-function List({ actions, personal }: { actions: MessageActions; personal: number | undefined }) {
+function List({ actions, personal, closeFind }: Pick<ListProps, "actions" | "personal" | "closeFind">) {
   const { retryChat, setPaused } = useRoom();
   const rows = useChat((s) => s.rows);
   const pending = useChat((s) => s.pending.length);
   const paused = useChat((s) => s.paused);
   const history = useChat((s) => s.history);
   const historyError = useChat((s) => s.historyError);
-  return <MessageList {...{ actions, personal, rows, pending, paused, history, historyError, retryChat, setPaused }} />;
+  return <MessageList {...{ actions, personal, closeFind, rows, pending, paused, history, historyError, retryChat, setPaused }} />;
 }
 
 type ListProps = Pick<ChatState, "rows" | "paused" | "history" | "historyError"> & {
   actions: MessageActions;
   personal?: number;
+  closeFind?: () => void;
   pending?: number;
   retryChat: () => void;
   setPaused: (paused: boolean) => void;
 };
 
-function MessageList({ actions, personal, rows: all, pending = 0, paused, history, historyError, retryChat, setPaused }: ListProps) {
+function MessageList({ actions, personal, closeFind, rows: all, pending = 0, paused, history, historyError, retryChat, setPaused }: ListProps) {
   const replay = actions.replayStart !== undefined;
   const users = usePref("chatMutedUsers");
   const words = usePref("chatMutedWords");
@@ -194,20 +197,58 @@ function MessageList({ actions, personal, rows: all, pending = 0, paused, histor
         || m.badges.some(b => b.type === "moderator" || b.type === "broadcaster");
     });
   }, [filtered, quiet, actions]);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const finding = !!closeFind;
+  const searching = finding && !!query.trim();
+  const search = useMemo(() => searching ? createChatSearch() : null, [searching]);
+  const shown = useMemo(() => search ? search(rows, query) : rows, [search, rows, query]);
+  // Follow the newest hit until the reader picks one, then track it by id as the window rolls.
+  const index = selected ? shown.findIndex(r => r.id === selected) : -1;
+  const current = !searching ? -1 : index < 0 ? shown.length - 1 : index;
+  const active = shown[current]?.id;
+  const step = (by: number) => {
+    if (shown.length) setSelected(shown[(current + by + shown.length) % shown.length].id);
+  };
+
   // While paused, only the pending count changes. Keep the visible subtree intact.
-  const messages = useMemo(() => rows.map((r) => (
-    <MessageRow key={r.id} row={r} actions={actions} />
-  )), [rows, actions]);
+  const messages = useMemo(() => shown.map((r) => (
+    <MessageRow key={r.id} row={r} actions={actions} current={searching ? r.id === active : undefined} />
+  )), [shown, actions, searching, active]);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const intent = useRef(0);
+  const pausedTop = useRef<number | null>(null);
+  const changeQuery = (value: string) => {
+    if (!searching && value.trim() && paused) pausedTop.current = scroller.current?.scrollTop ?? null;
+    setSelected(null);
+    setQuery(value);
+  };
+  if (!finding && query) {
+    setSelected(null);
+    setQuery("");
+  }
 
   const toBottom = useCallback(() => {
     const el = scroller.current;
-    if (el && !paused) el.scrollTop = el.scrollHeight;
-  }, [paused]);
+    if (el && !paused && !searching) el.scrollTop = el.scrollHeight;
+  }, [paused, searching]);
 
-  useLayoutEffect(toBottom, [rows, toBottom]);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    // Filtering and restoring the list are not user scrolls, even if they hit the bottom.
+    if (finding || pausedTop.current !== null) intent.current = -Infinity;
+    if (searching) {
+      const hit = content.current?.querySelector<HTMLElement>('[aria-current="true"]');
+      if (hit) el.scrollTop = hit.offsetTop - Math.max(0, (el.clientHeight - hit.offsetHeight) / 2);
+    } else {
+      if (paused && pausedTop.current !== null) el.scrollTop = pausedTop.current;
+      pausedTop.current = null;
+    }
+  }, [searching, active, current, query, finding, paused]);
+
+  useLayoutEffect(toBottom, [rows, toBottom, finding]);
 
   useEffect(() => {
     const el = content.current;
@@ -219,7 +260,7 @@ function MessageList({ actions, personal, rows: all, pending = 0, paused, histor
 
   const onScroll = () => {
     const el = scroller.current;
-    if (!el) return;
+    if (!el || searching || intent.current === -Infinity) return;
     const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
     if (gap < 24) setPaused(false);
     else if (gap > 48 && performance.now() - intent.current < 1000) setPaused(true);
@@ -237,10 +278,45 @@ function MessageList({ actions, personal, rows: all, pending = 0, paused, histor
           <strong>{t("Show all", "Tümünü göster")}</strong>
         </button>
       )}
+      {closeFind && (
+        <div className="chat-find" role="search" aria-label={t("Search chat", "Sohbette ara")}
+          onKeyDown={e => {
+            if (e.nativeEvent.isComposing || e.key !== "Escape") return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (query) {
+              changeQuery("");
+              e.currentTarget.querySelector("input")?.focus();
+            } else closeFind();
+          }}>
+          <input type="search" autoFocus autoComplete="off" spellCheck={false} value={query}
+            placeholder={t("Message or username", "Mesaj veya kullanıcı")}
+            aria-label={t("Search messages or usernames", "Mesaj veya kullanıcı adı ara")}
+            onChange={e => changeQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key !== "Enter" && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+              e.preventDefault();
+              e.stopPropagation();
+              if (searching) step(e.key === "ArrowUp" || e.shiftKey ? -1 : 1);
+            }} />
+          <output className="tnum" aria-live="polite" aria-atomic="true"
+            aria-label={t("Matching messages", "Eşleşen mesajlar")}>
+            {searching && (shown.length ? `${current + 1}/${shown.length}` : "0")}
+          </output>
+          <IconButton variant="glyph" className="chat-find-prev" icon="chevronDown"
+            tip={t("Previous match", "Önceki eşleşme")} tipKey="Shift+Enter"
+            disabled={!searching || shown.length < 2} onClick={() => step(-1)} />
+          <IconButton variant="glyph" icon="chevronDown" tip={t("Next match", "Sonraki eşleşme")} tipKey="Enter"
+            disabled={!searching || shown.length < 2} onClick={() => step(1)} />
+          <IconButton variant="glyph" icon="x" tip={t("Close search", "Aramayı kapat")} tipKey="Esc" onClick={closeFind} />
+        </div>
+      )}
     <div className="chat-list-wrap">
       <div
         ref={scroller}
         className="chat-list"
+        data-searching={searching ? "" : undefined}
         onScroll={onScroll}
         onWheel={markIntent}
         onPointerDown={markIntent}
@@ -263,11 +339,14 @@ function MessageList({ actions, personal, rows: all, pending = 0, paused, histor
           )}
           {history === "ready" && rows.length === 0 && <div className="chat-empty">{replay
             ? t("No messages at this point", "Bu bölümde mesaj yok") : t("No messages yet", "Henüz mesaj yok")}</div>}
+          {searching && !shown.length && rows.length > 0 && (
+            <div className="chat-empty">{t("No matching messages", "Eşleşen mesaj yok")}</div>
+          )}
           {messages}
           {replay && historyError && rows.length > 0 && <ErrorState error={historyError} onRetry={retryChat} compact />}
         </div>
       </div>
-      {paused && (
+      {paused && !searching && (
         <button
           type="button"
           className="chat-jump"
@@ -844,7 +923,8 @@ function ReadingControls() {
 }
 
 function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place: Place; other: string | null; streamer: boolean }) {
-  const { tools, applyOwnBan, markDeleted } = useRoom();
+  const room = useRoom();
+  const { tools, applyOwnBan } = room;
   const multi = useRoute().name === "multi";
   const bottom = place === "bottom";
   const target = useChat((s) => s.target);
@@ -874,6 +954,31 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
 
   const p = useStore(prefs, (s) => s);
   const tool = useStore(tools, (s) => s.tab);
+  const [finding, setFinding] = useState(false);
+  const findToggle = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => setFinding(false), [channelId, tool]);
+  const pane = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!moderator || !channelId) return;
+    const openModeration = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || !e.ctrlKey || !e.shiftKey || e.altKey || e.key.toLowerCase() !== "m") return;
+      const focused = document.activeElement?.closest(".chat-pane");
+      if (focused ? focused !== pane.current : bottom) return;
+      e.preventDefault();
+      const field = streamer && document.querySelector<HTMLInputElement>(".deck-panel .quick-mod input");
+      if (field) field.focus();
+      else {
+        tools.set({ tab: "mod", user: null });
+        requestAnimationFrame(() => pane.current?.querySelector<HTMLInputElement>(".quick-mod input")?.focus());
+      }
+    };
+    window.addEventListener("keydown", openModeration);
+    return () => window.removeEventListener("keydown", openModeration);
+  }, [moderator, channelId, bottom, streamer, tools]);
+  const closeFind = () => {
+    setFinding(false);
+    findToggle.current?.focus({ preventScroll: true });
+  };
   // Read the same channel cache as useChatTargetSync, including refreshed tier art.
   const { data: channel } = useQuery<Channel>(
     target ? `channel:${target.slug}` : null,
@@ -898,19 +1003,14 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
       modButtons: p.modButtons,
       modTimes: p.modTimes,
       onMention: (u) => draft.current?.(`@${u} `),
-      onDelete: moderator && target ? (m) => {
-        api.chatDelete(target.channelId, m.id).then(
-          () => markDeleted(target.channelId, m.id),
-          (e) => handleSessionError(e, t("Couldn't delete the message", "Mesaj silinemedi")),
-        );
-      } : null,
+      onDelete: moderator && target ? (m) => void deleteMessage(room, target.channelId, m) : null,
     }),
-    [me, moderator, target, markDeleted, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, p.chatBadgeLimit, subscriberBadges, p.chatColors, p.chatDeleted, p.chatFrames, p.modButtons, p.modTimes],
+    [me, moderator, target, room, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, p.chatBadgeLimit, subscriberBadges, p.chatColors, p.chatDeleted, p.chatFrames, p.modButtons, p.modTimes],
   );
 
   if (!target) return null;
   return (
-    <section className="chat-pane" data-place={place} aria-label={target.name}>
+    <section ref={pane} className="chat-pane" data-place={place} aria-label={target.name}>
       <header className="chat-head">
         {streamer && <PanelGrip id="chat" name={t("Chat", "Sohbet")} />}
         <div className="chat-portrait" data-state={status} data-tip={STATUS_TEXT[status] ?? t("Connected", "Bağlı")}>
@@ -928,6 +1028,11 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
           </div>
         </div>
         {streamer && !tool && <ReadingControls />}
+        {!tool && (
+          <IconButton ref={findToggle} className="chat-find-toggle" variant="glyph" icon="search"
+            tip={t("Search chat", "Sohbette ara")} active={finding} aria-expanded={finding}
+            onClick={() => setFinding(!finding)} />
+        )}
         {!tool && !bottom && (
           <IconButton
             variant="glyph"
@@ -939,10 +1044,12 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
         )}
         <IconButton
           variant="glyph"
-          icon={tool ? "chat" : "stats"}
-          tip={tool ? t("Back to messages", "Mesajlara dön") : t("Chat tools", "Sohbet araçları")}
+          icon={tool ? "chat" : moderator ? "shield" : "stats"}
+          tip={tool ? t("Back to messages", "Mesajlara dön") : moderator ? t("Moderation and chat tools", "Moderasyon ve sohbet araçları") : t("Chat tools", "Sohbet araçları")}
+          tipKey={moderator && !tool ? "Ctrl Shift M" : undefined}
+          aria-keyshortcuts={moderator ? "Control+Shift+M" : undefined}
           active={!!tool}
-          onClick={() => tools.set({ tab: tool ? null : "log", user: null })}
+          onClick={() => tools.set({ tab: tool ? null : moderator ? "mod" : "log", user: null })}
         />
         {multi && !bottom && <SplitButton other={other} />}
         {!streamer && !multi && !clip && place === "only" && (
@@ -958,7 +1065,8 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
       </header>
       {p.chatGifters && !tool && place === "only" && <GiftLeaders slug={target.slug} />}
       {p.chatPinned && !tool && <Pinned actions={actions} />}
-      {tool ? <ChatTools slug={target.slug} /> : <List actions={actions} personal={p.chatComposer ? muted?.at : undefined} />}
+      {tool ? <ChatTools slug={target.slug} /> : <List key={`messages:${channelId}`} actions={actions}
+        personal={p.chatComposer ? muted?.at : undefined} closeFind={finding ? closeFind : undefined} />}
       {p.chatComposer && <Composer
         muted={muted}
         lock={lock}

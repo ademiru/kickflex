@@ -586,9 +586,11 @@ function createRoom(id: number) {
         strip.add(p.activity, Date.now());
         const slug = chat.get().target?.slug;
         if (p.activity.kind === "reward" && slug) redemptionSeen(slug);
-        // Kick doesn't announce follows in chat, and renewals already have their own message.
-        if (p.activity.kind === "follow" || p.activity.kind === "resub") return;
-        const add = () => enqueue({ t: "add", row: { kind: "activity", id: `act-${++sysSeq}`, a: p.activity, at: Date.now() } });
+        // Followers stay in the private event panel. Kick sends renewal text as a separate
+        // chat message: show the milestone here without repeating it or queuing links twice.
+        if (p.activity.kind === "follow") return;
+        const a = p.activity.kind === "resub" ? { ...p.activity, text: null } : p.activity;
+        const add = () => enqueue({ t: "add", row: { kind: "activity", id: `act-${++sysSeq}`, a, at: Date.now() } });
         if (p.activity.user && isMe(p.activity.user)) add();
         else atVideoTime(add);
       }),

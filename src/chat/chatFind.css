@@ -1,0 +1,55 @@
+.chat-find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+}
+
+.chat-find input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 9px;
+  border-radius: var(--r6);
+  background: var(--s2);
+  color: var(--t1);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.chat-find input:focus { outline: 1px solid var(--t3); }
+.chat-find output { color: var(--t2); font-size: 12px; padding-inline: 4px; }
+.chat-find output:empty { display: none; }
+.chat-find-prev .icon { transform: rotate(180deg); }
+.chat-find .ibtn:disabled { color: var(--t3); }
+
+.chat-pane:has(> .chat-find) > :is(.gifts, .chat-pinned) { display: none; }
+.chat-list[data-searching] .chat-content { justify-content: flex-start; }
+.chat-list[data-searching] .msg { animation: none; }
+.chat .chat-list[data-searching] .chat-content > .msg[aria-current="true"] {
+  background: var(--accent-soft);
+  outline: 1px solid var(--t3);
+  outline-offset: -1px;
+  border-radius: var(--r6);
+}
+
+@container chat (max-width: 450px) {
+  .app[data-streamer] .chat-head:has(.chat-find-toggle) { flex-wrap: wrap; }
+  .app[data-streamer] .chat-head:has(.chat-find-toggle) .reading-controls {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@container chat (max-width: 360px) {
+  .chat-head:has(.chat-find-toggle) .chat-portrait { display: none; }
+  .chat-head:has(.chat-find-toggle) .chat-subtitle { overflow: hidden; }
+}
+
+@container chat (max-width: 315px) {
+  .chat-find { padding: 6px; gap: 2px; }
+  .chat-find .ibtn { width: 26px; }
+  .chat-head:has(.chat-find-toggle) .chat-modes { display: none; }
+}

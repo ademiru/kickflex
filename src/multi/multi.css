@@ -125,14 +125,20 @@
 
 /* Narrow: names give way before controls do. */
 .multi { container: multi / inline-size; }
-@container multi (max-width: 760px) {
+@container multi (max-width: 860px) {
   .multi-count, .xp-name, .xp-pick .avatar + span, .mh-text { display: none; }
   .multi-head { gap: 7px; }
 }
-@container multi (max-width: 470px) {
+@container multi (max-width: 550px) {
   .multi-head h1 { display: none; }
   .xp-pick { gap: 6px; padding-inline: 9px; }
   .xp-pick > .icon { display: none; }
+}
+
+@container multi (max-width: 420px) {
+  .multi-head { flex-wrap: wrap; height: auto; padding-block: 8px; }
+  .multi-head .mt-fill { display: none; }
+  .multi-head .btn { padding-inline: 8px; }
 }
 
 .multi[data-full] { padding: 0; background: #000; }
@@ -298,6 +304,22 @@
 .multi-empty h2 { font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1.4; }
 .multi-empty > p { margin: 4px 0 20px; color: var(--t2); }
 .multi-empty .pick { width: min(520px, 100%); flex: 1; min-height: 0; }
+
+/* ---------------------------------------------------------------- saved groups */
+
+.popover.group-pop { width: 404px; padding: 12px; }
+.group-panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.group-panel :is(header, footer), .group-fields, .group-row { display: flex; align-items: center; gap: 8px; }
+.group-panel header { justify-content: space-between; padding-left: 4px; }
+.group-panel header strong { font-size: 15px; }
+.group-panel footer { justify-content: flex-end; }
+.group-panel p { padding-inline: 4px; color: var(--t2); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.group-panel form p { margin-top: 8px; }
+.group-fields .filter-search { flex: 1; min-width: 0; height: 34px; }
+.group-panel .pick-list { max-height: 48vh; }
+.group-row .pick-row { flex: 1; }
+.group-row .pick-row > .icon { flex: none; color: var(--t2); }
+.group-row .btn { padding-inline: 6px; }
 
 /* ---------------------------------------------------------------- picker */
 

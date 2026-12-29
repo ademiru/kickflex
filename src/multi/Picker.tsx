@@ -11,7 +11,8 @@ import type { ChannelRef } from "../state/library";
 import { Avatar, Skel } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
-import { addToMulti, MAX_TILES, removeFromMulti, useMulti } from "./state";
+import { MAX_TILES } from "./groups";
+import { addToMulti, removeFromMulti, useMulti } from "./state";
 
 type Row = { channel: ChannelRef; note: string; viewers: number | null; live: boolean };
 

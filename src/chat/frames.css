@@ -63,36 +63,7 @@
 
 .chat-completions small { margin-left: auto; color: var(--t3); }
 
-.msg-reward {
-  display: grid;
-  gap: 7px;
-  padding: 10px 12px;
-  margin: 0;
-  background: var(--s0);
-  color: var(--t1);
-  border-block: 1px solid var(--line);
-}
-.msg-reward:hover { background: var(--s0); }
-.reward-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 3px 8px;
-  color: var(--t3);
-  font-size: max(12px, .9em);
-}
-.reward-heading .icon { color: var(--t2); }
-.reward-heading .activity-user {
-  font-weight: 700;
-  font-size: 1.1em;
-  color: var(--t1);
-  overflow-wrap: anywhere;
-}
-.reward-heading button:hover { text-decoration: underline; }
-.reward-heading time { margin-inline-start: auto; font-size: .9em; }
-.msg-reward p { margin: 0; }
-.chat[data-cards] .msg-reward { border: 1px solid var(--line-strong); border-radius: var(--r8); }
-.msg-reward .queue-link, .msg-activity .queue-link {
+.msg-activity .queue-link {
   width: 100%;
   min-width: 0;
   max-width: 32em;
@@ -101,32 +72,7 @@
   font-size: 1em;
   text-align: start;
 }
-.msg-reward .queue-link:hover, .msg-activity .queue-link:hover { background: transparent; }
-.msg-reward .queue-link b, .msg-activity .queue-link b { font-weight: 600; }
-.msg-reward .queue-link span, .msg-activity .queue-link span { font-size: .84em; }
+.msg-activity .queue-link:hover { background: transparent; }
+.msg-activity .queue-link b { font-weight: 600; }
+.msg-activity .queue-link span { font-size: .84em; }
 .queue-link[data-youtube] > .icon:first-child { color: #ff5b60; }
-
-.msg-activity {
-  display: flex;
-  gap: 10px;
-  margin: 0;
-  padding: 9px 12px;
-  background: var(--s0);
-  border-block: 1px solid var(--line);
-  color: var(--t2);
-}
-.chat:not([data-cards]) :is(.msg-reward, .msg-activity) + :is(.msg-reward, .msg-activity) { border-top: 0; }
-.msg-activity:hover { background: var(--s0); }
-.chat[data-cards] .msg-activity { border: 1px solid var(--line-strong); border-radius: var(--r8); }
-
-.msg-activity > .icon {
-  flex: none;
-  margin-top: calc((1.5em - 16px) / 2);
-  color: var(--event, var(--accent));
-}
-
-.msg-activity > div { min-width: 0; }
-.msg-activity b,
-.msg-activity .activity-user { color: var(--t1); font-weight: 700; }
-.msg-activity button.activity-user:hover { text-decoration: underline; }
-.msg-activity p { margin-top: 2px; color: var(--t1); }

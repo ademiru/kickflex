@@ -12,6 +12,19 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.3.0",
+    items: [
+      { icon: "shield", title: t("Quick moderation", "Hızlı moderasyon"),
+        text: t("Press Ctrl+Shift+M in a chat you moderate. Right-click a message or press Shift+F10 on a name to review messages, time out with a reason or lift a restriction.", "Yetkili olduğun sohbette Ctrl+Shift+M ile paneli aç. Mesaja sağ tıkla veya isimde Shift+F10 kullan: geçmişi incele, gerekçeli sustur ya da kısıtlamayı kaldır.") },
+      { icon: "search", title: t("Find a chat message", "Sohbette mesaj bul"),
+        text: t("Use the magnifier in chat to search by name or message. Enter and Shift+Enter move between matches.", "Sohbette büyütece basıp isim veya mesaj ara. Enter ve Shift+Enter ile sonuçlar arasında gez.") },
+      { icon: "gift", title: t("Pixel event cards", "Piksel etkinlik kartları"),
+        text: t("Spot KICKs, subs, gifts, rewards and raids in chat. Streamer mode also shows follows in Channel events.", "KICKs, abonelikler, hediyeler, ödüller ve baskınlar artık küçük piksel kartlarında. Yayıncı modunda takipleri Kanal etkinlikleri’nde gör.") },
+      { icon: "multi", title: t("Save a multi-view group", "Çoklu izleme grubu kaydet"),
+        text: t("Press G in Multi-view to save your channels and layout together. Choose the group to open them again.", "Çoklu izlemede G tuşuyla kanalları ve düzenini birlikte kaydet. Tekrar açmak için grubu seç.") },
+    ],
+  },
+  {
     version: "0.2.3",
     items: [
       { icon: "history", title: t("Reopen a closed tab", "Kapattığın sekmeyi geri aç"),

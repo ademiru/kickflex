@@ -15,6 +15,7 @@ import { Popover } from "../ui/Popover";
 import { ACTIVITY_ICON, activityText, someone, withoutEmoteCodes } from "./activity";
 import { useStanding } from "./role";
 import "./eventStrip.css";
+import { EventCard } from "./EventCard";
 
 const hm = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 const hms = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -159,19 +160,16 @@ const EventRow = memo(function EventRow({ event, slug }: { event: StreamEvent; s
   const { a, at } = event;
   const more = (a.amount ?? 0) - a.names.length;
   return (
-    <li data-kind={a.kind}>
-      <Icon name={ACTIVITY_ICON[a.kind]} size={17} />
-      <div>
-        {isCount(event) ? <b>{countText(event)}</b> : <>
-          {a.user ? <button type="button" onClick={(e) => openUser(e.currentTarget, a.user!, slug)}>{a.user}</button> : <b>{someone}</b>}
-          {" "}{activityText(a)}
-        </>}
+    <li className="event-row">
+      <EventCard activity={a} onUser={(anchor, user) => openUser(anchor, user, slug)} time={hms.format(at)}>
         {a.kind === "gift" && (a.amount ?? 0) > 1 && a.names.length > 0 && (
-          <p>{a.names.join(", ")}{more > 0 && t(` and ${fmtInt(more)} more`, ` ve ${fmtInt(more)} kişi daha`)}</p>
+          <details>
+            <summary>{t("Recipients", "Hediye alanlar")}</summary>
+            {a.names.join(", ")}{more > 0 && t(` and ${fmtInt(more)} more`, ` ve ${fmtInt(more)} kişi daha`)}
+          </details>
         )}
         {a.text && <p dir="auto">{withoutEmoteCodes(a.text)}</p>}
-      </div>
-      <time className="tnum" dateTime={new Date(at).toISOString()}>{hms.format(at)}</time>
+      </EventCard>
     </li>
   );
 });

@@ -2,7 +2,8 @@ import { api } from "../api/commands";
 import type { ChatMessage } from "../api/types";
 import { t } from "../lib/i18n";
 import { handleSessionError } from "../state/auth";
-import { applyModes, type ChatTarget } from "../state/chat";
+import { applyModes, type ChatTarget, type ModRow, type Room } from "../state/chat";
+import { activeRestriction } from "../state/chatLog";
 import { toast } from "../state/toasts";
 
 export const minutesText = (m: number) =>
@@ -12,12 +13,36 @@ export const minutesText = (m: number) =>
 export const isProtected = (m: ChatMessage, me: string | null) =>
   m.user.username.toLowerCase() === me?.toLowerCase() || m.badges.some((b) => b.type === "broadcaster" || b.type === "moderator" || b.type === "staff");
 
+export const modReasons = [t("Spam", "Spam"), t("Insults", "Hakaret"), t("Ads", "Reklam")];
+
+export function restriction(actions: ModRow[], username: string) {
+  const key = username.toLowerCase();
+  const row = actions.find((r) => r.user.toLowerCase() === key);
+  return row && activeRestriction(row, Date.now()) ? row : null;
+}
+
+export async function deleteMessage(room: Room, channelId: number, message: ChatMessage) {
+  if (room.chat.get().target?.channelId !== channelId) return;
+  const key = `delete:${channelId}:${message.id}`;
+  if (running.has(key)) return;
+  running.add(key);
+  try {
+    await api.chatDelete(channelId, message.id);
+    room.markDeleted(channelId, message.id);
+    toast(t(`Deleted @${message.user.username}’s message`, `@${message.user.username} kullanıcısının mesajı silindi`));
+  } catch (e) {
+    handleSessionError(e, t("Couldn't delete the message", "Mesaj silinemedi"));
+  } finally {
+    running.delete(key);
+  }
+}
+
 const running = new Set<string>();
 
 /** Acts at once and offers to take it back, instead of asking first. */
 export async function punish(slug: string, username: string, action: "timeout" | "ban" | "unban", minutes: number | null = null, reason: string | null = null) {
   const key = `${slug}:${username.toLowerCase()}`;
-  if (running.has(key)) return;
+  if (running.has(key)) return false;
   running.add(key);
   try {
     await api.moderate(slug, username, action, minutes, reason);
@@ -25,8 +50,10 @@ export async function punish(slug: string, username: string, action: "timeout" |
       : action === "unban" ? t(`Restriction lifted for @${username}`, `@${username} için kısıtlama kaldırıldı`)
       : t(`@${username} timed out for ${minutesText(minutes!)}`, `@${username} ${minutesText(minutes!)} susturuldu`);
     toast(done, action === "unban" ? undefined : { label: t("Undo", "Geri al"), run: () => void punish(slug, username, "unban") }, 8000);
+    return true;
   } catch (e) {
     handleSessionError(e, t(`Couldn't act on @${username}`, `@${username} için işlem yapılamadı`));
+    return false;
   } finally {
     running.delete(key);
   }

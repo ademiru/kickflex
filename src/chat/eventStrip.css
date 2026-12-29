@@ -79,18 +79,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.event-panel li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  padding: 11px 0;
-  color: var(--t2);
-  font-size: 14px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-.event-panel li + li { border-top: 1px solid var(--line); }
-.event-panel li > .icon { margin-top: 2px; color: var(--event); }
+.event-panel li { font-size: 13px; }
 .event-panel li :is(b, button) { color: var(--t1); font-weight: 650; }
 .event-panel li button:hover { text-decoration: underline; }
 .event-panel p { margin: 3px 0 0; color: var(--t3); font-size: 13px; }

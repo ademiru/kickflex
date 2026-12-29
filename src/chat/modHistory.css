@@ -1,0 +1,29 @@
+.mod-log .tool-search {
+  margin: 0;
+  height: 32px;
+  font-size: 12px;
+}
+
+.mod-log .history-active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 6px;
+  color: var(--t2);
+  font-size: 12px;
+}
+
+.mod-log .segmented {
+  flex-wrap: wrap;
+}
+
+.mod-log .segmented button {
+  flex: 1;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.mod-log .mod-row {
+  overflow-wrap: anywhere;
+}

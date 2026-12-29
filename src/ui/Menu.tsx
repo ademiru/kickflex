@@ -1,16 +1,24 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { t } from "../lib/i18n";
 import { createStore, useStore } from "../lib/store";
 import { GlassLens } from "./Glass";
 import { Icon, type IconName } from "./Icon";
 
 export type MenuItem =
-  | { label: string; icon?: IconName; checked?: boolean; hint?: string; disabled?: boolean; onSelect: () => void }
+  | ({ label: string; icon?: IconName; checked?: boolean; hint?: string; disabled?: boolean; danger?: boolean }
+    & ({ onSelect: () => void } | { submenu: MenuItem[] }))
   | { sep: true }
   | { header: string };
 
-type MenuState = {
-  open: { anchor: HTMLElement; items: MenuItem[]; align: "start" | "end"; side: "bottom" | "top" } | null;
+type MenuPage = {
+  anchor: HTMLElement;
+  items: MenuItem[];
+  align: "start" | "end";
+  side: "bottom" | "top";
+  point?: { x: number; y: number };
+  parent?: MenuPage;
 };
+type MenuState = { open: MenuPage | null };
 
 const menu = createStore<MenuState>({ open: null });
 
@@ -18,16 +26,16 @@ const menu = createStore<MenuState>({ open: null });
 export function openMenu(
   anchor: HTMLElement,
   items: MenuItem[],
-  opts: { align?: "start" | "end"; side?: "bottom" | "top" } = {},
+  opts: Partial<Pick<MenuPage, "align" | "side" | "point">> = {},
 ) {
   const cur = menu.get().open;
-  if (cur?.anchor === anchor) {
+  if (cur?.anchor === anchor && !opts.point) {
     closeMenu();
     return;
   }
-  anchor.setAttribute("aria-expanded", "true");
   cur?.anchor.removeAttribute("aria-expanded");
-  menu.set({ open: { anchor, items, align: opts.align ?? "start", side: opts.side ?? "bottom" } });
+  anchor.setAttribute("aria-expanded", "true");
+  menu.set({ open: { anchor, items, point: opts.point, align: opts.align ?? "start", side: opts.side ?? "bottom" } });
 }
 
 export function closeMenu() {
@@ -35,28 +43,31 @@ export function closeMenu() {
   menu.set({ open: null });
 }
 
-const selectable = (i: MenuItem): i is Extract<MenuItem, { onSelect: () => void }> => "onSelect" in i && !i.disabled;
+const selectable = (i: MenuItem): i is Extract<MenuItem, { label: string }> => "label" in i && !i.disabled;
 
 export function MenuHost() {
   const open = useStore(menu, (s) => s.open);
+  const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [active, setActive] = useState(-1);
 
   useLayoutEffect(() => {
-    setActive(-1);
+    setActive(open?.items.findIndex(selectable) ?? -1);
     const el = ref.current;
     if (!open || !el) {
       setPos(null);
       return;
     }
-    const r = open.anchor.getBoundingClientRect();
+    el.scrollTop = 0;
+    const r = open.point ? new DOMRect(open.point.x, open.point.y) : open.anchor.getBoundingClientRect();
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     const gap = 6;
     let y = open.side === "top" ? r.top - h - gap : r.bottom + gap;
     if (open.side === "bottom" && y + h > window.innerHeight - 8) y = r.top - h - gap;
     if (open.side === "top" && y < 8) y = r.bottom + gap;
+    if (open.point) y = Math.min(Math.max(8, r.top), window.innerHeight - h - 8);
     let x = open.align === "end" ? r.right - w : r.left;
     x = Math.min(Math.max(8, x), window.innerWidth - w - 8);
     setPos({ x: Math.round(x), y: Math.round(Math.max(8, y)) });
@@ -77,7 +88,7 @@ export function MenuHost() {
     const close = () => closeMenu();
     // Chat scrolls by itself with every message; only a list that carries the anchor away matters.
     const scrolled = (e: Event) => {
-      if (e.target instanceof Node && e.target.contains(open.anchor)) closeMenu();
+      if (!open.anchor.isConnected || (!open.point && e.target instanceof Node && e.target.contains(open.anchor))) closeMenu();
     };
     document.addEventListener("pointerdown", down, true);
     window.addEventListener("resize", close);
@@ -93,31 +104,48 @@ export function MenuHost() {
   const items = open.items;
   const hasChecks = items.some((it) => "checked" in it && it.checked !== undefined);
 
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.stopPropagation();
+  const choose = (item: MenuItem) => {
+    if (!selectable(item)) return;
+    if (open.point && !open.anchor.isConnected) return closeMenu();
+    if ("submenu" in item) {
+      const back: MenuItem = { label: t("Back", "Geri"), onSelect: () => {
+        open.anchor.setAttribute("aria-expanded", "true");
+        menu.set({ open });
+      } };
+      menu.set({ open: { ...open, parent: open, items: [back, ...item.submenu] } });
+    } else {
       closeMenu();
-      open.anchor.focus();
+      open.anchor.focus({ preventScroll: true });
+      item.onSelect();
+    }
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    e.stopPropagation();
+    if (e.key === "Tab" || e.key === "Escape" || e.key === "ArrowLeft") {
+      if (e.key !== "Tab") e.preventDefault();
+      if (open.parent && e.key !== "Tab") menu.set({ open: open.parent });
+      else {
+        closeMenu();
+        open.anchor.focus({ preventScroll: true });
+      }
       return;
     }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (["Home", "End", "ArrowDown", "ArrowUp"].includes(e.key)) {
       e.preventDefault();
-      const dir = e.key === "ArrowDown" ? 1 : -1;
-      let i = active;
+      const dir = e.key === "ArrowDown" || e.key === "Home" ? 1 : -1;
+      let i = e.key === "Home" ? -1 : e.key === "End" ? 0 : active;
       for (let n = 0; n < items.length; n++) {
         i = (i + dir + items.length) % items.length;
-        if (selectable(items[i])) break;
+        if (!selectable(items[i])) continue;
+        setActive(i);
+        document.getElementById(`${id}-${i}`)?.scrollIntoView({ block: "nearest" });
+        break;
       }
-      setActive(i);
       return;
     }
-    if ((e.key === "Enter" || e.key === " ") && active >= 0) {
+    if (active >= 0 && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) {
       e.preventDefault();
-      const item = items[active];
-      if (selectable(item)) {
-        closeMenu();
-        item.onSelect();
-      }
+      if (!e.repeat && (e.key !== "ArrowRight" || "submenu" in items[active])) choose(items[active]);
     }
   };
 
@@ -126,10 +154,13 @@ export function MenuHost() {
       ref={ref}
       className="menu glass"
       role="menu"
+      aria-label={items.find((item) => "header" in item)?.header ?? t("Actions", "İşlemler")}
+      aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
       tabIndex={-1}
       onKeyDown={onKey}
       style={pos ? { transform: `translate(${pos.x}px, ${pos.y}px)` } : { visibility: "hidden" }}
       data-shown={pos ? "" : undefined}
+      data-context={open.point ? "" : undefined}
     >
       {items.map((item, i) => {
         if ("sep" in item) return <div key={i} className="menu-sep" role="separator" />;
@@ -144,15 +175,16 @@ export function MenuHost() {
             key={i}
             type="button"
             role={item.checked !== undefined ? "menuitemradio" : "menuitem"}
+            id={`${id}-${i}`}
+            tabIndex={-1}
+            aria-haspopup={"submenu" in item ? "menu" : undefined}
+            data-danger={item.danger ? "" : undefined}
             aria-checked={item.checked}
             className="menu-item"
             data-active={i === active ? "" : undefined}
             disabled={item.disabled}
-            onPointerEnter={() => setActive(i)}
-            onClick={() => {
-              closeMenu();
-              item.onSelect();
-            }}
+            onPointerMove={() => { if (!item.disabled && active !== i) setActive(i); }}
+            onClick={() => choose(item)}
           >
             {hasChecks && (
               <span className="menu-check">{item.checked && <Icon name="check" size={14} />}</span>
@@ -160,6 +192,7 @@ export function MenuHost() {
             {item.icon && <Icon name={item.icon} size={14} />}
             <span className="menu-label">{item.label}</span>
             {item.hint && <span className="menu-hint">{item.hint}</span>}
+            {"submenu" in item && <Icon name="chevronRight" size={14} />}
           </button>
         );
       })}

@@ -18,7 +18,9 @@ import { openMenu } from "../ui/Menu";
 import { arrange, type Rect } from "./arrange";
 import { earnerOf } from "./earner";
 import { Picker, PickList } from "./Picker";
-import { engineOf, enterMulti, MAX_TILES, removeFromMulti, setLayout, setMain, setMultiFull, setXp, useMulti } from "./state";
+import { MAX_TILES } from "./groups";
+import { GroupPicker } from "./GroupPicker";
+import { engineOf, enterMulti, removeFromMulti, setLayout, setMain, setMultiFull, setXp, useMulti } from "./state";
 
 const GAP = 8;
 
@@ -229,6 +231,7 @@ export function MultiPage() {
             onChange={setLayout}
           />
         )}
+        {!full && <GroupPicker />}
         {list.length > 0 && (
           <>
             <Button icon="plus" aria-label={t("Add a stream", "Yayın ekle")} aria-expanded={!!anchor} onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
