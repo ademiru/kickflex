@@ -282,7 +282,7 @@ export type GrabTarget =
 
 export type GrabUpdate = {
   id: number;
-  state: "running" | "done" | "failed";
+  state: "running" | "done" | "failed" | "cancelled";
   bytes: number;
   seconds: number;
   total: number | null;

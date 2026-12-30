@@ -200,6 +200,7 @@ pub fn run() {
             commands::chat_identity,
             commands::chat_identity_set,
             commands::chat_delete,
+            commands::chat_pin,
             commands::chat_clear,
             commands::chat_mode,
             commands::chat_join,

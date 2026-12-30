@@ -1,5 +1,6 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { LivePreview } from "./LivePreview";
+import { ClipDownload } from "./ClipDownload";
 import type { Category, Clip, Vod } from "../api/types";
 import { fmtClock, fmtCompact, fmtDate, fmtInt, uptime } from "../lib/format";
 import { t } from "../lib/i18n";
@@ -194,21 +195,24 @@ export function ClipTile({
   showChannel?: string;
 }) {
   return (
-    <button type="button" className="tile tile-clip" data-current={current ? "" : undefined} onClick={onPlay}>
-      <Thumb src={clip.thumbnail} ratio="video">
-        <span className="thumb-play">
-          <Icon name={current ? "volume" : "play"} size={20} />
+    <div className="clip-card">
+      <button type="button" className="tile tile-clip" data-current={current ? "" : undefined} onClick={onPlay}>
+        <Thumb src={clip.thumbnail} ratio="video">
+          <span className="thumb-play">
+            <Icon name={current ? "volume" : "play"} size={20} />
+          </span>
+          <span className="stream-duration tnum">{fmtClock(clip.durationS)}</span>
+        </Thumb>
+        <span className="tile-text">
+          <span className="tile-title" data-tip={clip.title}>{clip.title}</span>
+          <span className="tile-sub tnum">
+            {showChannel ? `${showChannel} · ` : ""}
+            {fmtCompact(clip.views)} {t(clip.views === 1 ? "view" : "views", "izlenme")}
+          </span>
         </span>
-        <span className="stream-duration tnum">{fmtClock(clip.durationS)}</span>
-      </Thumb>
-      <span className="tile-text">
-        <span className="tile-title" data-tip={clip.title}>{clip.title}</span>
-        <span className="tile-sub tnum">
-          {showChannel ? `${showChannel} · ` : ""}
-          {fmtCompact(clip.views)} {t(clip.views === 1 ? "view" : "views", "izlenme")}
-        </span>
-      </span>
-    </button>
+      </button>
+      <ClipDownload clip={clip} />
+    </div>
   );
 }
 

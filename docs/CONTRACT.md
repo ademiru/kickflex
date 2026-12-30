@@ -134,6 +134,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `chat_identity_set` | `{ channelId, userId, color: "#RRGGBB" \| null, badges: string[] }` | The `ChatIdentity` Kick accepted. Kept per channel. One request when the identity was read before. Replaces the whole choice with badge `key`s you have, at most four of the channel's and four others; `null` keeps the color |
 | `moderate` | `{ slug, username, action: "timeout" \| "ban" \| "unban", minutes: number \| null, reason: string \| null }` | `null` once Kick accepts the change: a single write, with Kick checking the role and the target. Main window only. Timeout requires 1–10,080 whole minutes; otherwise `minutes` is `null`. Optional single-line reason (up to 255 characters) for timeout or ban. Unban lifts either restriction and takes no reason. Never retry an unconfirmed action automatically. |
 | `chat_delete` | `{ channelId, messageId }` | `null`: deletes one message; Kick checks the permission. Never retried |
+| `chat_pin` | `{ channelId, slug, messageId, minutes: number \| null }` | `null`: pins an original chat message for 1–10080 minutes or removes the channel pin when `minutes` is null. Kick checks permission. Never retried |
 | `chat_clear` | `{ slug }` | `null`: empties the chat for everyone (`/clear`); Kick checks the role. Never retried |
 | `chat_mode` | `{ channelId, mode: "slow" \| "followers" \| "subscribers" \| "emotes", on: boolean, value: number \| null }` | `ChatModes` as Kick reports them after the change. `value` is 1–120 seconds for slow, 0–10,080 minutes followed for followers, otherwise `null` |
 
@@ -187,6 +188,7 @@ Delay comes from three places, and the player handles each:
 | `screenshot_save` | raw PNG body, ASCII `x-name` header | the file's path |
 
 Files are the original stream (`.ts`, or `.mp4` where it has an init map) in Videos\KickFlex and Pictures\KickFlex. A live recording also includes what the playlist still holds from just before.
+For clips, `stop` cancels the download (`grab:update` state `cancelled`) and removes the partial file. Only a completed clip reports a path. Clips use the best available source quality.
 
 ### Application updates
 

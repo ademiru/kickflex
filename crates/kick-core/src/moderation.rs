@@ -1,5 +1,8 @@
 //! Channel moderation through the same resources as Kick's own chat: bans, messages and chat modes.
 
+use std::collections::{HashMap, VecDeque};
+use std::sync::PoisonError;
+
 use reqwest::{Method, RequestBuilder};
 use serde_json::{Value, json};
 
@@ -128,7 +131,50 @@ fn full_settings(data: &Value) -> Option<ChatModes> {
     SETTINGS.iter().all(|k| data[k]["enabled"].is_boolean()).then(|| map_chat_settings(data))
 }
 
+// Kick requires the original message including identity, badges and reply metadata.
+// Keep the wire form in memory, never accept replacement content from the webview.
+pub(crate) type PinSources = HashMap<u64, VecDeque<(String, String)>>;
+
 impl Kick {
+    pub(crate) fn remember_pin_source(&self, channel_id: u64, id: &str, raw: String, staff: bool) {
+        let mut sources = self.pin_sources.lock().unwrap_or_else(PoisonError::into_inner);
+        let messages = sources.entry(channel_id).or_default();
+        // Until standing arrives, retain the visible chat. Staff can also pin from the longer log.
+        let limit = if staff || messages.len() > 250 { 8500 } else { 250 };
+        if messages.len() >= limit {
+            messages.pop_front();
+        }
+        messages.push_back((id.to_owned(), raw));
+    }
+
+    pub fn forget_pin_sources(&self, channel_id: u64) {
+        self.pin_sources.lock().unwrap_or_else(PoisonError::into_inner).remove(&channel_id);
+    }
+
+    fn pin_request(&self, channel_id: u64, slug: &str, message_id: &str, minutes: Option<u32>) -> Result<RequestBuilder> {
+        let slug = check_segment("slug", slug)?;
+        let id = check_segment("message id", message_id)?;
+        let url = format!("{KICK}/api/v2/channels/{slug}/pinned-message");
+        let Some(duration) = minutes else { return Http::single_attempt(Method::DELETE, &url) };
+        if !(1..=10_080).contains(&duration) {
+            return Err(ApiError::invalid("invalid pin duration"));
+        }
+        let raw = self.pin_sources.lock().unwrap_or_else(PoisonError::into_inner)
+            .get(&channel_id).and_then(|rows| rows.iter().rev().find(|(key, _)| key == id))
+            .map(|(_, raw)| raw.clone()).ok_or_else(|| ApiError::not_found("message no longer available"))?;
+        let message: Value = serde_json::from_str(&raw)?;
+        if message["id"] != id {
+            return Err(ApiError::invalid("wrong pin source"));
+        }
+        Ok(Http::single_attempt(Method::POST, &url)?.json(&json!({ "message": message, "duration": duration })))
+    }
+
+    pub async fn chat_pin(&self, channel_id: u64, slug: &str, message_id: &str, minutes: Option<u32>) -> Result<()> {
+        let token = self.require_session()?;
+        let request = self.pin_request(channel_id, slug, message_id, minutes)?;
+        check_reply(&self.http.run_request(request, Some(&token)).await?)
+    }
+
     /// Deletes one chat message. Kick decides whether the session may.
     pub async fn chat_delete(&self, channel_id: u64, message_id: &str) -> Result<()> {
         let id = check_segment("message id", message_id)?;
@@ -184,6 +230,30 @@ impl Kick {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn pins_use_original_channel_message_and_unpin_has_no_body() {
+        let kick = Kick::new().unwrap();
+        let raw = json!({"id":"m-1","content":"[emote:1:cat]","sender":{"identity":{"badges":[{"type":"moderator"}]}}});
+        kick.remember_pin_source(7, "m-1", raw.to_string(), true);
+        let pin = |channel, minutes| kick.pin_request(channel, "live", "m-1", minutes);
+        let post = pin(7, Some(5)).unwrap().build().unwrap();
+        assert_eq!(post.method(), Method::POST);
+        assert_eq!(post.url().as_str(), "https://kick.com/api/v2/channels/live/pinned-message");
+        let body: Value = serde_json::from_slice(post.body().unwrap().as_bytes().unwrap()).unwrap();
+        assert_eq!(body, json!({"message":raw,"duration":5}));
+        let delete = pin(7, None).unwrap().build().unwrap();
+        assert_eq!(delete.method(), Method::DELETE);
+        assert_eq!(delete.url(), post.url());
+        assert!(delete.body().is_none());
+        assert!(pin(8, Some(5)).is_err());
+        assert!(pin(7, Some(0)).is_err());
+        assert!(pin(7, Some(10_081)).is_err());
+        assert!(kick.pin_request(7, "../other", "m-1", None).is_err());
+        assert_eq!(kick.chat_pin(7, "live", "m-1", Some(5)).await.unwrap_err().kind, ErrorKind::Unauthorized);
+        kick.forget_pin_sources(7);
+        assert!(pin(7, Some(5)).is_err());
+    }
 
     #[test]
     fn timeout_and_ban_have_distinct_bodies_and_unban_uses_the_username() {

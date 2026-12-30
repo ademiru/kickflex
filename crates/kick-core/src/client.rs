@@ -16,11 +16,15 @@ pub struct Kick {
     /// Chat identities as last read or saved, by channel and user.
     pub(crate) identities: Mutex<HashMap<(u64, u64), ChatIdentity>>,
     pub(crate) followed: Mutex<crate::session::KeptFollows>,
+    pub(crate) pin_sources: Mutex<crate::moderation::PinSources>,
 }
 
 impl Kick {
     pub fn new() -> Result<Self> {
-        Ok(Self { http: Http::new()?, session: RwLock::new(None), category_ids: Mutex::new(HashMap::new()), identities: Mutex::new(HashMap::new()), followed: Mutex::default() })
+        Ok(Self {
+            http: Http::new()?, session: RwLock::new(None), category_ids: Mutex::new(HashMap::new()),
+            identities: Mutex::new(HashMap::new()), followed: Mutex::default(), pin_sources: Mutex::default(),
+        })
     }
 
     /// Where requests go when Kick's firewall turns this client away. Only the first one set counts.
@@ -31,6 +35,7 @@ impl Kick {
     /// Sets or clears the kick.com session token (the decoded `session_token` cookie).
     pub fn set_session(&self, token: Option<String>) {
         *self.session.write().unwrap_or_else(PoisonError::into_inner) = token;
+        self.pin_sources.lock().unwrap_or_else(PoisonError::into_inner).clear();
     }
 
     pub fn session(&self) -> Option<String> {

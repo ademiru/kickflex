@@ -9,7 +9,7 @@ import { toast } from "../state/toasts";
 import { openMenu, type MenuItem } from "../ui/Menu";
 import type { MessageActions } from "./Message";
 import { plainText } from "./messageText";
-import { isProtected, minutesText, modReasons, punish, restriction } from "./modActions";
+import { activePin, changePin, isProtected, minutesText, modReasons, punish, restriction, unpinLabel } from "./modActions";
 import { toggleUser } from "./UserCard";
 
 export const replyLabel = t("Reply", "Yanıtla");
@@ -40,9 +40,29 @@ export function messageMenu(e: ReactMouseEvent<HTMLElement> | KeyboardEvent<HTML
       items.push({ label: t("Message history", "Mesaj geçmişi"), icon: "history", onSelect: () => {
         if (room.chat.get().target?.slug === slug) room.tools.set({ tab: "log", user: name, query: "" });
       } });
-      if (!deleted) items.push({ label: deleteLabel, icon: "trash", onSelect: () => {
-        if (canAct() && !room.log.byId.get(m.id)?.deleted) onDelete(m);
-      } });
+      if (!deleted) {
+        const current = activePin(room)?.message.id;
+        const pin = (minutes: number | null) => {
+          if (!canAct() || room.log.byId.get(m.id)?.deleted) return;
+          if (room.chat.get().rows.some((row) => row.kind === "msg" && row.id === m.id && row.deleted)) return;
+          void changePin(room, m, minutes, current);
+        };
+        if (current === m.id) {
+          items.push({ label: unpinLabel, icon: "pin", onSelect: () => pin(null) });
+        } else {
+          items.push({
+            label: current ? t("Replace pinned message", "Sabit mesajı değiştir") : t("Pin message", "Mesajı sabitle"),
+            icon: "pin",
+            submenu: [
+              { header: t(`Pin @${name}’s message for`, `@${name} · Sabitleme süresi`) },
+              ...[1, 5, 10, 30, 60, 1440].map((minutes) => ({ label: minutesText(minutes), onSelect: () => pin(minutes) })),
+            ],
+          });
+        }
+        items.push({ label: deleteLabel, icon: "trash", onSelect: () => {
+          if (canAct() && !room.log.byId.get(m.id)?.deleted) onDelete(m);
+        } });
+      }
       if (!isProtected(m, me) && m.user.slug !== slug && m.user.id !== auth.get().me?.id) {
         if (active) {
           items.push({ label: t("Lift restriction", "Kısıtlamayı kaldır"), icon: "check", submenu: [

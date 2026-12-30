@@ -159,6 +159,8 @@ export const api = {
     call<null>("moderate", { slug, username, action, minutes, reason }),
   chatClear: (slug: string) => call<null>("chat_clear", { slug }),
   chatDelete: (channelId: number, messageId: string) => call<null>("chat_delete", { channelId, messageId }),
+  chatPin: (channelId: number, slug: string, messageId: string, minutes: number | null) =>
+    call<null>("chat_pin", { channelId, slug, messageId, minutes }),
   /** `value`: seconds for slow mode, minutes followed for followers mode. Returns the modes Kick reports. */
   chatMode: (channelId: number, mode: "slow" | "followers" | "subscribers" | "emotes", on: boolean, value: number | null) =>
     call<ChatModes>("chat_mode", { channelId, mode, on, value }),

@@ -44,7 +44,9 @@ const TOTAL_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Only Kick's own hosts and the Amazon IVS edges that serve its streams.
 fn allowed(url: &Url) -> bool {
-    let Some(host) = url.host_str() else { return false };
+    let Some(host) = url.host_str() else {
+        return false;
+    };
     url.scheme() == "https"
         && (host == "kick.com"
             || host.ends_with(".kick.com")
@@ -55,6 +57,14 @@ fn allowed(url: &Url) -> bool {
 impl Kick {
     /// Opens a media URL as kick.com's player would. The URL is signed: it is never logged.
     pub async fn media(&self, url: &str) -> Result<Media> {
+        self.media_range(url, None).await
+    }
+
+    pub(crate) async fn media_range(
+        &self,
+        url: &str,
+        range: Option<std::ops::Range<u64>>,
+    ) -> Result<Media> {
         let url = Url::parse(url).map_err(|_| ApiError::invalid("not a URL"))?;
         if !allowed(&url) {
             return Err(ApiError::new(ErrorKind::Blocked, "host not allowed"));
@@ -62,13 +72,16 @@ impl Kick {
         if let Some(host) = url.host_str() {
             crate::net::note_media_host(host);
         }
-        let request = self
+        let mut request = self
             .http
             .client()
             .get(url)
             .timeout(TOTAL_TIMEOUT)
             .header(header::ORIGIN, "https://kick.com")
             .header(header::REFERER, "https://kick.com/");
+        if let Some(r) = &range {
+            request = request.header(header::RANGE, format!("bytes={}-{}", r.start, r.end - 1));
+        }
         let result = match tokio::time::timeout(IDLE_TIMEOUT, request.send()).await {
             Ok(response) => response.map_err(ApiError::from),
             Err(_) => Err(ApiError::network("media did not answer")),
@@ -76,9 +89,28 @@ impl Kick {
         crate::net::note(result.as_ref().map(|_| ()));
         let response = result?;
         let status = response.status().as_u16();
-        let content_type =
-            response.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(str::to_owned);
-        Ok(Media { status, content_type, response })
+        if status == 206
+            && let Some(r) = range
+        {
+            let actual = response
+                .headers()
+                .get(header::CONTENT_RANGE)
+                .and_then(|v| v.to_str().ok());
+            if !actual.is_some_and(|v| v.starts_with(&format!("bytes {}-{}/", r.start, r.end - 1)))
+            {
+                return Err(ApiError::network("unexpected media range"));
+            }
+        }
+        let content_type = response
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
+        Ok(Media {
+            status,
+            content_type,
+            response,
+        })
     }
 }
 
@@ -89,8 +121,12 @@ mod tests {
     #[test]
     fn allowlist() {
         let ok = |u: &str| allowed(&Url::parse(u).unwrap());
-        assert!(ok("https://fa723fc1b171.us-west-2.playback.live-video.net/api/video/v1/x.m3u8"));
-        assert!(ok("https://video-weaver.fra05.hls.ttvnw.net/v1/playlist/x.m3u8"));
+        assert!(ok(
+            "https://fa723fc1b171.us-west-2.playback.live-video.net/api/video/v1/x.m3u8"
+        ));
+        assert!(ok(
+            "https://video-weaver.fra05.hls.ttvnw.net/v1/playlist/x.m3u8"
+        ));
         assert!(ok("https://stream.kick.com/a/master.m3u8"));
         assert!(ok("https://kick.com/x"));
         assert!(!ok("http://stream.kick.com/a"));

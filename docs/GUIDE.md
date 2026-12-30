@@ -53,6 +53,7 @@ The **LIVE** badge appears and fades with the player controls while playing at t
 - Hover over the timeline for a preview. On live streams it shows frames you watched recently.
 - When a broadcast ends, **Watch recording** appears if Kick makes that replay available within five minutes. KickFlex never opens a different broadcast in its place.
 - Past broadcasts resume where you left off. **Chat replay** follows playback and seeking; scroll up to read, then choose **Sync with video**. It depends on Kick's chat archive.
+- On **Clips** or a channel page, click the download arrow at the top right of a clip without playing it. The same button appears in the player. Downloads keep the highest source quality. Click again to pause or resume, then click the check mark to show the file. Cancelling from **Recordings and downloads** removes the partial clip.
 - Recordings and downloads go to `Videos\KickFlex`, screenshots to `Pictures\KickFlex`.
 
 Following a channel is free and separate from a paid or gifted subscription. **Subscribe** shows the price, emotes and badges, then opens Kick's own payment form in a window that closes by itself when the payment is through; KickFlex never sees or fills in payment details. **Manage subscriptions** opens Kick in your browser; unfollowing does not cancel billing.
@@ -84,6 +85,8 @@ Use the magnifier in the chat header to search that pane by name or text. `Enter
 - Click your channel points under the player to spend them on the streamer's rewards.
 
 ## Moderation
+
+**Pin a message.** Broadcasters and moderators can right-click a live chat or streamer log message, choose **Pin message** and select a duration. If there is already a pin, choose **Replace pinned message**. The banner's × button or **Unpin message** in the menu removes it for everyone. The arrow only collapses it for you.
 
 - Every message has quick buttons: delete, up to three timeouts of your choice, and ban. They act at once and offer **Undo**.
 - The same actions work as commands: `/timeout`, `/ban`, `/unban`, `/clear`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.

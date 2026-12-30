@@ -513,6 +513,7 @@ function createRoom(id: number) {
   function markDeleted(channelId: number, id: string, fate: Fate = { by: "you", rules: [] }) {
     if (!mine(channelId)) return;
     logDeleted(id);
+    if (chat.get().pinned?.message.id === id) chat.set({ pinned: null });
     enqueue({ t: "delete", id, fate });
   }
 

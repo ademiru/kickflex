@@ -53,6 +53,7 @@ Yayını canlı izlerken sol üstteki **CANLI** rozeti oynatıcı denetimleriyle
 - Zaman çubuğunun üzerine gelince önizleme görünür. Canlı yayında bu, yakın zamanda izlediğiniz karelerdir.
 - Yayın bittiğinde Kick aynı yayının kaydını beş dakika içinde açarsa **Kaydı izle** görünür. Yerine başka bir yayın açılmaz.
 - Geçmiş yayınlar kaldığınız yerden devam eder. **Sohbet tekrarı** oynatmayı ve sarmayı izler; yukarı kaydırıp okuduktan sonra **Videoyla eşitle** ile dönün. Kick'in arşivlediği mesajlarla sınırlıdır.
+- **Klipler** veya kanal sayfasında klibi açmadan kartın sağ üstündeki indirme okuna basın. Aynı düğme oynatıcıda da bulunur. En yüksek kaynak kalitesi korunur. Düğmeyle duraklatıp sürdürebilir, bitince onay işaretiyle dosyayı klasörde gösterebilirsiniz. **Kayıtlar ve indirmeler** bölümünden iptal ederseniz yarım klip silinir.
 - Kayıtlar ve indirilenler `Videolar\KickFlex`, ekran görüntüleri `Resimler\KickFlex` klasörüne kaydedilir.
 
 Takip ücretsizdir; ücretli veya hediye abonelikten ayrıdır. **Abone ol** fiyatı, emote'ları ve rozetleri gösterir, sonra Kick'in kendi ödeme formunu bir pencerede açar; ödeme onaylanınca pencere kendiliğinden kapanır. KickFlex ödeme bilgilerini görmez ve doldurmaz. **Abonelikleri yönet** Kick'i tarayıcında açar. Takipten çıkmak ödemeyi iptal etmez.
@@ -84,6 +85,8 @@ Sohbet başlığındaki büyüteçle o paneldeki mesajları kullanıcı adına v
 - Kanal puanınızı yayıncının ödüllerine harcamak için oynatıcının altındaki puana tıklayın.
 
 ## Moderasyon
+
+**Mesaj sabitleme.** Kanal sahibi ve moderatörler canlı sohbette veya yayıncı panelindeki mesaj kaydında mesaja sağ tıklayıp **Mesajı sabitle** ile süre seçebilir. Mevcut bir sabit varsa **Sabit mesajı değiştir** görünür. Üst karttaki çarpı veya mesajın sağ tık menüsündeki **Sabitlemeyi kaldır** herkes için kaldırır. Ok yalnızca sizin ekranınızda daraltır.
 
 - Her mesajda hızlı düğmeler vardır: silme, seçtiğiniz en çok üç susturma süresi ve yasaklama. Tek tıkla uygulanır, **Geri al** ile dönülür.
 - Aynı işlemler komutla da yapılır: `/timeout`, `/ban`, `/unban`, `/clear`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.

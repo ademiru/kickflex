@@ -478,6 +478,34 @@
   transform: none;
 }
 
+.clip-card {
+  position: relative;
+  min-width: 0;
+}
+
+.clip-card .tile-clip { width: 100%; }
+
+.clip-card .clip-download {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: var(--r8);
+  background: var(--glass-video);
+  backdrop-filter: blur(10px);
+  color: white;
+}
+
+.clip-card .clip-download:hover:not(:disabled),
+.clip-card .clip-download:focus-visible {
+  color: #101510;
+  background: #53fc18;
+}
+
+.clip-download:is([data-state="running"], [data-state="done"]) { color: #53fc18; }
+
 .stream-duration {
   position: absolute;
   right: 8px;

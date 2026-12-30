@@ -1,7 +1,7 @@
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { api } from "../api/commands";
 import { on } from "../api/events";
-import type { GrabTarget, GrabUpdate } from "../api/types";
+import type { Clip, GrabTarget, GrabUpdate } from "../api/types";
 import { t } from "../lib/i18n";
 import { createStore, useStore } from "../lib/store";
 import { player, video, type Source } from "./player";
@@ -9,6 +9,7 @@ import { toast, toastError } from "./toasts";
 
 export type Grab = Omit<GrabUpdate, "state"> & {
   kind: GrabTarget["kind"];
+  clipId?: string;
   slug: string;
   title: string;
   state: "running" | "paused" | "done" | "failed";
@@ -27,6 +28,11 @@ export function initGrabs(): () => void {
   return on("grab:update", (u) => {
     const g = grabs.get().list.find((x) => x.id === u.id);
     if (!g) return;
+    if (u.state === "cancelled") {
+      grabs.set((s) => ({ list: s.list.filter((item) => item.id !== u.id) }));
+      toast(t("Clip download cancelled", "Klip indirme iptal edildi"));
+      return;
+    }
     const paused = g.state === "paused" && u.state === "running";
     patch(u.id, { ...u, path: u.path ?? g.path, state: paused ? "paused" : u.state });
     if (u.state === "done" && u.path) {
@@ -49,7 +55,8 @@ const stamp = (d = new Date()) =>
 async function start(target: GrabTarget, slug: string, name: string, title: string, when: string) {
   const id = ++nextId;
   const item: Grab = { id, kind: target.kind, slug, title, state: "running", bytes: 0, seconds: 0, total: null, path: null };
-  grabs.set((s) => ({ list: [item, ...s.list].slice(0, 30) }));
+  if (target.kind === "clip") item.clipId = target.id;
+  grabs.set((s) => ({ list: [item, ...s.list.filter((g, i) => i < 29 || g.state === "running" || g.state === "paused")] }));
   try {
     await api.grabStart(id, target, [name, title, when], null);
     toast(target.kind === "live" ? t("Recording stream", "Yayın kaydediliyor") : t("Downloading", "İndiriliyor"));
@@ -69,15 +76,15 @@ export function toggleRecording(source: Source) {
   else void start({ kind: "live", slug: source.channel.slug }, source.channel.slug, source.channel.name, source.live.title, stamp());
 }
 
-/** Saves the VOD or clip; `range` (seconds) saves only that part of a VOD. */
-export function download(source: Extract<Source, { kind: "vod" | "clip" }>, range?: [number, number]) {
-  const { channel } = source;
-  if (source.kind === "vod") {
-    const target: GrabTarget = { kind: "vod", channelId: channel.id, id: source.vod.id, ...(range ? { range } : {}) };
-    void start(target, channel.slug, channel.name, source.vod.title, stamp(new Date(source.vod.startedAt)));
-  } else {
-    void start({ kind: "clip", id: source.clip.id }, channel.slug, channel.name, source.clip.title, stamp(new Date(source.clip.createdAt)));
-  }
+export function downloadClip(clip: Clip) {
+  if (grabs.get().list.some((g) => g.clipId === clip.id && (g.state === "running" || g.state === "paused"))) return;
+  void start({ kind: "clip", id: clip.id }, clip.channelSlug, clip.channelSlug, clip.title, stamp(new Date(clip.createdAt)));
+}
+
+export function download(source: Extract<Source, { kind: "vod" }>, range?: [number, number]) {
+  const { channel, vod } = source;
+  const target: GrabTarget = { kind: "vod", channelId: channel.id, id: vod.id, ...(range ? { range } : {}) };
+  void start(target, channel.slug, channel.name, vod.title, stamp(new Date(vod.startedAt)));
 }
 
 export const stopGrab = (id: number) => void api.grabControl(id, "stop").catch((e) => toastError(e));

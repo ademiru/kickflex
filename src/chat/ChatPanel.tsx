@@ -10,7 +10,7 @@ import { auth, handleSessionError, signIn, useMe } from "../state/auth";
 import { openSettings } from "../shell/panels";
 import { RoomContext, setChatTargets, useChat, useReplaySource, useRoom, useRooms, type ChatState, type ChatTarget, type ReplaySource, type Room } from "../state/chat";
 import { setSplit, useMulti } from "../multi/state";
-import { COMMANDS, deleteMessage, parseCommand, runCommand } from "./modActions";
+import { changePin, COMMANDS, deleteMessage, parseCommand, runCommand, unpinLabel } from "./modActions";
 import { chatLock, type ChatLock } from "./access";
 import { refreshStanding, useChatStanding } from "./role";
 import { commandChoices, insertChoice, suggestions, type Choice } from "./completion";
@@ -112,6 +112,7 @@ function ModeIcons({ modes }: { modes: ChatModes | null }) {
 }
 
 function Pinned({ actions }: { actions: MessageActions }) {
+  const room = useRoom();
   const pinned = useChat((s) => s.pinned);
   const open = !usePref("chatPinCollapsed");
   const [expired, setExpired] = useState(false);
@@ -132,17 +133,22 @@ function Pinned({ actions }: { actions: MessageActions }) {
   const m = pinned.message;
   return (
     <div className="chat-pinned" data-open={open ? "" : undefined}>
-      <button type="button" className="chat-pinned-head" onClick={() => prefs.set({ chatPinCollapsed: open })} aria-expanded={open}>
-        <Icon name="pin" size={12} />
-        <span>
-          {t("Pinned", "Sabitlenmiş")} ·{" "}
-          {actions.badges && m.badges.length > 0 && (
-            <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} />
-          )}
-          {m.user.username}
-        </span>
-        <Icon name="chevronDown" size={12} className={open ? "" : "rot-90"} />
-      </button>
+      <div className="chat-pinned-bar">
+        <button type="button" className="chat-pinned-head" onClick={() => prefs.set({ chatPinCollapsed: open })} aria-expanded={open}>
+          <Icon name="pin" size={12} />
+          <span>
+            {t("Pinned", "Sabitlenmiş")} ·{" "}
+            {actions.badges && m.badges.length > 0 && (
+              <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} />
+            )}
+            {m.user.username}
+          </span>
+          <Icon name="chevronDown" size={12} className={open ? "" : "rot-90"} />
+        </button>
+        {actions.onDelete && (
+          <IconButton variant="glyph" icon="close" tip={unpinLabel} onClick={() => void changePin(room, m, null, m.id)} />
+        )}
+      </div>
       {open && (
         <div className="chat-pinned-body">
           <Tokens message={m} />

@@ -1,7 +1,7 @@
 import { api } from "../api/commands";
 import type { ChatMessage } from "../api/types";
 import { t } from "../lib/i18n";
-import { handleSessionError } from "../state/auth";
+import { auth, handleSessionError } from "../state/auth";
 import { applyModes, type ChatTarget, type ModRow, type Room } from "../state/chat";
 import { activeRestriction } from "../state/chatLog";
 import { toast } from "../state/toasts";
@@ -38,6 +38,43 @@ export async function deleteMessage(room: Room, channelId: number, message: Chat
 }
 
 const running = new Set<string>();
+
+export const unpinLabel = t("Unpin message", "Sabitlemeyi kaldır");
+
+export function activePin(room: Room) {
+  const pin = room.chat.get().pinned;
+  return pin?.finishAt && Date.parse(pin.finishAt) <= Date.now() ? null : pin;
+}
+
+export async function changePin(room: Room, message: ChatMessage, minutes: number | null, expectedId: string | undefined) {
+  const { target, pinned } = room.chat.get();
+  const me = auth.get().me;
+  if (!me || !target) return;
+  // Kick removes the channel's current pin, not a specific ID. Never use a stale menu.
+  if (activePin(room)?.message.id !== expectedId || (minutes === null && expectedId !== message.id)) {
+    toast(t("Pinned message changed. Reopen the menu.", "Sabit mesaj değişti. Menüyü yeniden aç."));
+    return;
+  }
+  const key = `pin:${target.channelId}`;
+  if (running.has(key)) return;
+  running.add(key);
+  try {
+    await api.chatPin(target.channelId, target.slug, message.id, minutes);
+    const current = room.chat.get();
+    if (current.target?.channelId !== target.channelId || auth.get().me?.id !== me.id) return;
+    // A realtime event may already have applied this or a newer moderator's change.
+    if (current.pinned === pinned && !(minutes && room.log.byId.get(message.id)?.deleted)) {
+      room.chat.set({ pinned: minutes === null ? null : { message, finishAt: new Date(Date.now() + minutes * 60_000).toISOString() } });
+    }
+    toast(minutes === null ? t("Message unpinned", "Sabitleme kaldırıldı")
+      : t(`Pinned for ${minutesText(minutes)}`, `Mesaj ${minutesText(minutes)} sabitlendi`));
+  } catch (e) {
+    handleSessionError(e, minutes === null ? t("Couldn’t unpin the message", "Sabitleme kaldırılamadı")
+      : t("Couldn’t pin the message", "Mesaj sabitlenemedi"));
+  } finally {
+    running.delete(key);
+  }
+}
 
 /** Acts at once and offers to take it back, instead of asking first. */
 export async function punish(slug: string, username: string, action: "timeout" | "ban" | "unban", minutes: number | null = null, reason: string | null = null) {

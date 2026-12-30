@@ -26,11 +26,23 @@ impl Grabs {
 }
 
 #[derive(Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum Target {
-    Live { slug: String },
-    Vod { channel_id: u64, id: String, range: Option<(f64, f64)> },
-    Clip { id: String },
+    Live {
+        slug: String,
+    },
+    Vod {
+        channel_id: u64,
+        id: String,
+        range: Option<(f64, f64)>,
+    },
+    Clip {
+        id: String,
+    },
 }
 
 #[derive(Clone, Serialize)]
@@ -54,7 +66,8 @@ fn folder(base: tauri::Result<PathBuf>) -> Result<PathBuf, ApiError> {
             log::warn!("moving the old folder: {e}");
         }
     }
-    std::fs::create_dir_all(&dir).map_err(|e| ApiError::internal(format!("creating the folder: {e}")))?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| ApiError::internal(format!("creating the folder: {e}")))?;
     Ok(dir)
 }
 
@@ -79,19 +92,37 @@ pub async fn grab_start(
             last = p;
             emit(&app, id, "running", p, Some(path));
         };
+        let clip_download = matches!(target, Target::Clip { .. });
         let result = match target {
-            Target::Live { slug } => kick.record_live(&slug, height, free_path(&dir, &stem, "ts"), &control, report).await,
-            Target::Vod { channel_id, id: vod, range } => match kick.vod_source(channel_id, &vod).await {
+            Target::Live { slug } => {
+                kick.record_live(
+                    &slug,
+                    height,
+                    free_path(&dir, &stem, "ts"),
+                    &control,
+                    report,
+                )
+                .await
+            }
+            Target::Vod {
+                channel_id,
+                id: vod,
+                range,
+            } => match kick.vod_source(channel_id, &vod).await {
                 Ok(source) => {
                     let path = |ext: &str| free_path(&dir, &stem, ext);
-                    kick.save_video(&source.playback_url, height, range, path, &control, report).await
+                    kick.save_video(&source.playback_url, height, range, path, &control, report)
+                        .await
                 }
                 Err(e) => Err(e),
             },
             Target::Clip { id: clip } => match kick.clip_source(&clip).await {
                 Ok(source) => {
-                    let path = |ext: &str| free_path(&dir, &stem, ext);
-                    kick.save_video(&source.video_url, height, None, path, &control, report).await
+                    kick.save_clip(&source.video_url, &dir, &stem, &control, |p| {
+                        last = p;
+                        emit(&app, id, "running", p, None);
+                    })
+                    .await
                 }
                 Err(e) => Err(e),
             },
@@ -99,6 +130,9 @@ pub async fn grab_start(
         app.state::<AppState>().grabs.map().remove(&id);
         match result {
             Ok(path) => emit(&app, id, "done", last, Some(&path)),
+            Err(_) if clip_download && control.stop.load(Ordering::Relaxed) => {
+                emit(&app, id, "cancelled", last, None);
+            }
             Err(err) => {
                 log::warn!("saving failed: {:?}", err.kind);
                 emit(&app, id, "failed", last, None);
@@ -109,17 +143,29 @@ pub async fn grab_start(
 }
 
 fn emit(app: &AppHandle, id: u32, state: &'static str, p: Progress, path: Option<&Path>) {
-    let update =
-        Update { id, state, bytes: p.bytes, seconds: p.seconds, total: p.total, path: path.map(Path::to_path_buf) };
+    let update = Update {
+        id,
+        state,
+        bytes: p.bytes,
+        seconds: p.seconds,
+        total: p.total,
+        path: path.map(Path::to_path_buf),
+    };
     if let Err(err) = app.emit_to("main", "grab:update", update) {
         log::warn!("grab:update not delivered: {err}");
     }
 }
 
 #[tauri::command]
-pub async fn grab_control(state: State<'_, AppState>, id: u32, action: String) -> Result<(), ApiError> {
+pub async fn grab_control(
+    state: State<'_, AppState>,
+    id: u32,
+    action: String,
+) -> Result<(), ApiError> {
     let map = state.grabs.map();
-    let Some(control) = map.get(&id) else { return Ok(()) };
+    let Some(control) = map.get(&id) else {
+        return Ok(());
+    };
     match action.as_str() {
         "stop" => control.stop.store(true, Ordering::Relaxed),
         "pause" => control.pause.store(true, Ordering::Relaxed),
@@ -131,13 +177,26 @@ pub async fn grab_control(state: State<'_, AppState>, id: u32, action: String) -
 
 /// Saves a PNG the player drew (the raw request body); returns where it went.
 #[tauri::command]
-pub async fn screenshot_save(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<PathBuf, ApiError> {
-    let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err(ApiError::invalid("no image")) };
+pub async fn screenshot_save(
+    app: AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<PathBuf, ApiError> {
+    let tauri::ipc::InvokeBody::Raw(png) = request.body() else {
+        return Err(ApiError::invalid("no image"));
+    };
     if !png.starts_with(b"\x89PNG") {
         return Err(ApiError::invalid("not a PNG"));
     }
-    let name = request.headers().get("x-name").and_then(|v| v.to_str().ok()).unwrap_or_default();
-    let path = free_path(&folder(app.path().picture_dir())?, &file_stem(&[name]), "png");
+    let name = request
+        .headers()
+        .get("x-name")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default();
+    let path = free_path(
+        &folder(app.path().picture_dir())?,
+        &file_stem(&[name]),
+        "png",
+    );
     std::fs::write(&path, png).map_err(|e| ApiError::internal(format!("writing the file: {e}")))?;
     Ok(path)
 }

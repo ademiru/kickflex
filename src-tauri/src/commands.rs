@@ -330,6 +330,14 @@ pub async fn chat_delete(app: AppHandle, state: State<'_, AppState>, channel_id:
 }
 
 #[tauri::command]
+pub async fn chat_pin(
+    app: AppHandle, state: State<'_, AppState>, channel_id: u64, slug: String, message_id: String, minutes: Option<u32>,
+) -> Res<()> {
+    let result = state.kick.chat_pin(channel_id, &slug, &message_id, minutes).await;
+    auth::check_unauthorized(&app, result).await
+}
+
+#[tauri::command]
 pub async fn chat_clear(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<()> {
     auth::check_unauthorized(&app, state.kick.chat_clear(&slug).await).await
 }
@@ -355,6 +363,7 @@ pub async fn chat_join(state: State<'_, AppState>, channel_id: u64, chatroom_id:
 #[tauri::command]
 pub async fn chat_leave(state: State<'_, AppState>, channel_id: u64) -> Res<()> {
     state.realtime.leave(channel_id);
+    state.kick.forget_pin_sources(channel_id);
     Ok(())
 }
 

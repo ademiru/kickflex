@@ -18,6 +18,13 @@ impl Kick {
     pub async fn chat_history(&self, channel_id: u64) -> Result<ChatHistory> {
         let bearer = self.session();
         let v = self.http.get(&format!("{KICK}/api/v2/channels/{channel_id}/messages"), &[], bearer.as_deref()).await?;
+        if bearer.is_some() && let Some(messages) = at(&v, "/data/messages").as_array() {
+            for raw in messages.iter().rev() {
+                if let Some(id) = raw["id"].as_str() {
+                    self.remember_pin_source(channel_id, id, raw.to_string(), false);
+                }
+            }
+        }
         Ok(map_history(at(&v, "/data")))
     }
 

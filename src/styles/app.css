@@ -2586,13 +2586,20 @@ kbd {
   flex: none;
 }
 
+.chat-pinned-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: -3px;
+}
+
 .chat-pinned-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 24px;
-  margin-top: -3px;
   font-size: 12px;
   color: var(--t3);
 }

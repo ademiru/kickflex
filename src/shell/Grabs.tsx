@@ -52,7 +52,7 @@ export function Grabs({ anchor }: { anchor: DOMRect }) {
                     tip={g.state === "paused" ? t("Resume", "Sürdür") : t("Pause", "Duraklat")}
                     onClick={() => pauseGrab(g.id, g.state !== "paused")}
                   />
-                  <IconButton variant="glyph" icon="stop" tip={t("Stop", "Bitir")} onClick={() => stopGrab(g.id)} />
+                  <IconButton variant="glyph" icon="stop" tip={g.kind === "clip" ? t("Cancel download", "İndirmeyi iptal et") : t("Stop", "Bitir")} onClick={() => stopGrab(g.id)} />
                 </>
               )}
               {g.state === "done" && g.path && (

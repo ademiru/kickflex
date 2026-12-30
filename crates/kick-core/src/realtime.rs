@@ -850,7 +850,16 @@ impl Driver {
         let Some(feed) = str_at(push, "/channel") else { return Ok(()) };
         if push.get("pub").is_some() {
             if let Some(&channel_id) = conn.feeds.get(&feed) {
-                for event in map_publication(channel_id, &feed, at(push, "/pub/data")) {
+                let events = read_publication(channel_id, &feed, at(push, "/pub/data"), |id, raw| {
+                    if self.kick.signed_in() {
+                        let wire = match raw {
+                            Value::String(s) => s,
+                            value => value.to_string(),
+                        };
+                        self.kick.remember_pin_source(channel_id, id, wire, self.staff.contains(&channel_id));
+                    }
+                });
+                for event in events {
                     self.emit(event);
                 }
             }
@@ -1011,15 +1020,23 @@ async fn private_token(kick: &Kick, feed: Private) -> Result<String> {
     str_at(&v, "/data/token").ok_or_else(|| ApiError::internal("no feed token"))
 }
 
+#[cfg(test)]
+fn map_publication(channel_id: u64, feed: &str, envelope: &Value) -> Vec<RealtimeEvent> {
+    read_publication(channel_id, feed, envelope, |_, _| {})
+}
+
 /// Maps one publication to contract events. Kick's envelope is `{event, data}` with `data` a JSON string.
-pub(crate) fn map_publication(channel_id: u64, feed: &str, envelope: &Value) -> Vec<RealtimeEvent> {
-    let envelope = json_of(envelope);
+fn read_publication(channel_id: u64, feed: &str, envelope: &Value, remember: impl FnOnce(&str, Value)) -> Vec<RealtimeEvent> {
+    let mut envelope = json_of(envelope);
     let Some(event) = str_at(&envelope, "/event") else { return Vec::new() };
     let event = event.rsplit('\\').next().unwrap_or(&event).to_owned();
     let data = json_of(at(&envelope, "/data"));
     let is_chat_feed = feed.ends_with(".v2");
     let event = match event.as_str() {
-        "ChatMessageEvent" if is_chat_feed => map_message(&data).map(|message| RealtimeEvent::Message { channel_id, message }),
+        "ChatMessageEvent" if is_chat_feed => map_message(&data).map(|message| {
+            remember(&message.id, envelope["data"].take());
+            RealtimeEvent::Message { channel_id, message }
+        }),
         "MessageDeletedEvent" => {
             str_at(&data, "/message/id").map(|message_id| RealtimeEvent::Deleted {
                 channel_id,
@@ -1274,9 +1291,15 @@ mod tests {
         for line in recording.lines().filter(|l| !l.is_empty()) {
             let frame: Value = serde_json::from_str(line).unwrap();
             let feed = str_at(&frame, "/push/channel").unwrap();
-            let events = map_publication(669746, &feed, at(&frame, "/push/pub/data"));
+            let mut original = None;
+            let events = read_publication(669746, &feed, at(&frame, "/push/pub/data"), |id, raw| {
+                let source = json_of(&raw);
+                assert_eq!(source["id"], id);
+                original = Some(source);
+            });
             let [RealtimeEvent::Message { channel_id, message }] = events.as_slice() else { panic!("not one message: {line}") };
             assert_eq!(*channel_id, 669746);
+            assert_eq!(map_message(&original.unwrap()).as_ref(), Some(message));
             assert!(ids.insert(message.id.clone()), "duplicate message id");
             assert!(message.at.ends_with('Z') && !message.user.username.is_empty() && message.user.id > 0);
             assert!(!message.tokens.is_empty());

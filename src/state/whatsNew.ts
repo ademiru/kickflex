@@ -12,6 +12,17 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.3.4",
+    items: [
+      { icon: "download", title: t("Save a clip without opening it", "Klibi açmadan indir"),
+        text: t("Click the arrow on a clip card or in the player. Click again to pause or resume, then click the check mark to find the file.", "Klip kartının sağ üstündeki veya oynatıcıdaki oka bas. Aynı düğmeyle duraklatıp sürdürebilir, bitince onay işaretine basarak dosyayı bulabilirsin.") },
+      { icon: "clip", title: t("Original quality, no repeated scenes", "Orijinal kalitede, tekrarsız klipler"),
+        text: t("KickFlex now saves just the selected parts of each video file, without re-encoding. Cancelling removes the partial clip.", "KickFlex artık video dosyalarının yalnızca klibe ait bölümlerini yeniden kodlamadan kaydediyor. İptal edersen yarım dosya siliniyor.") },
+      { icon: "pin", title: t("Pin a message for everyone", "Mesajı herkes için sabitle"),
+        text: t("Broadcasters and moderators can right-click a message in live chat or the streamer log and pick a duration. The × on the banner unpins it for everyone.", "Yayıncı veya moderatörsen canlı sohbette ya da yayıncı panelindeki mesaj kaydında sağ tıkla, Mesajı sabitle’yi seç ve süreyi belirle. Üst karttaki × herkes için kaldırır.") },
+    ],
+  },
+  {
     version: "0.3.3",
     items: [
       { icon: "microphone", title: t("A microphone when you want it", "Mikrofon artık isteğe bağlı"), setup: "chat",

@@ -26,6 +26,7 @@ import { useMoments } from "../state/moments";
 import { prefs } from "../state/prefs";
 import { toggleChat, useChatShown, useCinema } from "../state/view";
 import { IconButton, LiveDot, useNow } from "../ui/common";
+import { ClipDownload } from "../ui/ClipDownload";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { ChatPulse } from "./ChatPulse";
@@ -249,11 +250,7 @@ export function CaptureButtons() {
   const recordLabel = recording ? t("Stop recording", "Kaydı bitir") : t("Record stream", "Yayını kaydet");
 
   const downloadMenu = (el: HTMLElement) => {
-    if (!source || source.kind === "live") return;
-    if (source.kind === "clip") {
-      download(source);
-      return;
-    }
+    if (source?.kind !== "vod") return;
     const time = video.currentTime;
     const end = source.vod.durationMs / 1000;
     const part = (from: number, to: number): [number, number] => [Math.max(0, from), Math.min(end, to)];
@@ -303,6 +300,8 @@ export function CaptureButtons() {
           <Icon name={recording ? "stop" : "record"} size={14} />
           {recording && fmtClock(recording.seconds)}
         </button>
+      ) : source?.kind === "clip" ? (
+        <ClipDownload clip={source.clip} />
       ) : (
         <IconButton variant="glyph" icon="download" tip={t("Download", "İndir")} disabled={!source} onClick={(e) => downloadMenu(e.currentTarget)} />
       )}
