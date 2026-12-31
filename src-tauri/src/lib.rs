@@ -1,6 +1,7 @@
 mod auth;
 mod browser;
 mod commands;
+mod discord;
 mod dictation;
 mod grabs;
 mod links;
@@ -48,6 +49,30 @@ fn main_only(
 
 /// The window starts hidden; the frontend shows it after its first render. This is the fallback.
 const SHOW_FALLBACK: Duration = Duration::from_secs(3);
+
+/// Minimized for a while: WebView2 hands back the memory it only keeps to be quick. Sound goes on.
+#[tauri::command]
+fn memory_saver(window: tauri::WebviewWindow, on: bool) -> Result<(), String> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, ICoreWebView2_19,
+    };
+    use windows::core::Interface;
+    window
+        .with_webview(move |view| {
+            let level = if on { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+            // SAFETY: runs on the thread that owns the webview; an older runtime only lacks the interface.
+            let set = unsafe {
+                view.controller()
+                    .CoreWebView2()
+                    .and_then(|core| core.cast::<ICoreWebView2_19>())
+                    .and_then(|core| core.SetMemoryUsageTargetLevel(level))
+            };
+            if let Err(e) = set {
+                log::debug!("memory level: {e}");
+            }
+        })
+        .map_err(|e| e.to_string())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -100,6 +125,7 @@ pub fn run() {
             auth::restore(&state, &app.config().identifier);
             app.manage(state);
             app.manage(updates::Updates::default());
+            app.manage(discord::start());
             app.manage(links::from_start());
             if let Err(e) = browser::start() {
                 log::warn!("web links are not registered: {e}");
@@ -185,6 +211,13 @@ pub fn run() {
             commands::redeem_reward,
             commands::stream_info,
             commands::stream_info_set,
+            commands::profile,
+            commands::profile_set,
+            commands::picture_upload,
+            commands::picture_set,
+            commands::panel_save,
+            commands::panel_delete,
+            commands::panels_order,
             commands::redemptions,
             commands::redemptions_decide,
             commands::subscriber_count,
@@ -207,6 +240,9 @@ pub fn run() {
             commands::chat_leave,
             media::media_stream,
             media::media_abort,
+            memory_saver,
+            discord::discord_ready,
+            discord::discord_show,
             grabs::grab_start,
             grabs::grab_control,
             grabs::screenshot_save,

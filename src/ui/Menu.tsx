@@ -1,14 +1,21 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { t } from "../lib/i18n";
 import { createStore, useStore } from "../lib/store";
+import { Avatar } from "./common";
 import { GlassLens } from "./Glass";
 import { Icon, type IconName } from "./Icon";
 
 export type MenuItem =
-  | ({ label: string; icon?: IconName; checked?: boolean; hint?: string; disabled?: boolean; danger?: boolean }
-    & ({ onSelect: () => void } | { submenu: MenuItem[] }))
+  | ({
+      label: string; icon?: IconName; checked?: boolean; hint?: string; disabled?: boolean; danger?: boolean;
+      /** Neighbours of one kind share a row: `tile` is an icon over its name, `chip` a few letters. */
+      tile?: boolean; chip?: string;
+      back?: boolean;
+    } & ({ onSelect: () => void } | { submenu: MenuItem[] }))
   | { sep: true }
-  | { header: string };
+  | { header: string }
+  /** Whom or what the menu is about. */
+  | { title: string; about?: string; avatar?: string | null; color?: string };
 
 type MenuPage = {
   anchor: HTMLElement;
@@ -43,13 +50,14 @@ export function closeMenu() {
   menu.set({ open: null });
 }
 
+const rowOf = (i: MenuItem | undefined) => (i && "label" in i ? (i.tile ? "tile" : i.chip ? "chip" : null) : null);
 const selectable = (i: MenuItem): i is Extract<MenuItem, { label: string }> => "label" in i && !i.disabled;
 
 export function MenuHost() {
   const open = useStore(menu, (s) => s.open);
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; origin: string } | null>(null);
   const [active, setActive] = useState(-1);
 
   useLayoutEffect(() => {
@@ -69,8 +77,10 @@ export function MenuHost() {
     if (open.side === "top" && y < 8) y = r.bottom + gap;
     if (open.point) y = Math.min(Math.max(8, r.top), window.innerHeight - h - 8);
     let x = open.align === "end" ? r.right - w : r.left;
-    x = Math.min(Math.max(8, x), window.innerWidth - w - 8);
-    setPos({ x: Math.round(x), y: Math.round(Math.max(8, y)) });
+    x = Math.round(Math.min(Math.max(8, x), window.innerWidth - w - 8));
+    y = Math.round(Math.max(8, y));
+    // It grows out of what was pressed.
+    setPos({ x, y, origin: `${Math.max(0, Math.min(w, (open.point ? r.left : r.left + r.width / 2) - x))}px ${Math.max(0, Math.min(h, r.top - y))}px` });
   }, [open]);
 
   // Hidden until it is placed, and a hidden menu cannot take the focus its keys need.
@@ -102,17 +112,18 @@ export function MenuHost() {
 
   if (!open) return null;
   const items = open.items;
-  const hasChecks = items.some((it) => "checked" in it && it.checked !== undefined);
 
   const choose = (item: MenuItem) => {
     if (!selectable(item)) return;
     if (open.point && !open.anchor.isConnected) return closeMenu();
     if ("submenu" in item) {
-      const back: MenuItem = { label: t("Back", "Geri"), onSelect: () => {
+      const [first] = item.submenu;
+      const named = "header" in first;
+      const back: MenuItem = { label: named ? first.header : item.label, back: true, onSelect: () => {
         open.anchor.setAttribute("aria-expanded", "true");
         menu.set({ open });
       } };
-      menu.set({ open: { ...open, parent: open, items: [back, ...item.submenu] } });
+      menu.set({ open: { ...open, parent: open, items: [back, ...item.submenu.slice(named ? 1 : 0)] } });
     } else {
       closeMenu();
       open.anchor.focus({ preventScroll: true });
@@ -121,6 +132,18 @@ export function MenuHost() {
   };
   const onKey = (e: React.KeyboardEvent) => {
     e.stopPropagation();
+    const row = rowOf(items[active]);
+    if (row && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      const step = e.key === "ArrowLeft" ? -1 : 1;
+      let i = active + step;
+      while (rowOf(items[i]) === row && !selectable(items[i])) i += step;
+      if (rowOf(items[i]) === row) {
+        e.preventDefault();
+        setActive(i);
+        return;
+      }
+      if (step > 0) return;
+    }
     if (e.key === "Tab" || e.key === "Escape" || e.key === "ArrowLeft") {
       if (e.key !== "Tab") e.preventDefault();
       if (open.parent && e.key !== "Tab") menu.set({ open: open.parent });
@@ -137,6 +160,8 @@ export function MenuHost() {
       for (let n = 0; n < items.length; n++) {
         i = (i + dir + items.length) % items.length;
         if (!selectable(items[i])) continue;
+        // Up and down leave a row as a whole.
+        if (row && (e.key === "ArrowDown" || e.key === "ArrowUp") && rowOf(items[i]) === row && items.slice(Math.min(i, active), Math.max(i, active)).every((x) => rowOf(x) === row)) continue;
         setActive(i);
         document.getElementById(`${id}-${i}`)?.scrollIntoView({ block: "nearest" });
         break;
@@ -149,52 +174,66 @@ export function MenuHost() {
     }
   };
 
+  const button = (item: Extract<MenuItem, { label: string }>, i: number) => (
+    <button
+      key={i}
+      type="button"
+      role={item.checked !== undefined ? "menuitemradio" : "menuitem"}
+      id={`${id}-${i}`}
+      tabIndex={-1}
+      aria-haspopup={"submenu" in item ? "menu" : undefined}
+      aria-label={item.back ? t(`Back: ${item.label}`, `Geri: ${item.label}`) : item.chip ? item.label : undefined}
+      data-danger={item.danger ? "" : undefined}
+      data-back={item.back ? "" : undefined}
+      aria-checked={item.checked}
+      className={item.tile ? "menu-tile" : item.chip ? "menu-chip" : "menu-item"}
+      data-active={i === active ? "" : undefined}
+      disabled={item.disabled}
+      onPointerMove={() => { if (!item.disabled && active !== i) setActive(i); }}
+      onClick={() => choose(item)}
+    >
+      {item.chip ?? (
+        <>
+          {item.back ? <Icon name="back" size={15} /> : item.icon && <Icon name={item.icon} size={item.tile ? 18 : 16} />}
+          <span className="menu-label">{item.label}</span>
+          {item.hint && <span className="menu-hint">{item.hint}</span>}
+          {item.checked && <Icon name="check" size={15} />}
+          {"submenu" in item && !item.tile && <Icon name="chevronRight" size={12} />}
+        </>
+      )}
+    </button>
+  );
+
   return (
     <div
       ref={ref}
       className="menu glass"
       role="menu"
-      aria-label={items.find((item) => "header" in item)?.header ?? t("Actions", "İşlemler")}
+      aria-label={items.map((item) => ("title" in item ? item.title : "header" in item ? item.header : null)).find(Boolean) ?? t("Actions", "İşlemler")}
       aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
       tabIndex={-1}
       onKeyDown={onKey}
-      style={pos ? { transform: `translate(${pos.x}px, ${pos.y}px)` } : { visibility: "hidden" }}
+      style={pos ? { left: pos.x, top: pos.y, transformOrigin: pos.origin } : { visibility: "hidden" }}
       data-shown={pos ? "" : undefined}
       data-context={open.point ? "" : undefined}
     >
       {items.map((item, i) => {
         if ("sep" in item) return <div key={i} className="menu-sep" role="separator" />;
-        if ("header" in item)
+        if ("header" in item) return <div key={i} className="menu-header">{item.header}</div>;
+        if ("title" in item) {
           return (
-            <div key={i} className="menu-header">
-              {item.header}
+            <div key={i} className="menu-title">
+              {item.avatar !== undefined && <Avatar src={item.avatar} name={item.title} size={34} />}
+              <div><b style={item.color ? { color: item.color } : undefined}>{item.title}</b>{item.about && <span>{item.about}</span>}</div>
             </div>
           );
-        return (
-          <button
-            key={i}
-            type="button"
-            role={item.checked !== undefined ? "menuitemradio" : "menuitem"}
-            id={`${id}-${i}`}
-            tabIndex={-1}
-            aria-haspopup={"submenu" in item ? "menu" : undefined}
-            data-danger={item.danger ? "" : undefined}
-            aria-checked={item.checked}
-            className="menu-item"
-            data-active={i === active ? "" : undefined}
-            disabled={item.disabled}
-            onPointerMove={() => { if (!item.disabled && active !== i) setActive(i); }}
-            onClick={() => choose(item)}
-          >
-            {hasChecks && (
-              <span className="menu-check">{item.checked && <Icon name="check" size={14} />}</span>
-            )}
-            {item.icon && <Icon name={item.icon} size={14} />}
-            <span className="menu-label">{item.label}</span>
-            {item.hint && <span className="menu-hint">{item.hint}</span>}
-            {"submenu" in item && <Icon name="chevronRight" size={14} />}
-          </button>
-        );
+        }
+        const row = rowOf(item);
+        if (!row) return button(item, i);
+        if (rowOf(items[i - 1]) === row) return null;
+        const rest = items.slice(i).findIndex((x) => rowOf(x) !== row);
+        const members = items.slice(i, rest < 0 ? undefined : i + rest) as Extract<MenuItem, { label: string }>[];
+        return <div key={i} role="group" className={`menu-${row}s`}>{members.map((x, n) => button(x, i + n))}</div>;
       })}
       <GlassLens />
     </div>

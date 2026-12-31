@@ -33,7 +33,7 @@
 
 **Tabs.** Middle-click or `Ctrl`+click a channel to open it in a background tab. Drag a tab to move it. Only the tab you are on plays.
 
-After an update, **What's new** lists the changes once. **Settings → App and connection** shows it again.
+After an update, **What's new** lists the changes once. **What's new** at the foot of **Settings** shows it again.
 
 **Following.** The sidebar shows live channels, skipping hidden channels and hidden categories. The busiest one is shown by its picture, which the sliders button at the foot can turn off. Choose **See all channels** at the end of the list to search the full list, including offline channels, and filter by status. Use **Sync follows with Kick** to pick up changes made on the web.
 
@@ -53,7 +53,9 @@ The **LIVE** badge appears and fades with the player controls while playing at t
 - Hover over the timeline for a preview. On live streams it shows frames you watched recently.
 - When a broadcast ends, **Watch recording** appears if Kick makes that replay available within five minutes. KickFlex never opens a different broadcast in its place.
 - Past broadcasts resume where you left off. **Chat replay** follows playback and seeking; scroll up to read, then choose **Sync with video**. It depends on Kick's chat archive.
-- On **Clips** or a channel page, click the download arrow at the top right of a clip without playing it. The same button appears in the player. Downloads keep the highest source quality. Click again to pause or resume, then click the check mark to show the file. Cancelling from **Recordings and downloads** removes the partial clip.
+- On **Clips** or a channel page, click the download arrow at the top right of a clip without playing it. The same button appears in the player. Downloads keep the highest source quality. Click again to pause or resume, then click the check mark to show the file. Cancelling from **Saved** removes the partial clip.
+- Click the channel's name under the stream to open its page. The stream plays in the cover, with sound and **Watch live** at the lower right. **Home** gathers the latest broadcast, socials, categories, past streams and clips; **About** shows what the streamer wrote.
+- **Record stream**, the red dot on the player, asks for the quality, when to stop by itself and whether to include the last 20 seconds. While it records, the same button shows the time and size, pauses and finishes. The result is an `.mp4`; pausing leaves no gap in it. Click it in **Saved** to play it.
 - Recordings and downloads go to `Videos\KickFlex`, screenshots to `Pictures\KickFlex`.
 
 Following a channel is free and separate from a paid or gifted subscription. **Subscribe** shows the price, emotes and badges, then opens Kick's own payment form in a window that closes by itself when the payment is through; KickFlex never sees or fills in payment details. **Manage subscriptions** opens Kick in your browser; unfollowing does not cancel billing.
@@ -90,7 +92,7 @@ Use the magnifier in the chat header to search that pane by name or text. `Enter
 
 - Every message has quick buttons: delete, up to three timeouts of your choice, and ban. They act at once and offer **Undo**.
 - The same actions work as commands: `/timeout`, `/ban`, `/unban`, `/clear`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
-- Right-click a message in chat or the streamer log, or focus the username and press `Shift+F10`. View message history, delete a message, pick a duration or choose **Timeout with reason**. Permanent bans and lifting an active restriction require confirmation here. Use arrows to navigate, `Enter` to choose and `Esc` to go back. **Hide for me** affects only your view.
+- Right-click a message in chat or the streamer log, or focus the username and press `Shift+F10`. View message history, delete a message, pick a duration or choose **Timeout with a reason**. Permanent bans and lifting an active restriction require confirmation here. Use arrows to navigate, `Enter` to choose and `Esc` to go back. **Hide for me** affects only your view.
 - Use the **shield** or `Ctrl+Shift+M` to open moderation. Streamer mode has the same **Moderation** panel. Pick a recent chatter or type `@name` and use the arrows and `Enter`. Check their last message and optionally select a reason. A duration applies a timeout immediately; permanent bans in this panel require confirmation. `Esc` cancels the selection.
 - **Moderation history** lists actions seen since joining. Search by viewer, moderator or reason, or filter by action. **Active only** excludes expired and lifted restrictions. This isn't a complete list of channel bans.
 - **Chat modes** controls slow, followers, subscribers and emotes-only modes.
@@ -99,7 +101,15 @@ Use the magnifier in the chat header to search that pane by name or text. `Enter
 
 Open it from the channel page, or from the account menu for your own channel. Press `Esc` outside the message field to leave.
 
-**Panels.** Choose from song requests, reward requests, links, channel events, the stream, moderation, message search, people and chat stats. **Panels** has four ready layouts. Drag a panel by its header to move it and the lines between panels to resize. The layout is remembered.
+**Edit channel.** Opens from **Edit channel** on your own channel page or in the account menu. Without going to Kick you can change:
+
+- **Pictures:** your profile picture, banner (at least 1200 × 134) and the screen shown while you are offline. Choose a picture or drop it in, drag and zoom to frame it, then save.
+- **About you:** bio and social accounts.
+- **Panels:** add, edit, delete and drag them into order. A panel's picture can be a GIF.
+
+Changes go straight to your Kick channel.
+
+**Panels.** Choose from song requests, reward requests, links, channel events, the stream, moderation, message search, people and chat stats. **Panels** has four ready layouts. Take a panel by its header: it shrinks into your hand and the others slide aside to show where it will land; `Esc` puts it back. With the handle focused, `Shift`+arrow keys move it too. Drag the gaps between panels to resize, or double-click one to make both sides equal. The layout is remembered.
 
 **Reward requests.** Channel-point rewards that wait for approval, oldest first. Accept one, or reject it to give the points back; the buttons below do the same for the whole list after a second press. Kick shows them to the channel's owner and moderators.
 
@@ -140,8 +150,10 @@ Type in **Find a setting** to search all sections. **Reset section** can be undo
 | Setting | What it does |
 | --- | --- |
 | **Appearance → Language** | English or Türkçe. Applying it reloads the interface and stops playback. |
-| **Appearance → Theme** | Kick, OLED or Rust. Video colors don't change. |
+| **Appearance → Theme** | Kick, OLED, Rust or Christmas. Video colors don't change. |
 | **App and connection → Quiet hours** | Mutes in-app live alerts and mention sounds. Equal start and end times mute the whole day. |
+| **Appearance → Top bar** | Slim, or the taller bar of earlier versions. |
+| **Appearance → New Year decorations** | Snow, tree, Santa hats and countdown, never over a stream. They leave by themselves after January 10. |
 | **Appearance** | Compact sidebar; muted live previews in the sidebar and on Home, each with its own switch. |
 | **Player → Live latency** | Try **Balanced** or **Stable** if playback stutters. |
 | **Player → Ambient light** | Casts the video's colors around the player. Off by default. |

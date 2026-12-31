@@ -62,6 +62,37 @@ export function place(deck: Deck, id: PanelId, target: PanelId, side: Side): Dec
   }));
 }
 
+export type Spot = { at: PanelId; side: Side };
+const SIDES: readonly Side[] = ["left", "right", "top", "bottom"];
+/** Another edge must be this much nearer before the landing place changes. */
+const FIRM = 0.07;
+
+/**
+ * Where a panel held over the point (percent of the deck) would land. Judged by how the others
+ * stand without it, which stays put, so what is shown meanwhile can never pull the answer about.
+ */
+export function spotAt(deck: Deck, id: PanelId, x: number, y: number, was: Spot | null): Spot | null {
+  const [px, py] = [x, y].map((v) => Math.min(99.99, Math.max(0, v)));
+  for (const [at, r] of rects(fill(without(deck, id))).panels) {
+    if (px < r.x || px >= r.x + r.w || py < r.y || py >= r.y + r.h) continue;
+    const across = (px - r.x) / r.w;
+    const down = (py - r.y) / r.h;
+    const far = [across, 1 - across, down, 1 - down];
+    const best = far.indexOf(Math.min(...far));
+    const old = was?.at === at ? SIDES.indexOf(was.side) : -1;
+    return old >= 0 && far[old] - far[best] < FIRM ? was : { at, side: SIDES[best] };
+  }
+  return null;
+}
+
+const plan = (deck: Deck) => deck.map((c) => c.panels.map((p) => p.id).join("+")).join("|");
+/** The deck with the panel put down there. Back where it came from, everything keeps its size. */
+export function put(deck: Deck, id: PanelId, spot: Spot | null): Deck {
+  if (!spot) return deck;
+  const next = place(deck, id, spot.at, spot.side);
+  return plan(next) === plan(deck) ? deck : next;
+}
+
 /** Joins the emptiest column beside the chat, or opens one to its left. */
 export function add(deck: Deck, id: PanelId): Deck {
   if (has(deck, id)) return deck;
@@ -112,6 +143,12 @@ export function resize(deck: Deck, x: number, y: number | null, by: number, min:
     ? deck.map((c, n) => ({ ...c, w: size(n, c.w) }))
     : deck.map((c, n) => (n === x ? { ...c, panels: c.panels.map((p, k) => ({ ...p, h: size(k, p.h) })) } : c));
 }
+
+/** Both sides of an edge the same size. */
+export const even = (deck: Deck, x: number, y: number | null): Deck => {
+  const [a, b] = y === null ? [deck[x].w, deck[x + 1].w] : [deck[x].panels[y].h, deck[x].panels[y + 1].h];
+  return resize(deck, x, y, (b - a) / 2, 0);
+};
 
 /** Where everything goes, in percent; panels keep one flat list, so moving one never restarts it. */
 export function rects(deck: Deck) {

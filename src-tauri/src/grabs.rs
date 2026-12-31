@@ -34,6 +34,11 @@ impl Grabs {
 pub enum Target {
     Live {
         slug: String,
+        /// Seconds from just before the start to take along.
+        #[serde(default)]
+        lead: f64,
+        /// Seconds after which it ends by itself.
+        limit: Option<f64>,
     },
     Vod {
         channel_id: u64,
@@ -94,15 +99,9 @@ pub async fn grab_start(
         };
         let clip_download = matches!(target, Target::Clip { .. });
         let result = match target {
-            Target::Live { slug } => {
-                kick.record_live(
-                    &slug,
-                    height,
-                    free_path(&dir, &stem, "ts"),
-                    &control,
-                    report,
-                )
-                .await
+            Target::Live { slug, lead, limit } => {
+                kick.record_live(&slug, height, lead, limit, free_path(&dir, &stem, "ts"), &control, report)
+                    .await
             }
             Target::Vod {
                 channel_id,
@@ -126,6 +125,17 @@ pub async fn grab_start(
                 }
                 Err(e) => Err(e),
             },
+        };
+        // Every player and every site takes an MP4. Still counted as active: quitting now would interrupt it.
+        let result = match result {
+            Ok(path) if path.extension().is_some_and(|e| e == "ts") && last.seconds > 0.0 => {
+                emit(&app, id, "finishing", last, Some(&path));
+                let ts = path.clone();
+                Ok(tauri::async_runtime::spawn_blocking(move || kick_core::mp4::finish(&ts, last.seconds))
+                    .await
+                    .unwrap_or(path))
+            }
+            other => other,
         };
         app.state::<AppState>().grabs.map().remove(&id);
         match result {

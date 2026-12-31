@@ -264,7 +264,7 @@ export const MessageRow = memo(function MessageRow({ row, actions, current }: { 
   );
 
   return (
-    <div className="msg" aria-current={current} data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} data-own={own ? "" : undefined} onContextMenu={menu}>
+    <div className="msg" aria-current={current} data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-racing={row.racing ? "" : undefined} data-deleted={row.deleted ? "" : undefined} data-own={own ? "" : undefined} onContextMenu={menu}>
       {current === undefined && m.replyTo && (
         <div className="msg-reply">
           <Icon name="reply" size={12} />

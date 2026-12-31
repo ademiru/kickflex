@@ -33,6 +33,7 @@ export function channelMenu(ref: ChannelRef): MenuItem[] {
   const pinned = library.get().pinned.some((p) => p.slug === ref.slug);
   const together = multi.get().list.some((c) => c.slug === ref.slug);
   return [
+    { title: ref.name, about: `kick.com/${ref.slug}`, avatar: ref.avatar },
     { label: t("Open in a new tab", "Yeni sekmede aç"), icon: "plus", onSelect: () => openInTab({ name: "channel", slug: ref.slug }, false) },
     together
       ? { label: t("Remove from multi-view", "Çoklu izlemeden çıkar"), icon: "multi", onSelect: () => removeFromMulti(ref.slug) }
@@ -62,6 +63,7 @@ export function channelMenu(ref: ChannelRef): MenuItem[] {
 
 export function categoryMenu(c: { slug: string; name: string }): MenuItem[] {
   return [
+    { title: c.name },
     {
       label: t("Hide this category", "Bu kategoriyi gizle"),
       icon: "eyeOff",

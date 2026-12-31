@@ -63,18 +63,6 @@
   gap: 14px;
 }
 
-.rw-level-badge.img {
-  background: none;
-  width: 52px;
-  height: 52px;
-}
-
-.rw-level-badge img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .rw-level-top > div:nth-child(2) {
   display: flex;
   flex-direction: column;

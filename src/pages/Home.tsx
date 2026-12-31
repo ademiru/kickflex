@@ -8,7 +8,7 @@ import { languageLabel, LanguagePanel } from "../browse/FilterBar";
 import { SMALL_AUDIENCE, smallChannels } from "../browse/smallChannels";
 import { averageViewers, browse, setFilters } from "../browse/state";
 import { useDiscoveryStreams } from "../browse/useStreams";
-import { LANGUAGES } from "../lib/format";
+import { fmtCompact, LANGUAGES } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery, type Query } from "../lib/query";
 import { useStore } from "../lib/store";
@@ -16,10 +16,12 @@ import { useAuthReady, useMe } from "../state/auth";
 import { library, useVisible, type ChannelRef } from "../state/library";
 import { playVod, usePlayer, withChannel } from "../state/player";
 import { navigate } from "../state/router";
-import { CategoryTile, channelContext, LiveBadge, LiveTile, StreamViewers, VodTile, watchLive } from "../ui/cards";
+import { CategoryTile, channelContext, LiveTile, OnAirSign, VodTile, watchLive } from "../ui/cards";
 import { Avatar, Button, Carousel, EmptyState, ErrorState, IconButton, Img, Section, SignInLine, Skel, useNow } from "../ui/common";
+import { Glow } from "../ui/Glow";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
+import { NewYearScene, useHoliday } from "../holiday/holiday";
 import { Page, TileSkeletons, useFollowed } from "./shared";
 
 function Featured({ streams }: { streams: LiveCard[] }) {
@@ -47,13 +49,9 @@ function Featured({ streams }: { streams: LiveCard[] }) {
         }
       }}
     >
-      <Img className="featured-art" src={stream.thumbnail} fallback={<Avatar src={stream.avatar} name={stream.name} size={128} />} />
-      <LivePreview slug={stream.slug} active ambient />
+      <Glow src={stream.thumbnail} />
       <div className="featured-copy" aria-live="polite" aria-atomic="true">
-        <div className="featured-status">
-          <LiveBadge />
-          <StreamViewers card={stream} />
-        </div>
+        <OnAirSign viewers={stream.viewersHidden ? null : stream.viewers} />
         <h1 dir="auto" data-tip={stream.title || undefined}>{stream.title || stream.name}</h1>
         <div className="featured-channel">
           <Avatar src={stream.avatar} name={stream.name} size={42} />
@@ -75,9 +73,12 @@ function Featured({ streams }: { streams: LiveCard[] }) {
           {t("Watch live", "Yayını izle")}
         </Button>
       </div>
+      <div className="featured-screen" key={stream.slug}>
+        <Img src={stream.thumbnail} fallback={<Avatar src={stream.avatar} name={stream.name} size={128} />} />
+        <LivePreview slug={stream.slug} active ambient />
+      </div>
       {streams.length > 1 && (
-        <div className="featured-pager" role="group" aria-label={t("Choose stream", "Yayın seç")}>
-          <IconButton icon="back" tip={t("Previous stream", "Önceki yayın")} onClick={() => step(-1)} />
+        <div className="featured-list" role="group" aria-label={t("Choose stream", "Yayın seç")}>
           {streams.map((item, i) => (
             <button
               key={item.slug}
@@ -85,13 +86,13 @@ function Featured({ streams }: { streams: LiveCard[] }) {
               className="featured-pick"
               aria-label={`${i + 1} / ${streams.length}: ${item.name}`}
               aria-current={i === index ? "true" : undefined}
-              data-tip={item.name}
               onClick={() => setSelected(item.slug)}
             >
               <Img src={item.thumbnail} fallback={<Icon name="tv" />} />
+              <span><strong>{item.name}</strong><small>{item.category?.name}</small></span>
+              {!item.viewersHidden && <em className="tnum">{fmtCompact(item.viewers)}</em>}
             </button>
           ))}
-          <IconButton icon="forward" tip={t("Next stream", "Sonraki yayın")} onClick={() => step(1)} />
         </div>
       )}
     </section>
@@ -364,6 +365,7 @@ function Broadcasts({ title, items, loading }: { title: string; items: ResumeIte
 
 export function Home() {
   const [order, setOrder] = useState(restoreOrder);
+  const holiday = useHoliday();
   const streams = useDiscoveryStreams();
   const { featured, popular } = useMemo(() => splitStreams(streams.items ?? []), [streams.items]);
   const shown = useMemo(() => featured.concat(popular), [featured, popular]);
@@ -406,6 +408,7 @@ export function Home() {
   return (
     <Page wide>
       <div className="discovery">
+        {holiday && <NewYearScene />}
         <StreamLanguages langs={streams.langs} order={order} reorder={next => {
           setOrder(next);
           save("homeOrder", next);

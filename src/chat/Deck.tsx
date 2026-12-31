@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { api } from "../api/commands";
 import type { Channel } from "../api/types";
 import { fmtInt } from "../lib/format";
@@ -7,8 +7,8 @@ import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { VideoSurface } from "../shell/VideoSurface";
 import { RoomContext, useRooms, type Room } from "../state/chat";
-import { carry, setDeck, startCarry, togglePanel, useDeck } from "../state/deck";
-import { has, PANELS, PRESETS, rects, resize, type Deck as Layout, type PanelId, type Rect } from "../state/deckLayout";
+import { carry, setDeck, sizeDeck, slide, startCarry, togglePanel, useDeck } from "../state/deck";
+import { even, has, PANELS, PRESETS, rects, resize, type Deck as Layout, type PanelId, type Rect } from "../state/deckLayout";
 import { playLive, setPodcast, usePlayer } from "../state/player";
 import { prefs, usePref } from "../state/prefs";
 import { Button, IconButton } from "../ui/common";
@@ -86,7 +86,7 @@ export function PanelsButton() {
   return (
     <>
       <button ref={button} type="button" className="btn btn-secondary" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="grid" size={14} />{t("Panels", "Paneller")}
+        <Icon name="multi" size={15} />{t("Panels", "Paneller")}
       </button>
       {open && button.current && <PanelPicker anchor={button.current} onClose={close} />}
     </>
@@ -127,12 +127,14 @@ function Body({ id, slug, room }: { id: Exclude<PanelId, "chat">; slug: string; 
 }
 
 function Panel({ id, at, slug, room }: { id: PanelId; at: Rect; slug: string | undefined; room: Room }) {
-  const landing = useStore(carry, (s) => (s.over?.id === id ? s.over.side : null));
-  const carried = useStore(carry, (s) => s.id === id);
+  const held = useStore(carry, (s) => (s.held?.id === id ? s.held : null));
   const { name, icon } = INFO[id];
-  const style: CSSProperties = { left: `${at.x}%`, top: `${at.y}%`, width: `${at.w}%`, height: `${at.h}%` };
+  // In the hand it stays as it was, only smaller; its place is kept by the slot.
+  const style: CSSProperties = held
+    ? { left: held.box.x, top: held.box.y, width: held.box.w, height: held.box.h, transformOrigin: `${held.at.x}px ${held.at.y}px`, scale: held.scale }
+    : { left: `${at.x}%`, top: `${at.y}%`, width: `${at.w}%`, height: `${at.h}%` };
   return (
-    <div className="deck-panel" data-panel={id} data-carried={carried ? "" : undefined} style={style}>
+    <div className="deck-panel" data-panel={id} data-held={held ? "" : undefined} style={style}>
       {id === "chat" ? <ChatPanel overlay={false} streamer /> : (
         <section aria-label={name}>
           <header onPointerDown={(e) => {
@@ -148,7 +150,6 @@ function Panel({ id, at, slug, room }: { id: PanelId; at: Rect; slug: string | u
           {slug && <Body id={id} slug={slug} room={room} />}
         </section>
       )}
-      {landing && <div className="deck-landing" data-side={landing} />}
     </div>
   );
 }
@@ -162,7 +163,7 @@ function Edge({ x, y, at }: { x: number; y: number | null; at: Rect }) {
   const move = (el: HTMLElement, from: Layout, px: number) => {
     const box = el.parentElement!;
     const size = upright ? box.clientWidth : box.clientHeight;
-    setDeck(resize(from, x, y, (px / size) * 100, ((upright ? MIN_WIDTH : MIN_HEIGHT) / size) * 100));
+    sizeDeck(resize(from, x, y, (px / size) * 100, ((upright ? MIN_WIDTH : MIN_HEIGHT) / size) * 100));
   };
   return (
     <div className="deck-edge" role="separator" tabIndex={0} aria-orientation={upright ? "vertical" : "horizontal"}
@@ -177,6 +178,7 @@ function Edge({ x, y, at }: { x: number; y: number | null; at: Rect }) {
         el.addEventListener("pointermove", drag);
         el.addEventListener("lostpointercapture", () => el.removeEventListener("pointermove", drag), { once: true });
       }}
+      onDoubleClick={() => setDeck(even(prefs.get().deck, x, y))}
       onKeyDown={(e) => {
         const by = e.key === (upright ? "ArrowLeft" : "ArrowUp") ? -24 : e.key === (upright ? "ArrowRight" : "ArrowDown") ? 24 : 0;
         if (!by) return;
@@ -186,21 +188,72 @@ function Edge({ x, y, at }: { x: number; y: number | null; at: Rect }) {
   );
 }
 
+const SNAP = { duration: 300, easing: "cubic-bezier(0.3, 1.22, 0.5, 1)" };
+
+/** Slides every panel from where it is seen to where it now stands. */
+function useSlide(area: { current: HTMLElement | null }, key: string) {
+  const seen = useRef(new Map<string, DOMRect>());
+  const run = useRef(new Map<HTMLElement, Animation>());
+  const heldId = useStore(carry, (s) => s.held?.id ?? null);
+  const wasHeld = useRef<string | null>(null);
+  const els = () => [...(area.current?.querySelectorAll<HTMLElement>(":scope > .deck-panel") ?? [])];
+  // Read before React moves anything: the state a slide under way is in counts too.
+  const before = seen.current;
+  const animate = slide.due && !!area.current && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (animate) for (const el of els()) before.set(el.dataset.panel!, el.getBoundingClientRect());
+  useLayoutEffect(() => {
+    slide.due = false;
+    const dropped = wasHeld.current;
+    wasHeld.current = heldId;
+    for (const el of els()) {
+      const id = el.dataset.panel!;
+      if (id === heldId) continue;
+      run.current.get(el)?.cancel();
+      if (id === dropped) el.style.translate = "";
+      if (!animate) continue;
+      const is = el.getBoundingClientRect();
+      const was = before.get(id);
+      let frames: Keyframe[];
+      if (!was) frames = [{ opacity: 0, transform: "scale(0.94)" }, { opacity: 1, transform: "none" }];
+      else {
+        const [dx, dy] = [was.left - is.left, was.top - is.top];
+        const [gw, gh] = [Math.max(0, is.width - was.width), Math.max(0, is.height - was.height)];
+        if (Math.abs(dx) + Math.abs(dy) + gw + gh < 1) continue;
+        frames = id === dropped
+          ? [{ transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${was.width / is.width})`, zIndex: 20 }, { transformOrigin: "0 0", transform: "none", zIndex: 20 }]
+          // What it gains is uncovered, so its content is laid out once.
+          : [{ transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(0 ${gw}px ${gh}px 0)` }, { transform: "none", clipPath: "inset(0)" }];
+      }
+      const a = el.animate(frames, SNAP);
+      run.current.set(el, a);
+      a.onfinish = () => run.current.delete(el);
+    }
+    before.clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, heldId]);
+}
+
 export function Deck() {
+  const area = useRef<HTMLElement>(null);
   const [room] = useRooms();
   const slug = useStore(room.chat, (s) => s.target?.slug);
-  const carrying = useStore(carry, (s) => s.id !== null);
-  const { panels, edges } = rects(useDeck());
+  const held = useStore(carry, (s) => s.held?.id ?? null);
+  const draft = useStore(carry, (s) => s.draft);
+  const kept = useDeck();
+  const { panels, edges } = rects(draft ?? kept);
+  const slot = held && panels.get(held);
+  useSlide(area, [...panels].map(([id, r]) => `${id}:${r.x}:${r.y}:${r.w}:${r.h}`).join());
   // From here on this channel's queue and events are kept on disk.
   useEffect(() => room.keep(), [room, slug]);
   return (
     <RoomContext.Provider value={room}>
-      <main className="deck" data-carrying={carrying ? "" : undefined}>
+      <main ref={area} className="deck">
+        {slot && <div className="deck-slot" style={{ left: `${slot.x}%`, top: `${slot.y}%`, width: `${slot.w}%`, height: `${slot.h}%` }} />}
         {PANELS.map((id) => {
           const at = panels.get(id);
           return at && <Panel key={id} id={id} at={at} slug={slug} room={room} />;
         })}
-        {edges.map((e) => <Edge key={`${e.x}:${e.y}`} {...e} />)}
+        {!held && edges.map((e) => <Edge key={`${e.x}:${e.y}`} {...e} />)}
       </main>
     </RoomContext.Provider>
   );

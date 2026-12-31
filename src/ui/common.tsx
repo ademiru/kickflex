@@ -64,6 +64,7 @@ export function Avatar({
   live,
   onAir,
   className,
+  children,
 }: {
   src: string | null;
   name: string;
@@ -72,6 +73,8 @@ export function Avatar({
   /** A red ring with a live tag at its foot. */
   onAir?: boolean;
   className?: string;
+  /** Worn over the picture. */
+  children?: ReactNode;
 }) {
   return (
     <span className={`avatar ${className ?? ""}`} data-on-air={onAir ? "" : undefined} style={{ width: size, height: size }}>
@@ -85,6 +88,7 @@ export function Avatar({
         }
       />
       {live && <span className="live-dot avatar-live" />}
+      {children}
       {onAir && <span className="on-air">{t("LIVE", "CANLI")}</span>}
     </span>
   );

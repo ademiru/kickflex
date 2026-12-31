@@ -51,6 +51,8 @@ export type Channel = {
   recentCategories: Category[];
   avatar: string | null;
   banner: string | null;
+  /** Shown in place of the picture while the channel is offline. */
+  offlineImage: string | null;
   chatroomId: number;
   chatModes: ChatModes;
   subscriberBadges: SubscriberBadge[];
@@ -262,6 +264,18 @@ export type ClipTime = "day" | "week" | "month" | "all";
 
 export type ChatStatus = "connecting" | "connected" | "reconnecting" | "offline";
 
+/** Accounts by Kick's names: instagram, twitter, youtube, discord, tiktok, facebook, club. */
+export type Profile = { bio: string; socials: Record<string, string> };
+export type PicturePlace = "avatar" | "banner" | "offline";
+export type PanelDraft = {
+  /** Without one it is a new panel. */
+  id: number | null;
+  title: string;
+  description: string;
+  link: string;
+  picture: { kind: "keep" } | { kind: "remove" } | { kind: "new"; upload: string };
+};
+
 export type ChannelUser = {
   id: number;
   username: string;
@@ -276,13 +290,14 @@ export type ChannelUser = {
 };
 
 export type GrabTarget =
-  | { kind: "live"; slug: string }
+  | { kind: "live"; slug: string; lead: number; limit: number | null }
   | { kind: "vod"; channelId: number; id: string; range?: [number, number] }
   | { kind: "clip"; id: string };
 
 export type GrabUpdate = {
   id: number;
-  state: "running" | "done" | "failed" | "cancelled";
+  /** `finishing`: everything is recorded and is being put into its MP4. */
+  state: "running" | "finishing" | "done" | "failed" | "cancelled";
   bytes: number;
   seconds: number;
   total: number | null;

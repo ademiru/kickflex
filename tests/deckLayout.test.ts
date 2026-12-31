@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { add, isDeck, PANELS, place, PRESETS, rects, remove, resize, step, type Deck } from "../src/state/deckLayout.ts";
+import { add, even, isDeck, PANELS, place, PRESETS, put, rects, remove, resize, spotAt, step, type Deck } from "../src/state/deckLayout.ts";
 
 const ids = (deck: Deck | null) => deck?.map((c) => c.panels.map((p) => p.id).join("+")).join(" | ");
 const full = (deck: Deck) => {
@@ -53,4 +53,38 @@ test("edges move only their neighbours and respect the minimum", () => {
   const { panels, edges } = rects(deck);
   assert.deepEqual(panels.get("log"), { x: 70, y: 55, w: 30, h: 45 });
   assert.equal(edges.length, 4);
+});
+
+test("the nearest edge of what stands there decides the landing", () => {
+  const deck = PRESETS.streamer;
+  // Without the links, songs fill the left column.
+  assert.deepEqual(spotAt(deck, "links", 14, 4, null), { at: "songs", side: "top" });
+  assert.deepEqual(spotAt(deck, "links", 14, 96, null), { at: "songs", side: "bottom" });
+  assert.deepEqual(spotAt(deck, "links", 98, 50, null), { at: "chat", side: "right" });
+  assert.deepEqual(spotAt(deck, "links", 400, 50, null), { at: "chat", side: "right" });
+  assert.equal(spotAt(PRESETS.chat, "chat", 50, 50, null), null);
+});
+
+test("a landing place holds on until another edge is clearly nearer", () => {
+  const was = { at: "chat", side: "left" } as const;
+  assert.equal(spotAt(PRESETS.streamer, "links", 28 + 72 * 0.3, 27, was), was);
+  assert.equal(spotAt(PRESETS.streamer, "links", 28 + 72 * 0.3, 15, was)?.side, "top");
+});
+
+test("put back where it was, a panel changes nothing", () => {
+  const deck = PRESETS.streamer;
+  assert.equal(put(deck, "links", { at: "songs", side: "bottom" }), deck);
+  assert.equal(put(deck, "links", null), deck);
+  assert.equal(ids(put(deck, "links", { at: "chat", side: "right" })), "songs | chat | links");
+});
+
+test("wherever a panel is held, it lands under the pointer and the deck stays whole", () => {
+  for (const deck of Object.values(PRESETS)) for (const { id } of deck.flatMap((c) => c.panels)) {
+    for (let x = 1; x < 100; x += 7) for (let y = 1; y < 100; y += 7) full(put(deck, id, spotAt(deck, id, x, y, null)));
+  }
+});
+
+test("an edge can be evened out", () => {
+  assert.deepEqual(even(PRESETS.moderator, 0, null).map((c) => c.w), [35, 35, 30]);
+  assert.deepEqual(even(PRESETS.streamer, 0, 0)[0].panels.map((p) => p.h), [50, 50]);
 });

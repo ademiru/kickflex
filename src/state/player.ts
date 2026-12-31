@@ -796,6 +796,12 @@ export function setSpeed(speed: number) {
 /** Seconds between the broadcast reaching Kick and it being on screen; null when not live or unknown. */
 export const liveLatency = () => sync?.latency ?? null;
 
+/** Bits per second of the live stream at `height`; 0 is the best there is. */
+export function bitrateOf(height: number): number {
+  const levels = [...(hls?.levels ?? [])].sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
+  return ((height ? levels.find((l) => l.height <= height) : levels[0]) ?? levels[levels.length - 1])?.bitrate ?? 0;
+}
+
 export type PlaybackStats = {
   latency: number | null;
   buffer: number;

@@ -62,7 +62,7 @@ export function useChatTargetSync() {
   const main = useMulti((s) => s.main);
   const split = useMulti((s) => s.split);
   const multi = !cinema && route.name === "multi";
-  const slug = !cinema && route.name === "channel" ? route.slug : multi ? main : (source?.channel.slug ?? null);
+  const slug = !cinema && (route.name === "channel" || route.name === "profile") ? route.slug : multi ? main : (source?.channel.slug ?? null);
   const replay = !multi && source?.kind === "vod" && source.channel.slug === slug ? source : null;
   const first = useTarget(replay ? null : slug);
   const second = useTarget(multi && split !== slug ? split : null);
@@ -677,7 +677,7 @@ function Composer({
           </button>
         ))}
       </div>}
-      <div className="composer-box">
+      <div className="composer-box" data-off={silenced ? "" : undefined}>
         {dictating && showMic && me && !silenced && <Dictation onFinish={words => {
           setDictating(false);
           const field = input.current;
@@ -756,7 +756,7 @@ function Composer({
             }
           }}
         />
-        {text.length > MAX_LEN - 80 && <span className="composer-count tnum">{MAX_LEN - text.length}</span>}
+        {text.length > MAX_LEN - 80 && <span className="composer-count tnum" data-low={text.length > MAX_LEN - 20 ? "" : undefined}>{MAX_LEN - text.length}</span>}
         {showMic && me && <IconButton
           variant="glyph"
           className="composer-mic"
@@ -773,7 +773,7 @@ function Composer({
           ref={pickerBtn}
           data-prize-home="emote"
           variant="glyph"
-          icon="smile"
+          icon="emote"
           tip={t("Choose an emote", "Emote seç")}
           active={!!picker && !silenced}
           disabled={silenced}
@@ -783,7 +783,8 @@ function Composer({
         />
         <IconButton
           variant="glyph"
-          icon={me ? "send" : "login"}
+          className="composer-send"
+          icon={me ? "sendUp" : "login"}
           tip={me ? t("Send", "Gönder") : t("Sign in to chat", "Sohbet için giriş yap")}
           tipKey="Enter"
           disabled={me ? silenced || !text.trim() || (!!slow && sending > 0) || cooldown > 0 : busy}

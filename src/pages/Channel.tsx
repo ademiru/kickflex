@@ -17,20 +17,24 @@ import { noteChannel } from "../state/live";
 import { notificationsQuiet } from "../state/notifications";
 import { playClip, playFromStart, playLive, playVod, player, setPodcast, sourceTitle, usePlayer, type Source } from "../state/player";
 import { usePref } from "../state/prefs";
+import { channelContext } from "../ui/cards";
 import { navigate, scrollToTop } from "../state/router";
 import { enterStreamer } from "../state/view";
 import { toast } from "../state/toasts";
 import { KickProgress, RewardsShelf } from "../shell/KickProgress";
 import { useMe } from "../state/auth";
+import { editChannel } from "../state/channelEditor";
 import { VideoSurface } from "../shell/VideoSurface";
-import { ClipTile, LiveTile, VodTile } from "../ui/cards";
+import { ClipTile, LiveTile, OnAirSign, VodTile } from "../ui/cards";
+import { useHoliday } from "../holiday/holiday";
+import { SantaHat } from "../holiday/SantaHat";
 import { Avatar, Button, Carousel, ErrorState, IconButton, Img, Section, Skel, Verified, useNow } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { ChannelAbout } from "./ChannelAbout";
 import { Page, TileSkeletons, useFollowing } from "./shared";
 
-function useChannel(slug: string) {
+export function useChannel(slug: string) {
   return useQuery<Ch>(
     `channel:${slug}`,
     () =>
@@ -70,7 +74,7 @@ function Stage({ ch, source, latest }: WatchProps) {
 
   return (
     <div className="watch-stage watch-offline">
-      <Img src={ch.banner ?? latest?.thumbnail ?? null} />
+      <Img src={ch.offlineImage ?? ch.banner ?? latest?.thumbnail ?? null} />
       <div className="watch-offline-copy">
         <strong>{t(`${ch.name} is offline`, `${ch.name} şu an çevrimdışı`)}</strong>
         {latest && (
@@ -83,7 +87,7 @@ function Stage({ ch, source, latest }: WatchProps) {
   );
 }
 
-function Videos({ ch, videos }: { ch: Ch; videos: Query<Vod[]> }) {
+export function Videos({ videos, onPlay }: { videos: Query<Vod[]>; onPlay: (v: Vod) => void }) {
   const [all, setAll] = useState(false);
   const current = usePlayer((s) => (s.source?.kind === "vod" ? s.source.vod.id : null));
   const progress = useStore(library, (s) => s.progress);
@@ -113,10 +117,7 @@ function Videos({ ch, videos }: { ch: Ch; videos: Query<Vod[]> }) {
                 vod={v}
                 current={current === v.id}
                 progress={p && p.t > 10 && p.t < p.d - 30 ? p.t / p.d : null}
-                onPlay={() => {
-                  void playVod(ch, v);
-                  scrollToTop();
-                }}
+                onPlay={() => onPlay(v)}
               />
             );
           })}
@@ -126,7 +127,7 @@ function Videos({ ch, videos }: { ch: Ch; videos: Query<Vod[]> }) {
   );
 }
 
-function Clips({ ch }: { ch: Ch }) {
+export function Clips({ ch, onPlay }: { ch: Ch; onPlay: (c: Clip) => void }) {
   const clips = useQuery<Clip[]>(
     `chclips:${ch.slug}`,
     async () => {
@@ -151,10 +152,7 @@ function Clips({ ch }: { ch: Ch }) {
             key={c.id}
             clip={c}
             current={current === c.id}
-            onPlay={() => {
-              void playClip(ch, c);
-              scrollToTop();
-            }}
+            onPlay={() => onPlay(c)}
           />
         ))
       ) : (
@@ -164,7 +162,7 @@ function Clips({ ch }: { ch: Ch }) {
   );
 }
 
-function Similar({ ch, categorySlug }: { ch: Ch; categorySlug: string | null }) {
+export function Similar({ ch, categorySlug }: { ch: Ch; categorySlug: string | null }) {
   const visible = useVisible();
   const now = useNow();
   const similar = useQuery<P<LiveCard>>(
@@ -221,7 +219,7 @@ function Audience({ live, refresh }: { live: NonNullable<Ch["live"]>; refresh: (
   const range = Math.max(...samples) - low;
   const delta = live.viewers - samples[0];
   return (
-    <div className="watch-data tnum">
+    <OnAirSign viewers={live.viewers}>
       {samples.length >= 3 && (
         <span
           className="watch-trend"
@@ -233,21 +231,17 @@ function Audience({ live, refresh }: { live: NonNullable<Ch["live"]>; refresh: (
           </svg>
         </span>
       )}
-      <span className="watch-audience" data-tip={t("Watching now", "Şu anda izleyenler")}>
-        <Icon name="users" size={18} />
-        <strong>{fmtInt(live.viewers)}</strong>
-        <span>{t(live.viewers === 1 ? "viewer" : "viewers", "izleyici")}</span>
-      </span>
       <BroadcastClock start={live.startedAt} />
-    </div>
+    </OnAirSign>
   );
 }
 
-function HeaderActions({ ch, source, latest }: WatchProps) {
+export function HeaderActions({ ch, source, latest }: WatchProps) {
   const bell = useStore(library, (s) => s.bells.some((b) => b.slug === ch.slug));
   const together = useMulti((s) => s.list.some((c) => c.slug === ch.slug));
   const following = useFollowing(ch);
   const { data: standing } = useStanding(ch);
+  const mine = useMe()?.slug === ch.slug;
   const [subAnchor, setSubAnchor] = useState<HTMLElement | null>(null);
   const closeSub = useCallback(() => setSubAnchor(null), []);
   const waiting = useStore(paying, (s) => s.slug === ch.slug);
@@ -270,7 +264,7 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
           <span>{t("Latest broadcast", "Son yayın")}</span>
         </Button>
       )}
-      <Button
+      {mine ? <Button icon="sliders" variant="primary" onClick={() => editChannel()}>{t("Edit channel", "Kanalı düzenle")}</Button> : <Button
         icon={following ? "heartFill" : "heart"}
         variant={following ? "secondary" : "primary"}
         aria-pressed={following}
@@ -280,7 +274,7 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
         onClick={() => void toggleFollow(ch.slug, ch.name, following)}
       >
         <span>{followLabel}</span>
-      </Button>
+      </Button>}
       {(ch.affiliate || ch.subscriberBadges.length > 0 || standing?.subscription) && !standing?.broadcaster && (
         <Button icon={standing?.subscription ? "check" : "star"} variant="secondary" className="watch-subscribe" aria-haspopup="dialog" aria-expanded={!!subAnchor}
           onClick={(e) => setSubAnchor(subAnchor ? null : e.currentTarget)}>
@@ -288,6 +282,7 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
         </Button>
       )}
       {subAnchor && <SubscribePanel ch={ch} anchor={subAnchor} onClose={closeSub} />}
+      <div className="watch-tools">
       {(!source || source.kind === "live") && (
         <Button
           className="watch-streamer"
@@ -318,12 +313,15 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
         />
       )}
       <IconButton icon="more" tip={t("More", "Diğer")} onClick={(e) => openMenu(e.currentTarget, channelMenu(ch), { align: "end" })} />
+      </div>
     </div>
   );
 }
 
 function StreamHeader({ ch, source, latest, refresh, shelf, onShelf }: WatchProps & { refresh: () => void; shelf: boolean; onShelf: (open: boolean) => void }) {
   const now = useNow();
+  const holiday = useHoliday();
+  const toChannel = () => navigate({ name: "profile", slug: ch.slug });
   const replay = source && source.kind !== "live" ? source : null;
   const live = replay ? null : ch.live;
   const media = replay?.kind === "vod" ? replay.vod : replay?.clip;
@@ -334,25 +332,13 @@ function StreamHeader({ ch, source, latest, refresh, shelf, onShelf }: WatchProp
   return (
     <div className="watch-summary">
       <header className="watch-header">
-        {(title || live) && (
-          <div className="watch-headline">
-            <h1 data-tip={title}>{title || ch.name}</h1>
-            {live && <Audience key={live.id} live={live} refresh={refresh} />}
-            {media && replay && (
-              <span className="watch-data tnum">
-                <b>{replay.kind === "vod" ? t("VOD", "KAYIT") : t("CLIP", "KLİP")}</b>
-                <span>{fmtInt(media.views)} {t(media.views === 1 ? "view" : "views", "izlenme")}</span>
-                <span>{fmtDate(replay.kind === "vod" ? replay.vod.startedAt : replay.clip.createdAt)}</span>
-              </span>
-            )}
-          </div>
-        )}
         <div className="watch-channel">
-          <Avatar src={ch.avatar} name={ch.name} size={58} onAir={!!live} />
+          <button type="button" className="watch-face" tabIndex={-1} aria-hidden="true" onClick={toChannel}><Avatar src={ch.avatar} name={ch.name} size={64} onAir={!!live}>{holiday && <SantaHat />}</Avatar></button>
           <div className="watch-info">
+            <h1 data-tip={title}>{title || ch.name}</h1>
             <div className="watch-name">
-              <strong>{ch.name}</strong>
-              {ch.verified && <Verified size={18} />}
+              <button type="button" className="watch-open" data-tip={t("Go to the channel", "Kanala git")} onContextMenu={channelContext(ch)} onClick={toChannel}><strong>{ch.name}</strong></button>
+              {ch.verified && <Verified size={16} />}
             </div>
             <div className="watch-meta">
               {category?.slug && <button type="button" data-tip={category.name} onClick={() => navigate({ name: "category", slug: category.slug })}>{category.name}</button>}
@@ -366,7 +352,17 @@ function StreamHeader({ ch, source, latest, refresh, shelf, onShelf }: WatchProp
               {!ch.live && <span>{t("Offline", "Çevrimdışı")}{latest && ` · ${t("last live", "son yayın")} ${fmtAgo(latest.startedAt, now)}`}</span>}
             </div>
           </div>
-          <HeaderActions ch={ch} source={source} latest={latest} />
+          <div className="watch-side">
+            {live && <Audience key={live.id} live={live} refresh={refresh} />}
+            {media && replay && (
+              <span className="watch-data tnum">
+                <b>{replay.kind === "vod" ? t("VOD", "KAYIT") : t("CLIP", "KLİP")}</b>
+                <span>{fmtInt(media.views)} {t(media.views === 1 ? "view" : "views", "izlenme")}</span>
+                <span>{fmtDate(replay.kind === "vod" ? replay.vod.startedAt : replay.clip.createdAt)}</span>
+              </span>
+            )}
+            <HeaderActions ch={ch} source={source} latest={latest} />
+          </div>
         </div>
       </header>
       <KickProgress channel={ch} live={!!live} shelf={shelf} onShelf={onShelf} />
@@ -451,8 +447,8 @@ export function ChannelPage({ slug }: { slug: string }) {
       <div className="watch-library">
         {me && shelf === slug && <RewardsShelf channel={ch} onClose={() => setShelf(null)} />}
         <ChannelAbout ch={ch} />
-        <Videos ch={ch} videos={videos} />
-        <Clips ch={ch} />
+        <Videos videos={videos} onPlay={(v) => { void playVod(ch, v); scrollToTop(); }} />
+        <Clips ch={ch} onPlay={(c) => { void playClip(ch, c); scrollToTop(); }} />
         <Similar ch={ch} categorySlug={categorySlug} />
       </div>
     </article>

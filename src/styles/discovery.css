@@ -85,67 +85,42 @@
 }
 
 /* Featured stream. Keep the action and the preview rail on independent hit targets. */
+/* Who and what, the whole picture, and what else is on. The picture is never cut or covered; the
+   ground around it is its own light, blurred once and left alone. */
 .featured-stream {
   position: relative;
   isolation: isolate;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto clamp(230px, 21cqw, 330px);
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   height: var(--hero-height);
   overflow: clip;
   border-radius: var(--r12);
-  background: #080909;
+  background: #0b0c0d;
   color: white;
 }
+.featured-glow { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; animation: fade 380ms var(--ease); }
 
-.featured-stream .featured-art {
-  position: absolute;
-  inset: 0 0 0 23%;
-  z-index: -2;
-  display: grid;
-  place-items: center;
-}
-
-.featured-art > img {
-  position: absolute;
-  inset: 0;
-  object-position: 50% 42%;
-}
-
-.featured-art > .avatar {
-  margin-left: 30%;
-}
-
-.featured-stream::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, #080909 23%, rgb(8 9 9 / .83) 36%, rgb(8 9 9 / .53) 50%, transparent 73%),
-              linear-gradient(0deg, rgb(0 0 0 / .48), transparent 32%);
-}
+.featured-screen { position: relative; z-index: -1; height: 100%; aspect-ratio: 16 / 9; background: #000; animation: fade 380ms var(--ease); }
+/* It melts into its own light on both sides. */
+@container discovery (width >= 960px) { .featured-screen { -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 90%, transparent); mask: linear-gradient(90deg, transparent, #000 22%, #000 90%, transparent); background: none; } }
+.featured-screen > .img { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%; }
 
 .featured-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 14px;
-  width: min(54%, 760px);
-  padding-left: clamp(22px, 3.3cqw, 56px);
+  min-width: 0;
+  padding: 0 clamp(18px, 2cqw, 34px) 0 clamp(20px, 2.4cqw, 42px);
 }
 
-.featured-status,
 .featured-channel,
-.featured-pager,
 .stream-viewers,
 .stream-stats {
   display: flex;
   align-items: center;
-}
-
-.featured-status {
-  gap: 12px;
-  font-size: 14px;
-  font-weight: 600;
 }
 
 .featured-copy h1 {
@@ -153,12 +128,12 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   font-family: var(--font-display);
-  font-size: clamp(27px, 2.95cqw, 38px);
+  font-size: clamp(22px, 2cqw, 32px);
   font-weight: 800;
-  line-height: 1.17;
-  letter-spacing: -.03em;
+  line-height: 1.2;
+  letter-spacing: -.02em;
 }
 
 .featured-channel {
@@ -217,68 +192,36 @@
   background: color-mix(in srgb, var(--accent), white 14%);
 }
 
-.featured-stream .featured-watch:is(:hover, :active) {
+/* Lifted, it would hold its own `::before`: the area shrinks to the button, the pointer falls off it
+   and the two would take turns with every frame. */
+.featured-stream .featured-watch.featured-watch:is(:hover, :active) {
   transform: none;
 }
 
-.featured-pager {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
-  gap: 8px;
-}
-
-.featured-pager .ibtn {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: var(--r8);
-  background: var(--glass-video);
-  color: white;
-}
-
-.featured-pager .ibtn:hover {
-  background: var(--s4);
-}
-
-.featured-pager .ibtn .icon {
-  width: 20px;
-  height: 20px;
-}
-
+.featured-list { position: relative; z-index: 1; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 4px; height: 100%; padding: 10px; }
 .featured-pick {
-  width: 72px;
-  height: 42px;
-  border-radius: var(--r6);
-  overflow: clip;
-  background: black;
-}
-
-.featured-pick .img {
   display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  opacity: .68;
-  transition: opacity var(--fast) var(--ease);
+  grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 0;
+  padding: 5px 12px 5px 6px;
+  border-radius: var(--r10);
+  text-align: left;
+  transition: background-color var(--fast) var(--ease);
 }
+.featured-pick:hover { background: rgb(255 255 255 / .08); }
+.featured-pick[aria-current] { background: rgb(255 255 255 / .16); }
+.featured-pick .img { display: grid; place-items: center; width: auto; height: 100%; max-height: 50px; aspect-ratio: 16 / 9; border-radius: var(--r6); overflow: clip; background: #000; }
+.featured-pick > span { display: grid; min-width: 0; line-height: 1.35; }
+.featured-pick :is(strong, small) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.featured-pick strong { font-size: 14px; font-weight: 700; }
+.featured-pick small { color: rgb(255 255 255 / .72); font-size: 12.5px; }
+.featured-pick em { font: 750 15.5px/1 var(--font-display); }
 
-.featured-pick .img img {
-  position: absolute;
-  inset: 0;
-}
-
-.featured-pick[aria-current] {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
-.featured-pick:is([aria-current], :hover, :focus-visible) .img {
-  opacity: 1;
-}
-
-.featured-pager button:focus-visible {
+.featured-pick:focus-visible {
   outline: 2px solid white;
-  outline-offset: 3px;
+  outline-offset: -2px;
 }
 
 /* Layout shared by home, category streams, clips, search and channel video shelves. */
@@ -419,6 +362,16 @@
   justify-content: space-evenly;
 }
 
+/* Live and the crowd, joined like a sign over a studio door. */
+.air-sign { display: inline-flex; align-items: stretch; flex: none; height: 34px; border-radius: 9px; overflow: clip; background: var(--sign, var(--s3)); color: var(--t2); font-size: 13.5px; font-weight: 550; white-space: nowrap; }
+.air-sign > * { display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+.air-sign em { background: var(--live); color: #fff; font: 800 14px/1 var(--font-display); letter-spacing: 0.04em; }
+.air-sign strong { color: var(--t1); font: 780 20px/1 var(--font-display); letter-spacing: -0.02em; }
+.air-sign > :nth-child(n + 3) { padding-left: 0; }
+.featured-copy .air-sign { --sign: rgb(0 0 0 / .42); height: 40px; color: rgb(255 255 255 / .8); }
+.featured-copy .air-sign em { font-size: 16px; padding-inline: 13px; }
+.featured-copy .air-sign strong { color: #fff; font-size: 25px; }
+
 .stream-badge {
   display: inline-flex;
   align-items: center;
@@ -525,38 +478,23 @@
   background: var(--accent);
 }
 
-@container discovery (width < 860px) {
-  .featured-copy { width: 61%; }
-  .featured-pager { gap: 0; }
-  .featured-pager .featured-pick {
-    width: 32px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    background: none;
-    box-shadow: none;
-  }
-  .featured-pick .img { display: none; }
-  .featured-pick::after {
-    content: "";
-    width: 22px;
-    height: 5px;
-    border-radius: 2px;
-    background: #aaa;
-    box-shadow: 0 0 0 1px #111;
-  }
-  .featured-pick:hover::after { background: white; }
-  .featured-pick[aria-current]::after { background: var(--accent); }
+/* Less room: the others are pictures only. */
+@container discovery (width < 1080px) {
+  .featured-stream { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .featured-pick { grid-template-columns: auto; justify-content: end; padding: 5px; }
+  .featured-pick > :is(span, em) { display: none; }
+}
+
+/* Then the picture becomes the ground, and the words stand at its foot. */
+@container discovery (width < 960px) {
+  .featured-stream { grid-template-columns: minmax(0, 1fr) auto; }
+  .featured-screen { position: absolute; inset: 0; width: 100%; aspect-ratio: auto; }
+  .featured-screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(0 0 0 / .82), rgb(0 0 0 / .1) 75%); }
+  .featured-copy { align-self: end; padding-bottom: 20px; gap: 10px; }
+  .featured-copy h1 { -webkit-line-clamp: 2; }
 }
 
 @container discovery (width < 610px) {
-  .featured-copy { width: 82%; gap: 12px; }
-  .featured-stream::before {
-    background: linear-gradient(90deg, #080909 23%, rgb(8 9 9 / .7) 60%, rgb(8 9 9 / .35));
-  }
-  .featured-pager { right: 12px; bottom: 32px; }
-  .featured-pager .featured-pick { width: 24px; }
-  .featured-pick::after { width: 14px; }
   .discovery .section-head { flex-wrap: wrap; gap: 8px; }
   .discovery .section-head h2 { font-size: 19px; }
 }
@@ -571,7 +509,5 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .featured-pick .img { opacity: 1; }
-  .featured-stream::before { background: none; }
-  .featured-copy { background: #080909; padding-block: 12px; padding-right: 16px; }
+  .featured-copy { background: #080909; padding-block: 12px; }
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { api } from "../api/commands";
 import type { Channel, ChannelAbout as About, ChannelPanel, ChannelStanding, Social } from "../api/types";
 import { useStanding } from "../chat/role";
@@ -12,7 +12,7 @@ import { navigate } from "../state/router";
 import { Avatar, Img, Skel, Verified } from "../ui/common";
 import { Icon, type IconName } from "../ui/Icon";
 
-const SOCIAL: Record<Social["platform"], { icon: IconName; name: string }> = {
+export const SOCIAL: Record<Social["platform"], { icon: IconName; name: string }> = {
   instagram: { icon: "instagram", name: "Instagram" },
   x: { icon: "xSocial", name: "X" },
   youtube: { icon: "youtube", name: "YouTube" },
@@ -113,22 +113,48 @@ function Panel({ panel }: { panel: ChannelPanel }) {
   );
 }
 
-/** Columns of their own, so a tall panel leaves no hole beside it; the streamer's order still reads across. */
+const COLUMN_PX = 260;
+const GAP_PX = 16;
+
+/** Every panel goes to the shortest column so far, in the streamer's order, so none leaves a hole beside it. */
 function Panels({ panels }: { panels: ChannelPanel[] | null }) {
   const el = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState(1);
+  const [fit, setFit] = useState(1);
+  const [tall, setTall] = useState<Record<string, number>>({});
+  const ids = panels?.map((p) => String(p.id)) ?? ["w1", "w2", "w3", "w4"];
+  const count = Math.min(fit, ids.length);
+  const key = ids.join();
   useLayoutEffect(() => {
     const div = el.current!;
-    const measure = () => setCount(Math.max(1, Math.floor((div.clientWidth + 14) / 224)));
+    const measure = () => {
+      setFit(Math.max(1, Math.floor((div.clientWidth + GAP_PX) / (COLUMN_PX + GAP_PX))));
+      const now = Object.fromEntries([...div.querySelectorAll<HTMLElement>("[data-id]")].map((e) => [e.dataset.id!, e.offsetHeight]));
+      setTall((was) => (Object.keys(now).some((id) => now[id] !== was[id]) ? now : was));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(div);
+    // Pictures arrive later and change the heights.
+    div.querySelectorAll("[data-id]").forEach((e) => ro.observe(e));
     return () => ro.disconnect();
-  }, []);
-  const items = panels?.map((p) => <Panel key={p.id} panel={p} />) ?? [0, 1, 2].map((i) => <Skel key={i} w="100%" h={132} r={8} />);
+  }, [key, count]);
+  const columns = Array.from({ length: count }, () => ({ height: 0, at: [] as number[] }));
+  ids.forEach((id, i) => {
+    const to = columns.reduce((a, b) => (b.height < a.height - 1 ? b : a));
+    to.at.push(i);
+    to.height += (tall[id] ?? 160) + GAP_PX;
+  });
   return (
     <div className="about-panels" ref={el}>
-      {Array.from({ length: count }, (_, c) => <div key={c}>{items.filter((_, i) => i % count === c)}</div>)}
+      {columns.map(({ at }, c) => (
+        <div key={c}>
+          {at.map((i) => (
+            <div key={ids[i]} data-id={ids[i]} style={{ "--i": i + 3 } as CSSProperties}>
+              {panels ? <Panel panel={panels[i]} /> : <Skel w="100%" h={148} r={10} />}
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -192,97 +218,111 @@ function Standing({ data }: { data: ChannelStanding }) {
 }
 
 /** Who the streamer is, where else to find them, what they play and your history with them, in one card. */
-export function ChannelAbout({ ch }: { ch: Channel }) {
+/** `bare`: on the channel's own page, which already says who it is. */
+export function ChannelAbout({ ch, bare }: { ch: Channel; bare?: boolean }) {
   // Its moving pictures would cost more than the sound does, so while only listening it waits folded.
   const podcast = usePref("podcast");
   const kept = usePref("aboutOpen");
   const [peek, setPeek] = useState(false);
-  const open = podcast ? peek : kept;
+  const open = bare || (podcast ? peek : kept);
   const about = useQuery<About>(open ? `about:${ch.slug}` : null, () => api.channelAbout(ch.slug), 5 * 60_000);
   const { data: standing } = useStanding(ch);
   const you = !!standing && (!!standing.followingSince || !!standing.subscription || standing.subscribedMonths > 0 || standing.giftedSubs > 0);
   const tiers = [...ch.subscriberBadges].reverse();
-  const panels = about.data?.panels ?? [];
+  // Empty ones would only hold a place.
+  const panels = (about.data?.panels ?? []).filter((p) => p.image || p.title || p.description || p.link);
   const waiting = about.loading && !about.data;
   const side = waiting || panels.length > 0;
+  // Folding away takes a moment; until then it keeps its content.
+  const [folding, setFolding] = useState(false);
+  const [was, setWas] = useState(open);
+  if (was !== open) {
+    setWas(open);
+    setFolding(!open && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  const details = ch.recentCategories.length > 0 || tiers.length > 0;
+  const words = !!ch.bio || ch.socials.length > 0 || you;
   const main = !!ch.bio || ch.socials.length > 0 || ch.recentCategories.length > 0 || tiers.length > 0 || you;
   if (!main && !side) return null;
 
   const facts = [
     t(`${fmtInt(ch.followers)} followers`, `${fmtInt(ch.followers)} takipçi`),
     ch.affiliate && t("Kick affiliate", "Kick ortağı"),
-    tiers.length > 0 && t(`${tiers.length} subscriber badges`, `${tiers.length} abone rozeti`),
+    tiers.length > 0 && t(`${tiers.length} subscriber ${tiers.length === 1 ? "badge" : "badges"}`, `${tiers.length} abone rozeti`),
   ].filter(Boolean);
 
   return (
-    <section className="about" data-open={open ? "" : undefined} aria-label={t(`About ${ch.name}`, `${ch.name} hakkında`)}>
-      <button type="button" className="about-head" aria-expanded={open} onClick={() => (podcast ? setPeek(!open) : prefs.set({ aboutOpen: !open }))}>
-        <Avatar src={ch.avatar} name={ch.name} size={40} />
+    <section className="about" data-bare={bare ? "" : undefined} data-open={open ? "" : undefined} aria-label={t(`About ${ch.name}`, `${ch.name} hakkında`)}>
+      {!bare && (<button type="button" className="about-head" aria-expanded={open} onClick={() => (podcast ? setPeek(!open) : prefs.set({ aboutOpen: !open }))}>
+        <Avatar src={ch.avatar} name={ch.name} size={52} />
         <span className="about-title">
           <h2>
             {t(`About ${ch.name}`, `${ch.name} hakkında`)}
-            {ch.verified && <Verified size={15} />}
+            {ch.verified && <Verified size={17} />}
           </h2>
           <span>{facts.join(" · ")}</span>
         </span>
         <Icon name="chevronDown" size={16} />
-      </button>
+      </button>)}
 
-      {open && (
-        <div className="about-body">
-          {main && (
-            <div className="about-main">
-              {ch.bio ? <Bio text={ch.bio} /> : <p className="about-empty">{t("No bio yet.", "Henüz açıklama yok.")}</p>}
-              {ch.socials.length > 0 && (
-                <div className="about-socials">
-                  {ch.socials.map((s) => (
-                    <button
-                      key={s.platform}
-                      type="button"
-                      className="social"
-                      data-platform={s.platform}
-                      data-tip={`${SOCIAL[s.platform].name} · ${s.url.replace(/^https:\/\/(www\.)?/, "")}`}
-                      onClick={() => openExternal(s.url)}
-                    >
-                      <Icon name={SOCIAL[s.platform].icon} size={16} />
-                      <span>{s.handle}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {you && <Standing data={standing} />}
-              {ch.recentCategories.length > 0 && (
-                <div className="about-cats">
-                  <h3>{t("Streams lately", "Son yayınladıkları")}</h3>
-                  <div>
-                    {ch.recentCategories.map((c) => (
-                      <button key={c.id} type="button" className="about-cat" onClick={() => navigate({ name: "category", slug: c.slug })}>
-                        <Img src={c.thumbnail} />
-                        <span>{c.name}</span>
-                      </button>
-                    ))}
+      <div className="about-fold" onTransitionEnd={(e) => { if (e.target === e.currentTarget) setFolding(false); }}>
+        {(open || folding) && (
+          <div className="about-body" data-few={panels.length > 0 && panels.length < 3 ? panels.length : undefined}>
+            {main && (
+              <div className="about-main" data-split={words && details ? "" : undefined}>
+                {words && (
+                  <div className="about-words" style={{ "--i": 0 } as CSSProperties}>
+                    {ch.bio && <Bio text={ch.bio} />}
+                    {ch.socials.length > 0 && (
+                      <div className="about-socials">
+                        {ch.socials.map((s) => (
+                          <button key={s.platform} type="button" className="social" data-platform={s.platform} aria-label={`${SOCIAL[s.platform].name}: ${s.handle}`}
+                            data-tip={s.url.replace(/^https:\/\/(www\.)?/, "")} onClick={() => openExternal(s.url)}>
+                            <Icon name={SOCIAL[s.platform].icon} size={17} />
+                            <span>{s.handle}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {you && <Standing data={standing} />}
                   </div>
-                </div>
-              )}
-              {tiers.length > 0 && (
-                <div className="about-tiers">
-                  <h3>{t("Subscriber badges", "Abone rozetleri")}</h3>
-                  <ol>
-                    {tiers.map((tier) => (
-                      <li key={tier.months}>
-                        <img src={tier.src} alt="" draggable={false} />
-                        <span>{tier.months < 12 || tier.months % 12 ? t(`${tier.months} mo`, `${tier.months} ay`) : t(`${tier.months / 12} yr`, `${tier.months / 12} yıl`)}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-            </div>
-          )}
-
-          {side && <Panels panels={waiting ? null : panels} />}
-        </div>
-      )}
+                )}
+                {details && (
+                  <div className="about-facts" style={{ "--i": 1 } as CSSProperties}>
+                    {ch.recentCategories.length > 0 && (
+                      <div className="about-cats">
+                        <h3>{t("Streams lately", "Son yayınladıkları")}</h3>
+                        <div>
+                          {ch.recentCategories.map((c) => (
+                            <button key={c.id} type="button" className="about-cat" onClick={() => navigate({ name: "category", slug: c.slug })}>
+                              <Img src={c.thumbnail} />
+                              <span>{c.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {tiers.length > 0 && (
+                      <div className="about-tiers">
+                        <h3>{t("Subscriber badges", "Abone rozetleri")}</h3>
+                        <ol>
+                          {tiers.map((tier) => (
+                            <li key={tier.months} data-have={!!standing && standing.subscribedMonths >= tier.months ? "" : undefined}>
+                              <img src={tier.src} alt="" draggable={false} />
+                              <span>{tier.months < 12 || tier.months % 12 ? t(`${tier.months} mo`, `${tier.months} ay`) : t(`${tier.months / 12} yr`, `${tier.months / 12} yıl`)}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {side && <Panels panels={waiting ? null : panels} />}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

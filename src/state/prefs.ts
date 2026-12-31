@@ -33,7 +33,7 @@ const between =
 
 /** What the settings panel edits; "Varsayılana dön" restores one of these groups. */
 export const VIEW_DEFAULTS = {
-  theme: "kick" as "kick" | "oled" | "rust",
+  theme: "kick" as "kick" | "oled" | "rust" | "noel",
   sidebarWidth: 232,
   sidebarCompact: false,
   /** Pages at the top of the sidebar in their order; the first two shown are large. */
@@ -49,12 +49,22 @@ export const VIEW_DEFAULTS = {
   sidebarFind: true,
   /** Shows the busiest live follow by its picture. */
   sidebarSpotlight: true,
+  /** Recording: 0 is the source; seconds after which it ends, 0 for never; whether it takes along what was just shown. */
+  recordHeight: 0,
+  recordLimit: 0,
+  recordLead: true,
+  /** Height of the bar at the top. */
+  topbar: "slim" as "slim" | "tall",
+  /** New Year decorations; they only show in season. */
+  holiday: true,
   /** Moving pictures on Home and on stream cards. */
   livePreviews: true,
   /** The card with a moving picture beside a hovered sidebar channel. */
   sidebarPreviews: true,
   /** Kick addresses in chat and About open here instead of the browser. */
   kickLinksHere: true,
+  /** The stream being watched on the Discord profile. */
+  discord: false,
   ambientLight: false,
   /** Put away, the timeline leaves a small handle in its place. */
   timelineOpen: true,
@@ -163,10 +173,16 @@ export const prefs = createStore({
   sidebarViewers: load("sidebarViewers", VIEW_DEFAULTS.sidebarViewers, isBool),
   sidebarFind: load("sidebarFind", VIEW_DEFAULTS.sidebarFind, isBool),
   sidebarSpotlight: load("sidebarSpotlight", VIEW_DEFAULTS.sidebarSpotlight, isBool),
+  recordHeight: load("recordHeight", VIEW_DEFAULTS.recordHeight, isNum),
+  recordLimit: load("recordLimit", VIEW_DEFAULTS.recordLimit, isNum),
+  recordLead: load("recordLead", VIEW_DEFAULTS.recordLead, isBool),
+  topbar: load("topbar", VIEW_DEFAULTS.topbar, oneOf("slim", "tall")),
+  holiday: load("holiday", VIEW_DEFAULTS.holiday, isBool),
   livePreviews: load("livePreviews", VIEW_DEFAULTS.livePreviews, isBool),
   // One switch used to cover both; whoever turned it off keeps both off.
   sidebarPreviews: load("sidebarPreviews", load("livePreviews", VIEW_DEFAULTS.sidebarPreviews, isBool), isBool),
   kickLinksHere: load("kickLinksHere", VIEW_DEFAULTS.kickLinksHere, isBool),
+  discord: load("discord", VIEW_DEFAULTS.discord, isBool),
   ambientLight: load("ambientLight", VIEW_DEFAULTS.ambientLight, isBool),
   timelineOpen: load("timelineOpen", VIEW_DEFAULTS.timelineOpen, isBool),
   barPlace: load("barPlace", VIEW_DEFAULTS.barPlace, oneOf("top", "bottom")),
@@ -199,7 +215,7 @@ export const prefs = createStore({
   /** Finished reward chests open by themselves. */
   autoChests: load("autoChests", true, isBool),
 
-  theme: load("theme", VIEW_DEFAULTS.theme, oneOf("kick", "oled", "rust")),
+  theme: load("theme", VIEW_DEFAULTS.theme, oneOf("kick", "oled", "rust", "noel")),
   latency: load("latency", VIEW_DEFAULTS.latency, oneOf<LatencyMode>("low", "balanced", "stable")),
   fit: load("fit", VIEW_DEFAULTS.fit, oneOf<Fit>("contain", "cover")),
   stageSize: load("stageSize", VIEW_DEFAULTS.stageSize, oneOf<StageSize>("fit", "wide")),

@@ -36,8 +36,8 @@
 .id-badges button > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .id-badges button > .icon { flex: none; color: var(--accent); }
 
-.id-button { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 34px; margin: 0 2px 0 -6px; border-radius: var(--r6); }
-.id-button:is(:hover, [aria-expanded="true"]) { background: var(--s4); }
+.id-button { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r8); }
+.id-button:is(:hover, [aria-expanded="true"]) { background: var(--s5); }
 .id-button .msg-badges { --badge-size: 20px; margin: 0; pointer-events: none; }
 .id-button i { position: absolute; right: 3px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; outline: 2px solid var(--s3); }
 @media (prefers-reduced-motion: reduce) { .id-colors span, .id-preview b { transition: none; } }

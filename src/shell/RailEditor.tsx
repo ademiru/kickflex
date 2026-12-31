@@ -1,13 +1,13 @@
+import { useMemo, useState } from "react";
 import { t } from "../lib/i18n";
-import { useStore } from "../lib/store";
 import { prefs, usePref, VIEW_DEFAULTS, type RailPart, type RailPlace } from "../state/prefs";
 import { toast } from "../state/toasts";
 import { IconButton } from "../ui/common";
-import { Group } from "../ui/form";
+import { Field, Group, Range } from "../ui/form";
 import { Icon, type IconName } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
 import { closePanel } from "./panels";
-import { Slide, Toggle } from "./settingFields";
+import { px, Toggle } from "./settingFields";
 
 /** `short` is written on the large tiles. */
 export const PLACES: Record<RailPlace, { icon: IconName; name: string; short: string }> = {
@@ -56,11 +56,37 @@ function Chips<T extends RailPlace | RailPart>({ ids, all }: { ids: readonly T[]
   );
 }
 
+export const RAIL_WIDTH = { min: 196, max: 340 };
+
+/** Follows the hand without storing or drawing the whole app at every pixel. */
+function Width() {
+  const saved = usePref("sidebarWidth");
+  const [held, setHeld] = useState<number | null>(null);
+  const label = t("Width", "Genişlik");
+  return (
+    <Field label={label}>
+      <Range label={label} value={held ?? saved} {...RAIL_WIDTH} step={1} format={px}
+        onChange={(w) => {
+          setHeld(w);
+          document.querySelector<HTMLElement>(".app")?.style.setProperty("--sidebar", `${w}px`);
+        }}
+        onDone={(sidebarWidth) => {
+          setHeld(null);
+          prefs.set({ sidebarWidth });
+        }} />
+    </Field>
+  );
+}
+
 /** What the sidebar holds and how it looks. Order is changed on the sidebar itself, by dragging. */
-export function RailEditor({ anchor }: { anchor: HTMLElement }) {
+export function RailEditor() {
   const places = usePref("sidebarPlaces");
   const parts = usePref("sidebarParts");
-  const compact = useStore(prefs, (s) => s.sidebarCompact);
+  const compact = usePref("sidebarCompact");
+  const width = usePref("sidebarWidth");
+  // Beside the sidebar and level with its button at the foot. It stays put while the width is being
+  // dragged, since its own slider would run from the hand, and moves up to the new edge afterwards.
+  const anchor = useMemo(() => new DOMRect(0, innerHeight, compact ? 68 : width, 0), [compact, width]);
   return (
     <Popover anchor={anchor} onClose={closePanel} side="left" className="rail-editor" label={t("Arrange the sidebar", "Kenar çubuğunu düzenle")}>
       <header className="panel-head">
@@ -74,7 +100,7 @@ export function RailEditor({ anchor }: { anchor: HTMLElement }) {
         <Group title={t("Lists", "Listeler")}><Chips ids={parts} all={PARTS} /></Group>
         <Group title={t("Look", "Görünüm")}>
           <Toggle k="sidebarCompact" label={t("Compact view", "Dar görünüm")} />
-          {!compact && <Slide k="sidebarWidth" label={t("Width", "Genişlik")} min={196} max={340} />}
+          {!compact && <Width />}
           <Toggle k="sidebarSlim" label={t("Tight rows", "Sıkı satırlar")} />
           {!compact && <>
             <Toggle k="sidebarViewers" label={t("Viewer counts", "İzleyici sayıları")} />

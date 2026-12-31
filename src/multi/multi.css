@@ -7,7 +7,6 @@
   min-width: 0;
   padding: 0 10px;
   background: var(--s0);
-  border-bottom: 1px solid var(--line);
 }
 
 .tabs-list {

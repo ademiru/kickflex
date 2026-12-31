@@ -89,6 +89,20 @@ fn pick_variant(master: &str, base: &Url, height: Option<u32>) -> Option<Url> {
     (!variants.is_empty()).then(|| variants.swap_remove(fits).2)
 }
 
+/// Where a recording begins that takes along the last `lead` seconds; always at least the newest segment.
+fn first_segment(segments: &[Segment], lead: f64) -> usize {
+    let mut have = 0.0;
+    let mut at = segments.len().saturating_sub(1);
+    while at > 0 {
+        have += segments[at].seconds;
+        if have >= lead {
+            break;
+        }
+        at -= 1;
+    }
+    at
+}
+
 fn byte_range(value: &str, previous: Option<u64>) -> Result<Range<u64>> {
     let invalid = || ApiError::invalid("invalid HLS byte range");
     let (len, offset) = match value.split_once('@') {
@@ -395,11 +409,14 @@ impl Kick {
         Ok(path)
     }
 
-    /// Records a live channel until it is stopped or the broadcast ends.
+    /// Records a live channel until it is stopped, `limit` seconds are written or the broadcast ends.
+    /// `lead`: how many of the seconds just before the start to take along, as far as Kick still lists them.
     pub async fn record_live(
         &self,
         slug: &str,
         height: Option<u32>,
+        lead: f64,
+        limit: Option<f64>,
         path: PathBuf,
         control: &Control,
         mut report: impl FnMut(Progress, &Path),
@@ -445,7 +462,7 @@ impl Kick {
             };
             let first = taken.is_empty();
             let skip = if first {
-                playlist.segments.len().saturating_sub(1)
+                first_segment(&playlist.segments, lead)
             } else {
                 0
             };
@@ -479,8 +496,11 @@ impl Kick {
                 progress.bytes += data.len() as u64;
                 progress.seconds += segment.seconds;
                 report(progress, &path);
+                if control.stop.load(Ordering::Relaxed) || limit.is_some_and(|l| progress.seconds >= l) {
+                    break;
+                }
             }
-            if playlist.ended {
+            if playlist.ended || limit.is_some_and(|l| progress.seconds >= l) {
                 break;
             }
             tokio::time::sleep(LIVE_POLL).await;
@@ -544,6 +564,16 @@ mod tests {
             .is_err()
         );
         assert!(byte_range("2@18446744073709551615", None).is_err());
+    }
+
+    #[test]
+    fn a_recording_can_begin_a_little_earlier() {
+        let list = parse_playlist("#EXTINF:4,\na.ts\n#EXTINF:4,\nb.ts\n#EXTINF:4,\nc.ts\n#EXTINF:4,\nd.ts", &base()).unwrap().segments;
+        assert_eq!(first_segment(&list, 0.0), 3);
+        assert_eq!(first_segment(&list, 8.0), 2);
+        assert_eq!(first_segment(&list, 9.0), 1);
+        assert_eq!(first_segment(&list, 60.0), 0);
+        assert_eq!(first_segment(&[], 60.0), 0);
     }
 
     #[test]

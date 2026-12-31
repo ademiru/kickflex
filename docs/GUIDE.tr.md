@@ -33,7 +33,7 @@
 
 **Sekmeler.** Bir kanala orta tıklayın ya da `Ctrl` ile tıklayın; arka planda yeni sekmede açılır. Sırasını değiştirmek için sekmeyi sürükleyin. Yalnızca bulunduğunuz sekme oynar.
 
-Güncellemeden sonra **Yenilikler** penceresi değişiklikleri bir kez gösterir. **Ayarlar → Uygulama ve bağlantı** bölümünden yeniden açılır.
+Güncellemeden sonra **Yenilikler** penceresi değişiklikleri bir kez gösterir. **Ayarlar**’ın altındaki **Yenilikler** ile yeniden açılır.
 
 **Takip edilenler.** Yan menüde canlı kanallar görünür. En çok izleneni yayın resmiyle en üsttedir; alttaki ayar simgesinden kapatılabilir. Gizlenen kanallar ve kategoriler yan menüden çıkar. Listenin sonundaki **kanalın tümünü gör** ile çevrimdışılar dahil tam listeyi açın. İsimle arayın, canlı veya çevrimdışı kanalları süzün. Web’deki değişiklikleri hemen almak için **Takipleri Kick ile eşitle** düğmesine basın.
 
@@ -53,7 +53,9 @@ Yayını canlı izlerken sol üstteki **CANLI** işareti oynatıcı denetimleriy
 - Zaman çubuğunun üzerine gelince önizleme görünür. Canlı yayında bu, yakın zamanda izlediğiniz karelerdir.
 - Yayın bittiğinde Kick aynı yayının kaydını beş dakika içinde açarsa **Kaydı izle** görünür. Yerine başka bir yayın açılmaz.
 - Geçmiş yayınlar kaldığınız yerden devam eder. **Sohbet tekrarı** oynatmayı ve sarmayı izler; yukarı kaydırıp okuduktan sonra **Videoyla eşitle** ile dönün. Kick'in arşivlediği mesajlarla sınırlıdır.
-- **Klipler** veya kanal sayfasında klibi açmadan kartın sağ üstündeki indirme okuna basın. Aynı düğme oynatıcıda da bulunur. En yüksek kaynak kalitesi korunur. Düğmeyle duraklatıp sürdürebilir, bitince onay işaretiyle dosyayı klasörde gösterebilirsiniz. **Kayıtlar ve indirmeler** bölümünden iptal ederseniz yarım klip silinir.
+- **Klipler** veya kanal sayfasında klibi açmadan kartın sağ üstündeki indirme okuna basın. Aynı düğme oynatıcıda da bulunur. En yüksek kaynak kalitesi korunur. Düğmeyle duraklatıp sürdürebilir, bitince onay işaretiyle dosyayı klasörde gösterebilirsiniz. **Kaydedilenler** bölümünden iptal ederseniz yarım klip silinir.
+- Yayının altındaki kanal adına tıklayınca kanalın sayfası açılır. Yayın kapakta oynar, ses düğmesi ve **Yayını izle** sağ alttadır. **Ana sayfa** son yayını, sosyal hesapları, kategorileri, geçmiş yayınları ve klipleri; **Hakkında** yayıncının yazdıklarını gösterir.
+- Oynatıcıdaki kırmızı nokta, **Yayını kaydet**; kaliteyi, kendiliğinden ne zaman duracağını ve son 20 saniyeyi alıp almayacağını sorar. Kayıt sürerken aynı düğme süreyi ve boyutu gösterir, duraklatır ve bitirir. Sonuç bir `.mp4` dosyasıdır, duraklatınca içinde boşluk kalmaz. **Kaydedilenler** listesinde tıklayınca oynar.
 - Kayıtlar ve indirilenler `Videolar\KickFlex`, ekran görüntüleri `Resimler\KickFlex` klasörüne kaydedilir.
 
 Takip ücretsizdir; ücretli veya hediye abonelikten ayrıdır. **Abone ol** fiyatı, emote'ları ve rozetleri gösterir, sonra Kick'in kendi ödeme formunu bir pencerede açar; ödeme onaylanınca pencere kendiliğinden kapanır. KickFlex ödeme bilgilerini görmez ve doldurmaz. **Abonelikleri yönet** Kick'i tarayıcında açar. Takipten çıkmak ödemeyi iptal etmez.
@@ -90,7 +92,7 @@ Sohbet başlığındaki büyüteçle o paneldeki mesajları kullanıcı adına v
 
 - Her mesajda hızlı düğmeler vardır: silme, seçtiğiniz en çok üç susturma süresi ve yasaklama. Tek tıkla uygulanır, **Geri al** ile dönülür.
 - Aynı işlemler komutla da yapılır: `/timeout`, `/ban`, `/unban`, `/clear`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
-- Sohbette veya yayıncı panelindeki mesaj kaydında mesaja sağ tıklayın. Klavyeyle kullanıcı adına odaklanıp `Shift+F10` tuşlarına basın. Mesaj geçmişini açabilir, mesajı silebilir, süre seçebilir veya **Gerekçeli sustur** ile önce gerekçe belirleyebilirsiniz. Kalıcı yasak ve etkin kısıtlamayı kaldırma ayrı onay gerektirir. Oklarla gezinin, `Enter` ile seçin, `Esc` ile geri dönün. **Benden gizle** yalnızca sizin görünümünüzü değiştirir.
+- Sohbette veya yayıncı panelindeki mesaj kaydında mesaja sağ tıklayın; susturma süreleri menünün üstünde sıralanır. Klavyeyle kullanıcı adına odaklanıp `Shift+F10` tuşlarına basın. Mesaj geçmişini açabilir, mesajı silebilir, süre seçebilir veya **Gerekçe seçerek sustur** ile önce gerekçe belirleyebilirsiniz. Kalıcı yasak ve etkin kısıtlamayı kaldırma ayrı onay gerektirir. Oklarla gezinin, `Enter` ile seçin, `Esc` ile geri dönün. **Benden gizle** yalnızca sizin görünümünüzü değiştirir.
 - **Kalkan** veya `Ctrl+Shift+M` ile moderasyonu açın. Yayıncı modunun **Moderasyon** panelinde de aynı araçlar bulunur. Son yazanlardan birini seçin veya `@isim` yazıp oklar ve `Enter` ile seçin. Son mesajı kontrol edin, isterseniz gerekçe seçin. Süreye basmak hemen susturur; bu panelde kalıcı yasak için ayrıca onay gerekir. `Esc` seçimi iptal eder.
 - **İşlem geçmişi** kanala katıldığınızdan beri görülen işlemleri listeler. Kullanıcı, moderatör, gerekçe veya işlem türüne göre arayın. **Yalnızca etkin olanlar** biten ve kaldırılan kısıtlamaları gizler. Bu liste kanalın tüm yasaklarını kapsamaz.
 - **Sohbet modları** yavaş, takipçi, abone ve emote modlarını değiştirir.
@@ -99,7 +101,15 @@ Sohbet başlığındaki büyüteçle o paneldeki mesajları kullanıcı adına v
 
 Kanal sayfasından, kendi kanalınız için hesap menüsünden açılır. Çıkmak için mesaj kutusunun dışındayken `Esc` tuşuna basın.
 
-**Paneller.** Şarkı istekleri, ödül talepleri, bağlantılar, kanal etkinlikleri, yayın görüntüsü, moderasyon, mesaj arama, topluluk ve sohbet istatistikleri arasından seçin. **Paneller** düğmesinde dört hazır düzen vardır. Paneli başlığından sürükleyerek taşıyın, aradaki çizgilerden boyutlandırın. Düzen hatırlanır.
+**Kanalı düzenle.** Kendi kanal sayfanızdaki **Kanalı düzenle** düğmesi veya hesap menüsündeki **Düzenle** ile açılır. Kick'e girmeden şunları değiştirirsiniz:
+
+- **Görseller:** profil fotoğrafı, banner (en az 1200 × 134) ve yayında değilken görünen ekran. Resmi seçin veya üzerine bırakın, sürükleyip yakınlaştırarak kadrajlayın, kaydedin.
+- **Hakkında:** biyografi ve sosyal hesaplar.
+- **Paneller:** ekleyin, düzenleyin, silin, sürükleyerek sıralayın. Panel resmi GIF de olabilir.
+
+Değişiklikler doğrudan Kick kanalınıza işlenir.
+
+**Paneller.** Şarkı istekleri, ödül talepleri, bağlantılar, kanal etkinlikleri, yayın görüntüsü, moderasyon, mesaj arama, topluluk ve sohbet istatistikleri arasından seçin. **Paneller** düğmesinde dört hazır düzen vardır. Paneli başlığından tutup sürükleyin: küçülüp elinize gelir, diğerleri kayarak nereye ineceğini gösterir, `Esc` vazgeçirir. Tutamaç odaktayken `Shift`+ok tuşları da taşır. Aradaki boşluklardan boyutlandırın, çift tıklayınca iki yan eşitlenir. Düzen hatırlanır.
 
 **Ödül talepleri.** Onay bekleyen kanal puanı ödülleri, en eskisi üstte. Talebi onaylayın ya da reddedip puanı iade edin; alttaki düğmeler ikinci basışta aynı işi bütün listeye uygular. Kick bunları kanal sahibine ve moderatörlere gösterir.
 
@@ -142,8 +152,10 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 | Ayar | Ne yapar |
 | --- | --- |
 | **Görünüm → Dil** | English veya Türkçe. Uygulanınca arayüz yeniden yüklenir ve oynatma durur. |
-| **Görünüm → Tema** | Kick, OLED veya Pas. Videonun renkleri değişmez. |
+| **Görünüm → Tema** | Kick, OLED, Pas veya Noel. Videonun renkleri değişmez. |
 | **Uygulama ve bağlantı → Sessiz saatler** | Uygulama içi yayın bildirimlerini ve bahsetme seslerini susturur. Başlangıç ve bitiş aynıysa tüm gün sessizdir. |
+| **Görünüm → Üst çubuk** | İnce ya da önceki sürümlerdeki kalın çubuk. |
+| **Görünüm → Yılbaşı süsleri** | Kar, ağaç, Noel Baba şapkası ve geri sayım; yayının üstüne gelmez. 10 Ocak’tan sonra kendiliğinden kalkar. |
 | **Görünüm** | Dar kenar çubuğu; kenar çubuğunda ve ana sayfada ayrı ayrı açılıp kapanan sessiz yayın önizlemeleri. |
 | **Oynatıcı → Canlı gecikmesi** | Yayın takılıyorsa **Dengeli** veya **Kararlı** seçin. |
 | **Oynatıcı → Ortam aydınlatması** | Videonun renklerini oynatıcının çevresine yansıtır. Başlangıçta kapalıdır. |

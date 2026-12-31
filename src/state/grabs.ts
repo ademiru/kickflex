@@ -1,10 +1,12 @@
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { api } from "../api/commands";
 import { on } from "../api/events";
 import type { Clip, GrabTarget, GrabUpdate } from "../api/types";
 import { t } from "../lib/i18n";
+import { arrayOf, isNum, isObj, isStr, load, save } from "../lib/storage";
 import { createStore, useStore } from "../lib/store";
 import { player, video, type Source } from "./player";
+import { prefs } from "./prefs";
 import { toast, toastError } from "./toasts";
 
 export type Grab = Omit<GrabUpdate, "state"> & {
@@ -12,10 +14,17 @@ export type Grab = Omit<GrabUpdate, "state"> & {
   clipId?: string;
   slug: string;
   title: string;
-  state: "running" | "paused" | "done" | "failed";
+  /** Seconds after which a recording ends by itself. */
+  limit?: number;
+  state: "running" | "paused" | "finishing" | "done" | "failed";
 };
 
-export const grabs = createStore({ list: [] as Grab[] });
+export const isActive = (g: Grab) => g.state === "running" || g.state === "paused" || g.state === "finishing";
+export const fileSize = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1).replace(".", t(".", ","))} GB` : `${Math.round(b / 1e6)} MB`);
+
+const isSaved = (v: unknown): v is Grab => isObj(v) && isNum(v.id) && isStr(v.path) && isStr(v.title) && isStr(v.slug) && isNum(v.bytes) && isNum(v.seconds) && v.state === "done";
+/** What was saved stays in the list after a restart. */
+export const grabs = createStore({ list: load<Grab[]>("grabs", [], arrayOf(isSaved)) });
 let nextId = Date.now() % 1_000_000;
 
 const patch = (id: number, p: Partial<Grab>) =>
@@ -23,6 +32,9 @@ const patch = (id: number, p: Partial<Grab>) =>
 
 export const reveal = (path: string) =>
   void revealItemInDir(path).catch(() => toast(t("Couldn’t open folder", "Klasör açılamadı")));
+
+export const openFile = (path: string) =>
+  void openPath(path).catch(() => toast(t("Couldn’t open the file. It may have been moved.", "Dosya açılamadı. Taşınmış olabilir.")));
 
 export function initGrabs(): () => void {
   return on("grab:update", (u) => {
@@ -34,12 +46,13 @@ export function initGrabs(): () => void {
       return;
     }
     const paused = g.state === "paused" && u.state === "running";
+    if (u.state === "done") window.setTimeout(() => save("grabs", grabs.get().list.filter((x) => x.state === "done" && x.path).slice(0, 20)));
     patch(u.id, { ...u, path: u.path ?? g.path, state: paused ? "paused" : u.state });
     if (u.state === "done" && u.path) {
       const path = u.path;
       toast(
         g.kind === "live" ? t("Recording saved", "Kayıt kaydedildi") : t("Download complete", "İndirme tamamlandı"),
-        { label: t("Show", "Göster"), run: () => reveal(path) },
+        { label: t("Watch", "İzle"), run: () => openFile(path) },
         8000,
       );
     } else if (u.state === "failed") {
@@ -56,9 +69,10 @@ async function start(target: GrabTarget, slug: string, name: string, title: stri
   const id = ++nextId;
   const item: Grab = { id, kind: target.kind, slug, title, state: "running", bytes: 0, seconds: 0, total: null, path: null };
   if (target.kind === "clip") item.clipId = target.id;
-  grabs.set((s) => ({ list: [item, ...s.list.filter((g, i) => i < 29 || g.state === "running" || g.state === "paused")] }));
+  if (target.kind === "live" && target.limit) item.limit = target.limit;
+  grabs.set((s) => ({ list: [item, ...s.list.filter((g, i) => i < 29 || isActive(g))] }));
   try {
-    await api.grabStart(id, target, [name, title, when], null);
+    await api.grabStart(id, target, [name, title, when], target.kind === "live" ? prefs.get().recordHeight || null : null);
     toast(target.kind === "live" ? t("Recording stream", "Yayın kaydediliyor") : t("Downloading", "İndiriliyor"));
   } catch (e) {
     patch(id, { state: "failed" });
@@ -73,7 +87,7 @@ export function toggleRecording(source: Source) {
   if (source.kind !== "live") return;
   const running = recordingOf(grabs.get().list, source.channel.slug);
   if (running) stopGrab(running.id);
-  else void start({ kind: "live", slug: source.channel.slug }, source.channel.slug, source.channel.name, source.live.title, stamp());
+  else void start({ kind: "live", slug: source.channel.slug, lead: prefs.get().recordLead ? 20 : 0, limit: prefs.get().recordLimit || null }, source.channel.slug, source.channel.name, source.live.title, stamp());
 }
 
 export function downloadClip(clip: Clip) {
@@ -95,7 +109,8 @@ export function pauseGrab(id: number, paused: boolean) {
 }
 
 export function clearFinished() {
-  grabs.set((s) => ({ list: s.list.filter((g) => g.state === "running" || g.state === "paused") }));
+  grabs.set((s) => ({ list: s.list.filter(isActive) }));
+  save("grabs", []);
 }
 
 export const useGrabs = () => useStore(grabs, (s) => s.list);

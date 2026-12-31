@@ -63,6 +63,19 @@ function retryLater(key: string, tries: number) {
   }, wait));
 }
 
+// ---------------------------------------------------------------- let go
+
+const KEEP_MS = 15 * 60_000;
+const SWEEP_MS = 5 * 60_000;
+
+/** Forgets what nothing has shown or read again for a while; without this a long evening only ever grows. */
+export function sweep(now = Date.now()) {
+  for (const [key, e] of cache) {
+    if (!listeners.has(key) && !e.inflight && now - Math.max(e.at, e.okAt ?? 0) > KEEP_MS) cache.delete(key);
+  }
+}
+let swept = Date.now();
+
 function notify(key: string) {
   listeners.get(key)?.forEach((_, notifyView) => notifyView());
 }
@@ -74,6 +87,10 @@ export function fetchQuery<T>(key: string, fn: () => Promise<T>, maxAge = 0): Pr
   if (maxAge && entry && Date.now() - entry.at < maxAge) {
     if (entry.error) return Promise.reject(entry.error);
     if (entry.data !== undefined) return Promise.resolve(entry.data as T);
+  }
+  if (Date.now() - swept > SWEEP_MS) {
+    swept = Date.now();
+    sweep();
   }
   const p = fn().then(
     (data) => {

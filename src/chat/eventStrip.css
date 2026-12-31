@@ -11,7 +11,8 @@
   gap: 14px;
   min-width: 0;
   padding: 0 16px;
-  border-bottom: 1px solid var(--line);
+  margin: 0 var(--gap);
+  border-radius: 12px;
   background: var(--s1);
   color: var(--t3);
   font-size: 13px;

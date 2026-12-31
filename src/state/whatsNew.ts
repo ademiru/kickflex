@@ -3,16 +3,49 @@ import { t } from "../lib/i18n";
 import { isStr, load, save } from "../lib/storage";
 import { createStore } from "../lib/store";
 import { unseenNotes } from "../lib/unseenNotes";
+import type { NoteArtName } from "../shell/NoteArt";
 import type { SettingsTab } from "../shell/panels";
 import type { IconName } from "../ui/Icon";
 
-/** `setup`: the settings section where it is turned on. */
-export type Notes = { version: string; items: { icon: IconName; title: string; text: string; setup?: SettingsTab }[] };
+/** `setup`: the settings section where it is turned on. `art`: its picture. `festive`: opens with the New Year wish while it is in season. */
+export type Notes = { version: string; date: string; festive?: boolean; items: { icon: IconName; title: string; text: string; setup?: SettingsTab; art?: NoteArtName }[] };
 
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
-const NOTES: Notes[] = [
+export const NOTES: Notes[] = [
+  {
+    version: "0.3.6",
+    date: "2026-12-31",
+    festive: true,
+    items: [
+      { icon: "gift", art: "hat", title: t("KickFlex dresses up for the New Year", "KickFlex yılbaşına hazır"), setup: "view",
+        text: t("Snow behind the pages, a tree in the sidebar, a cabin counting down to midnight, and a Santa hat on every channel you open. Brush its tip with the pointer. Nothing is ever drawn over a stream. A Christmas theme is waiting in Appearance, where the decorations can also be turned off.", "Sayfaların arkasında kar, kenar çubuğunda ağaç, gece yarısına geri sayan bir kulübe ve açtığın her kanalda Noel Baba şapkası var. Ucuna fareyle dokun. Hiçbiri yayının üstüne gelmez. Noel teması da Görünüm’de, süsleri oradan kapatabilirsin.") },
+      { icon: "play", art: "channel", title: t("Channel pages come alive", "Kanal sayfaları canlandı"),
+        text: t("Click a channel's name to open its page. The stream plays right in the cover, and Home gathers the latest broadcast, socials, categories, past streams and clips. Everything the streamer wrote is under About.", "Kanal adına tıkla, sayfası açılsın. Yayın doğrudan kapakta oynar. Ana sayfa son yayını, sosyal hesapları, kategorileri, geçmiş yayınları ve klipleri toplar, yayıncının yazdıkları Hakkında’da durur.") },
+      { icon: "camera", art: "editor", title: t("Edit your channel without opening Kick", "Kanalını Kick’e girmeden düzenle"),
+        text: t("Change your profile picture, banner and offline screen, your bio and social accounts, and the panels under About. Drop a picture in, set the frame and save. It opens with Edit channel on your own page or in the account menu.", "Profil fotoğrafını, banner’ı, yayın yok ekranını, biyografini, sosyal hesaplarını ve Hakkında panellerini buradan değiştir. Resmi bırak, kadrajını ayarla, kaydet. Kendi kanal sayfandaki Kanalı düzenle düğmesinden veya hesap menüsünden açılır.") },
+      { icon: "multi", art: "desk", title: t("A streamer desk that moves like bricks", "Parça parça dizilen yayıncı masası"),
+        text: t("Pick a panel up by its header and it comes into your hand while the others slide aside and show where it will land. Double-click the gap between two panels to make them equal.", "Paneli başlığından tut, eline gelsin. Diğerleri kayarak yer açar ve nereye ineceğini gösterir. İki panelin arasındaki boşluğa çift tıklayınca boyları eşitlenir.") },
+      { icon: "user", title: t("Menus and profile cards, redrawn", "Yenilenen menüler ve profil kartı"),
+        text: t("Right-click a message to reply, mention, copy or see the profile in one move, with timeouts in a row below if you moderate. A name opens a card with how long they have followed, their subscription and their latest messages.", "Mesaja sağ tıkla: yanıtla, bahset, kopyala ve profil tek hamlede. Moderatörsen susturma süreleri hemen altında. İsme tıklayınca ne zamandır takip ettiğini, aboneliğini ve son mesajlarını gösteren kart açılır.") },
+      { icon: "star", art: "level", title: t("Your level fills up", "Seviyen gözünün önünde dolar"),
+        text: t("The badge takes the shape and color of your Kick level and holds the XP you have collected toward the next one. When XP arrives, a drop falls in.", "Rozet, Kick seviyenin şeklini ve rengini alır. İçindeki sıvı sonraki seviyeye giden yoldur, XP geldikçe bir damla düşer ve yükselir.") },
+      { icon: "record", art: "record", title: t("Recordings you can just play", "Doğrudan açılan kayıtlar"),
+        text: t("The record button now asks for the quality, a time to stop and whether to keep the 20 seconds before you pressed it. It saves a normal MP4, and pausing leaves no gap in the file.", "Kayıt düğmesi artık kaliteyi, ne zaman duracağını ve basmadan önceki 20 saniyeyi alıp almayacağını sorar. Dosya normal bir MP4 olur, duraklatınca içinde boşluk kalmaz.") },
+      { icon: "emote", art: "message", title: t("A new message box and About section", "Yeni mesaj kutusu ve Hakkında bölümü"),
+        text: t("The message box has clearer icons and more room to write. About shows socials by name, categories with their covers and the streamer's panels in even columns.", "Mesaj kutusunun simgeleri netleşti, yazma alanı genişledi. Hakkında bölümünde sosyal hesaplar adıyla, kategoriler kapağıyla, yayıncının panelleri düzgün sütunlarda durur.") },
+      { icon: "settings", art: "settings", title: t("Settings, made to measure", "Baştan tasarlanan ayarlar"),
+        text: t("Pick a section and it opens in a panel of its own size. Layout choices are drawn as small windows, and chat settings open beside the chat with a sample.", "Bölümü seç, kendi ölçüsündeki panelde açılsın. Yerleşim seçenekleri küçük pencereler olarak çizildi. Sohbet ayarları örneğiyle birlikte sohbetin yanında açılır.") },
+      { icon: "sidebar", art: "bar", title: t("A new top bar and frame", "Yeni üst çubuk ve çerçeve"), setup: "view",
+        text: t("Slimmer, with a larger logo and everyone you follow who is live one click away. Appearance has the old height too. The sidebar slides open without moving the page, and it and the chat can be dragged wider by their edges again.", "İnceldi, logo büyüdü. Takip ettiklerinden canlı olanlar artık her sayfada tek tık uzağında. Eski kalınlık Görünüm’de duruyor. Kenar çubuğu sayfayı oynatmadan kayarak açılır, sohbetle birlikte yeniden kenarından genişletilebilir.") },
+      { icon: "play", art: "preview", title: t("Sharper previews", "Daha net önizlemeler"),
+        text: t("Previews pick the quality that fits their size on your screen, start sooner and recover by themselves when they stall.", "Önizleme, ekranındaki boyuna uygun kaliteyi seçer, daha çabuk başlar ve takılırsa kendini toparlar.") },
+      { icon: "stats", art: "rest", title: t("Lighter in the background", "Arka planda daha hafif"),
+        text: t("Pages you rarely open load when needed. Minimized, KickFlex gives memory back to Windows while the sound goes on.", "Seyrek açtığın bölümler gerektiğinde yüklenir. Simge durumundayken bellek Windows’a geri verilir, ses devam eder.") },
+    ],
+  },
   {
     version: "0.3.5",
+    date: "2026-12-31",
     items: [
       { icon: "sidebar", title: t("A sidebar you build yourself", "Kenar çubuğunu kendin kur"), setup: "view",
         text: t("Drag pages, pinned channels and lists into any order. Click a heading to close its list, in compact view too. The sliders button at the foot hides pages and lists or tightens the rows.", "Sayfaları, sabitlediğin kanalları ve listeleri sürükleyip istediğin gibi diz. Başlığa tıklayınca liste kapanır, dar görünümde de. Alttaki ayar simgesinden sayfa ve liste gizleyebilir, satırları sıklaştırabilirsin.") },
@@ -26,6 +59,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.3.4",
+    date: "2026-12-30",
     items: [
       { icon: "download", title: t("Save a clip without opening it", "Klibi açmadan indir"),
         text: t("Click the arrow on a clip card or in the player. Click again to pause or resume, then click the check mark to find the file.", "Klip kartının sağ üstündeki veya oynatıcıdaki oka bas. Aynı düğmeyle duraklatıp sürdürebilir, bitince onay işaretine basarak dosyayı bulabilirsin.") },
@@ -37,6 +71,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.3.3",
+    date: "2026-12-30",
     items: [
       { icon: "microphone", title: t("A microphone when you want it", "Mikrofon artık isteğe bağlı"), setup: "chat",
         text: t("The microphone is hidden by default. Turn on Show dictation microphone under Chat look. Recording only starts when you click it.", "Mikrofon simgesi varsayılan olarak gizli. Sohbet görünümü’nde Dikte mikrofonunu göster’i aç. Kayıt yalnızca simgeye bastığında başlar.") },
@@ -48,6 +83,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.3.2",
+    date: "2026-12-30",
     items: [
       { icon: "microphone", title: t("Speak your message", "Mesajını söyle"),
         text: t("Click the microphone, choose TR or EN and speak for up to 30 seconds. Confirm to add the text to your draft. Only you send it.", "Mikrofona bas, TR veya EN seç ve 30 saniyeye kadar konuş. Onayladığında metin taslağına eklenir. Mesajı sen gönderirsin.") },
@@ -59,6 +95,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.3.1",
+    date: "2026-12-29",
     items: [
       { icon: "heart", title: t("Beyond the first five", "İlk beşle sınırlı değil"),
         text: t("The sidebar now shows all visible live channels you follow. Choose Show less for a shorter list. KickFlex remembers your choice.", "Yan menü artık takip ettiğin tüm görünür canlı kanalları gösteriyor. İlk beşle yetinmek istersen Daha az göster’i seç. KickFlex seçimini hatırlar.") },
@@ -70,6 +107,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.3.0",
+    date: "2026-12-29",
     items: [
       { icon: "shield", title: t("Quick moderation", "Hızlı moderasyon"),
         text: t("Press Ctrl+Shift+M in a chat you moderate. Right-click a message or press Shift+F10 on a name to review messages, time out with a reason or lift a restriction.", "Yetkili olduğun sohbette Ctrl+Shift+M ile paneli aç. Mesaja sağ tıkla veya isimde Shift+F10 kullan: geçmişi incele, gerekçeli sustur ya da kısıtlamayı kaldır.") },
@@ -83,6 +121,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.2.3",
+    date: "2026-12-29",
     items: [
       { icon: "history", title: t("Reopen a closed tab", "Kapattığın sekmeyi geri aç"),
         text: t("Press Ctrl+Shift+T to bring back a tab and its back and forward history. Press again for the one before it.", "Ctrl+Shift+T ile sekmeyi geri ve ileri geçmişiyle birlikte aç. Bir kez daha basarsan önceki sekme gelir.") },
@@ -94,6 +133,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.2.2",
+    date: "2026-12-29",
     items: [
       { icon: "link", title: t("Kick links from Discord open here", "Discord'daki Kick bağlantıları burada açılır"), setup: "app",
         text: t("Turn it on once and Kick links you click in any app open in KickFlex. Everything else still goes to your browser.", "Bir kez aç; hangi uygulamada olursa olsun tıkladığın Kick bağlantıları KickFlex'te açılsın. Diğer her şey yine tarayıcına gider.") },
@@ -105,6 +145,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.2.1",
+    date: "2026-12-26",
     items: [
       { icon: "star", title: t("A new logo", "Yeni logo"),
         text: t("KickFlex has its own pixel mark now, on the taskbar and in the setup. The name at the top is drawn the same way: the second K reaches out and becomes the F.", "KickFlex'in artık kendi piksel logosu var; görev çubuğunda ve kurulumda onu görürsün. Üstteki yazı da aynı dille çizildi: ikinci K kolunu uzatıp F'ye dönüşüyor.") },
@@ -114,6 +155,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.2.0",
+    date: "2026-12-26",
     items: [
       { icon: "podcast", title: t("Podcast mode", "Podcast modu"),
         text: t("Press A or the headphones: the picture goes and a small card you can drag anywhere plays the sound, using about 97% less data than 1080p. It can also leave the app and float over your desktop.", "A tuşuna veya kulaklığa bas: görüntü gider, sesi istediğin yere sürükleyebildiğin küçük bir kart çalar. 1080p'ye göre yaklaşık %97 daha az internet kullanır. İstersen uygulamadan çıkıp masaüstünde yüzer.") },
@@ -129,6 +171,7 @@ const NOTES: Notes[] = [
   },
   {
     version: "0.1.20",
+    date: "2026-12-26",
     items: [
       { icon: "play", title: t("A new player", "Yeni oynatıcı"),
         text: t("Controls float in separate pieces of glass with play in the middle. A click pauses at once, and a paused picture stays clear.", "Denetimler ayrı cam adacıklarda, oynat düğmesi ortada. Tıklayınca video hemen durur, durdurduğun kare açık kalır.") },

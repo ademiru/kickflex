@@ -225,6 +225,7 @@ button.vc-time:hover { color: #fff; }
   white-space: nowrap;
 }
 
+.rec-btn[data-paused][data-on] { background: rgb(255 255 255 / 0.18); }
 .rec-btn[data-on] {
   display: inline-flex;
   align-items: center;

@@ -28,6 +28,9 @@ import type {
   LiveCard,
   Me,
   Page,
+  PanelDraft,
+  PicturePlace,
+  Profile,
   RedemptionList,
   SearchResult,
   StreamInfo,
@@ -84,6 +87,21 @@ export const api = {
   channelRewards: (slug: string) => call<ChannelReward[]>("channel_rewards", { slug }),
   redeemReward: (slug: string, rewardId: string, message: string, transactionId: string) =>
     call<void>("redeem_reward", { slug, rewardId, message, transactionId }),
+  /** The signed-in person's own bio and social accounts. */
+  profile: () => call<Profile>("profile"),
+  profileSet: (profile: Profile) => call<void>("profile_set", { profile }),
+  /** Puts a picture in Kick's store; the answer names it for `pictureSet` and `panelSave`. */
+  pictureUpload: async (picture: Blob, moving = false) => {
+    try {
+      return await invoke<string>("picture_upload", new Uint8Array(await picture.arrayBuffer()), { headers: moving ? { "x-moving": "1" } : {} });
+    } catch (e) {
+      throw toApiError(e);
+    }
+  },
+  pictureSet: (place: PicturePlace, upload: string) => call<string | null>("picture_set", { place, upload }),
+  panelSave: (slug: string, draft: PanelDraft) => call<void>("panel_save", { slug, draft }),
+  panelDelete: (id: number) => call<void>("panel_delete", { id }),
+  panelsOrder: (ids: number[]) => call<void>("panels_order", { ids }),
   channelStanding: (channelId: number, slug: string, username: string) =>
     call<ChannelStanding>("channel_standing", { channelId, slug, username }),
   /** `fresh` replaces a connection that brings no XP. */

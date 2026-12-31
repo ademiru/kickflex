@@ -37,7 +37,7 @@ type Live = {
 type ChatModes = { slow: number | null /* seconds */; followersOnly: number | null /* minutes */; subscribersOnly: boolean; emotesOnly: boolean };
 type Channel = {
   id: number; userId: number; slug: string; name: string; verified: boolean;
-  followers: number; bio: string; avatar: string | null; banner: string | null;
+  followers: number; bio: string; avatar: string | null; banner: string | null; offlineImage: string | null;
   chatroomId: number; chatModes: ChatModes; live: Live | null;
   subscriberBadges: { months: number; src: string }[]; // highest matching month threshold first
   following: boolean | null; // null when signed out
@@ -132,6 +132,13 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `chat_send` | `{ channelId, content, clientRef /* UUID */, replyTo?: string /* parent message id */ }` | `null` once Kick takes it, which doesn't mean it is shown. The message comes back with the same `clientRef`, or `chat:withheld` does. Never retried |
 | `chat_identity` | `{ channelId, userId }` | `ChatIdentity { color, badges: { key, selected, channel, badge }[] }`: your name color and the badges you may wear in this chat |
 | `chat_identity_set` | `{ channelId, userId, color: "#RRGGBB" \| null, badges: string[] }` | The `ChatIdentity` Kick accepted. Kept per channel. One request when the identity was read before. Replaces the whole choice with badge `key`s you have, at most four of the channel's and four others; `null` keeps the color |
+| `profile` | none | `Profile`: `{ bio, socials }` of the signed-in person. Keys of `socials` are Kick's: `instagram`, `twitter`, `youtube`, `discord`, `tiktok`, `facebook`, `club` |
+| `profile_set` | `{ profile: Profile }` | `null`; Kick takes the bio and all accounts together |
+| `picture_upload` | raw bytes of the picture as the body, header `x-moving: 1` for a panel's GIF | the key of the picture in Kick's store, for one `picture_set` or `panel_save` in the same session |
+| `picture_set` | `{ place: "avatar" \| "banner" \| "offline", upload: string }` | the new address, or `null` when Kick does not name it |
+| `panel_save` | `{ slug, draft: PanelDraft }` | `null`; without `draft.id` a new panel. `draft.picture`: `{ kind: "keep" }`, `{ kind: "remove" }` or `{ kind: "new", upload }` |
+| `panel_delete` | `{ id }` | `null` |
+| `panels_order` | `{ ids: number[] }` | `null`; every panel of the channel, in order |
 | `moderate` | `{ slug, username, action: "timeout" \| "ban" \| "unban", minutes: number \| null, reason: string \| null }` | `null` once Kick accepts the change: a single write, with Kick checking the role and the target. Main window only. Timeout requires 1–10,080 whole minutes; otherwise `minutes` is `null`. Optional single-line reason (up to 255 characters) for timeout or ban. Unban lifts either restriction and takes no reason. Never retry an unconfirmed action automatically. |
 | `chat_delete` | `{ channelId, messageId }` | `null`: deletes one message; Kick checks the permission. Never retried |
 | `chat_pin` | `{ channelId, slug, messageId, minutes: number \| null }` | `null`: pins an original chat message for 1–10080 minutes or removes the channel pin when `minutes` is null. Kick checks permission. Never retried |
@@ -187,8 +194,13 @@ Delay comes from three places, and the player handles each:
 | `grab_control` | `{ id, action: "stop" \| "pause" \| "resume" }` | `null` |
 | `screenshot_save` | raw PNG body, ASCII `x-name` header | the file's path |
 
-Files are the original stream (`.ts`, or `.mp4` where it has an init map) in Videos\KickFlex and Pictures\KickFlex. A live recording also includes what the playlist still holds from just before.
+A live target is `{ kind: "live", slug, lead, limit }`: `lead` keeps that many seconds from before the start, as far as the playlist still holds them, and `limit` stops the recording by itself after that many seconds (`null`: at the end of the stream).
+Files go to Videos\KickFlex and Pictures\KickFlex. A stream arrives as `.ts`; when it ends the state is `finishing` while `kick_core::mp4` moves the same picture and sound into an `.mp4`, without encoding again. If anything in the stream is unexpected, the `.ts` is kept and reported instead.
 For clips, `stop` cancels the download (`grab:update` state `cancelled`) and removes the partial file. Only a completed clip reports a path. Clips use the best available source quality.
+
+### Memory
+
+`memory_saver { on }` asks WebView2 to keep less in memory. `src/state/memorySaver.ts` turns it on 20 seconds after the window is hidden and off when it returns.
 
 ### Application updates
 

@@ -24,7 +24,7 @@ function fit({ r, b, w }: Box, top: number): Box {
 /** The place kept for a docked player, or null when chat or the full sidebar is not on screen. */
 function dockBox(dock: MiniDock): Box | null {
   const host = dock === "float" ? null
-    : document.querySelector(dock === "chat" ? ".body > .chat:not([data-overlay])" : ".rail-wrap:not([data-compact])");
+    : document.querySelector(dock === "chat" ? ".body > .chat:not([data-overlay])" : ".rail-wrap:not([data-compact], [data-leaving])");
   if (!host) return null;
   const rect = host.getBoundingClientRect();
   const body = host.parentElement!.getBoundingClientRect();

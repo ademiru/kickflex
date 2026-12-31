@@ -48,6 +48,19 @@ export function fmtDate(iso: string): string {
   return d.getFullYear() === new Date().getFullYear() ? dateShortFmt.format(d) : dateFmt.format(d);
 }
 
+/** How long something has lasted, in its largest unit or two: `2 yıl 9 ay`, `12 gün`. */
+export function fmtAge(iso: string, now = Date.now()): string {
+  const from = new Date(iso);
+  const to = new Date(now);
+  const months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth() - (to.getDate() < from.getDate() ? 1 : 0);
+  if (months < 1) {
+    const days = Math.max(0, Math.floor((now - from.getTime()) / 86_400_000));
+    return days ? t(`${days} ${days === 1 ? "day" : "days"}`, `${days} gün`) : t("today", "bugün");
+  }
+  const [y, m] = [Math.floor(months / 12), months % 12];
+  return [y && t(`${y} ${y === 1 ? "year" : "years"}`, `${y} yıl`), m && t(`${m} ${m === 1 ? "month" : "months"}`, `${m} ay`)].filter(Boolean).join(" ");
+}
+
 /** `şimdi`, `5 dk önce`, `dün`, `3 gün önce`, falling back to a date. */
 export function fmtAgo(iso: string | number, now = Date.now()): string {
   const timestamp = typeof iso === "number" ? iso : Date.parse(iso);

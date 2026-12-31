@@ -237,6 +237,46 @@ pub async fn stream_info_set(
 }
 
 #[tauri::command]
+pub async fn profile(app: AppHandle, state: State<'_, AppState>) -> Res<Profile> {
+    auth::check_unauthorized(&app, state.kick.profile().await).await
+}
+
+#[tauri::command]
+pub async fn profile_set(app: AppHandle, state: State<'_, AppState>, profile: Profile) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.set_profile(&profile).await).await
+}
+
+/// The picture is the call's raw body. A panel's may move (GIF).
+#[tauri::command]
+pub async fn picture_upload(app: AppHandle, state: State<'_, AppState>, request: tauri::ipc::Request<'_>) -> Res<String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(ApiError::invalid("picture bytes expected"));
+    };
+    let moving = request.headers().get("x-moving").is_some();
+    auth::check_unauthorized(&app, state.kick.upload_picture(bytes.clone(), moving).await).await
+}
+
+#[tauri::command]
+pub async fn picture_set(app: AppHandle, state: State<'_, AppState>, place: String, upload: String) -> Res<Option<String>> {
+    auth::check_unauthorized(&app, state.kick.set_picture(&place, &upload).await).await
+}
+
+#[tauri::command]
+pub async fn panel_save(app: AppHandle, state: State<'_, AppState>, slug: String, draft: PanelDraft) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.save_panel(&slug, &draft).await).await
+}
+
+#[tauri::command]
+pub async fn panel_delete(app: AppHandle, state: State<'_, AppState>, id: u64) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.delete_panel(id).await).await
+}
+
+#[tauri::command]
+pub async fn panels_order(app: AppHandle, state: State<'_, AppState>, ids: Vec<u64>) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.order_panels(&ids).await).await
+}
+
+#[tauri::command]
 pub async fn redemptions(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<RedemptionList> {
     auth::check_unauthorized(&app, state.kick.redemptions(&slug).await).await
 }

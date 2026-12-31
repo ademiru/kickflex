@@ -43,6 +43,8 @@ export function useArrange(order: readonly string[], commit: (next: string[]) =>
 
   const pieces = () => [...box.current!.querySelectorAll<HTMLElement>("[data-piece]")];
   const measure = () => {
+    // Its last notice may come just after the panel has gone.
+    if (!box.current) return;
     last.current = new Map(pieces().map((el) => [el.dataset.piece!, boxOf(el)]));
   };
 

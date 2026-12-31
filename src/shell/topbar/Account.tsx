@@ -4,10 +4,12 @@ import { t } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { kickUrl, openExternal } from "../../state/actions";
 import { auth, retrySession, signIn, signOut, useAuthReady, useMe } from "../../state/auth";
+import { themeNames } from "../../state/themes";
 import { prefs, usePref } from "../../state/prefs";
+import { editChannel } from "../../state/channelEditor";
 import { navigate } from "../../state/router";
 import { enterStreamer } from "../../state/view";
-import { Avatar } from "../../ui/common";
+import { Avatar, IconButton } from "../../ui/common";
 import { Segmented } from "../../ui/form";
 import { Icon, type IconName } from "../../ui/Icon";
 import { openMenu } from "../../ui/Menu";
@@ -15,29 +17,28 @@ import { Popover } from "../../ui/Popover";
 
 function Panel({ me, anchor, onClose }: { me: Me; anchor: HTMLElement; onClose: () => void }) {
   const theme = usePref("theme");
-  const item = (icon: IconName, name: string, about: string | null, run: () => void) => (
-    <button type="button" onClick={() => { onClose(); run(); }}>
-      <Icon name={icon} size={18} />
-      <span><b>{name}</b>{about && <span>{about}</span>}</span>
-    </button>
+  const go = (run: () => void) => () => { onClose(); run(); };
+  const tile = (icon: IconName, name: string, run: () => void) => (
+    <button type="button" onClick={go(run)}><Icon name={icon} size={20} />{name}</button>
   );
   return (
     <Popover anchor={anchor} onClose={onClose} side="bottom" align="end" className="acct" label={t("Account", "Hesap")}>
       <header>
-        <Avatar src={me.avatar} name={me.username} size={44} />
+        <Avatar src={me.avatar} name={me.username} size={52} />
         <div><h2>{me.username}</h2><p>kick.com/{me.slug}</p></div>
+        <IconButton variant="glyph" icon="external" aria-label={t("Profile on kick.com", "kick.com'daki profilim")} tip={t("Profile on kick.com", "kick.com'daki profilim")} onClick={go(() => openExternal(kickUrl(me.slug)))} />
       </header>
-      <div className="acct-items">
-        {item("tv", t("My channel", "Kanalım"), null, () => navigate({ name: "channel", slug: me.slug }))}
-        {item("chat", t("Streamer mode", "Yayıncı modu"), t("Your chat, requests and events", "Kendi sohbetin, istekler ve etkinlikler"), () => enterStreamer(me.slug))}
-        {item("external", t("Profile on kick.com", "kick.com'daki profilim"), null, () => openExternal(kickUrl(me.slug)))}
+      <div className="acct-tiles">
+        {tile("tv", t("My channel", "Kanalım"), () => navigate({ name: "channel", slug: me.slug }))}
+        {tile("sliders", t("Edit channel", "Düzenle"), () => editChannel())}
+        {tile("chat", t("Streamer mode", "Yayıncı modu"), () => enterStreamer(me.slug))}
       </div>
       <div className="acct-theme">
         <span>{t("Theme", "Tema")}</span>
         <Segmented label={t("Theme", "Tema")} value={theme} onChange={(theme) => prefs.set({ theme })}
-          options={[["kick", "Kick"], ["oled", "OLED"], ["rust", t("Rust", "Pas")]]} />
+          options={themeNames} />
       </div>
-      <div className="acct-items">{item("logout", t("Sign out", "Çıkış yap"), null, () => void signOut())}</div>
+      <button type="button" className="acct-out" onClick={go(() => void signOut())}><Icon name="logout" size={17} />{t("Sign out", "Çıkış yap")}</button>
     </Popover>
   );
 }
@@ -54,7 +55,7 @@ export function AccountButton() {
       <>
         <button type="button" className="tb-account" data-tip={me.username} data-tip-side="bottom" aria-haspopup="dialog" aria-expanded={!!anchor}
           aria-label={t(`Account: ${me.username}`, `Hesap: ${me.username}`)} onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
-          <Avatar src={me.avatar} name={me.username} size={34} />
+          <Avatar src={me.avatar} name={me.username} size={28} />
         </button>
         {anchor && <Panel me={me} anchor={anchor} onClose={close} />}
       </>

@@ -1,13 +1,10 @@
 import { fmtClock } from "../lib/format";
 import { t } from "../lib/i18n";
-import { clearFinished, pauseGrab, reveal, stopGrab, useGrabs } from "../state/grabs";
+import { clearFinished, fileSize, isActive, openFile, pauseGrab, reveal, stopGrab, useGrabs } from "../state/grabs";
 import { IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
 import { closePanel } from "./panels";
-
-const size = (b: number) =>
-  b >= 1e9 ? `${(b / 1e9).toFixed(2).replace(".", t(".", ","))} GB` : `${Math.round(b / 1e6)} MB`;
 
 export function Grabs({ anchor }: { anchor: DOMRect }) {
   const list = useGrabs();
@@ -15,12 +12,13 @@ export function Grabs({ anchor }: { anchor: DOMRect }) {
   return (
     <Popover anchor={anchor} onClose={closePanel} className="grabs" label={t("Recordings and downloads", "Kayıtlar ve indirmeler")}>
       <header className="panel-head">
-        <h2>{t("Recordings and downloads", "Kayıtlar ve indirmeler")}</h2>
+        <h2>{t("Saved", "Kaydedilenler")}</h2>
         {finished && (
           <button type="button" className="link" onClick={clearFinished}>
             {t("Clear finished", "Bitenleri kaldır")}
           </button>
         )}
+        <IconButton variant="glyph" icon="close" tip={t("Close", "Kapat")} tipKey="Esc" onClick={closePanel} />
       </header>
       <div className="grab-list">
         {list.length === 0 && (
@@ -30,13 +28,17 @@ export function Grabs({ anchor }: { anchor: DOMRect }) {
           </div>
         )}
         {list.map((g) => {
-          const active = g.state === "running" || g.state === "paused";
+          const active = isActive(g);
           const status =
             g.state === "failed"
               ? t("Save failed", "Kaydedilemedi")
-              : `${g.state === "paused" ? t("Paused · ", "Duraklatıldı · ") : ""}${fmtClock(g.seconds)}${g.total && active ? ` / ${fmtClock(g.total)}` : ""} · ${size(g.bytes)}`;
+              : g.state === "finishing" ? t("Finishing the MP4…", "MP4 hazırlanıyor…")
+              : `${g.state === "paused" ? t("Paused · ", "Duraklatıldı · ") : ""}${fmtClock(g.seconds)}${g.total && active ? ` / ${fmtClock(g.total)}` : ""} · ${fileSize(g.bytes)}`;
           return (
-            <div key={g.id} className="grab">
+            <div key={g.id} className="grab" data-live={active && g.kind === "live" ? "" : undefined}>
+              {g.state === "done" && g.path ? (
+                <button type="button" className="grab-art" aria-label={t(`Watch ${g.title || g.slug}`, `İzle: ${g.title || g.slug}`)} data-tip={t("Watch", "İzle")} onClick={() => openFile(g.path!)}><Icon name="play" size={16} /></button>
+              ) : <span className="grab-art"><Icon name={g.state === "failed" ? "rules" : g.kind === "live" ? "record" : "download"} size={16} /></span>}
               <div className="field-text">
                 <span className="grab-title">{g.title || g.slug}</span>
                 <span className="field-hint tnum">
@@ -44,7 +46,7 @@ export function Grabs({ anchor }: { anchor: DOMRect }) {
                 </span>
                 {active && g.total && <span className="grab-bar" style={{ ["--p" as string]: String(Math.min(1, g.seconds / g.total)) }} />}
               </div>
-              {active && (
+              {active && g.state !== "finishing" && (
                 <>
                   <IconButton
                     variant="glyph"

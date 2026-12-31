@@ -20,7 +20,7 @@ import { prefs } from "./prefs";
 import { redemptionSeen } from "./redemptions";
 
 export type Row =
-  | { kind: "msg"; id: string; m: ChatMessage; deleted?: boolean; fate?: Fate; odd: boolean }
+  | { kind: "msg"; id: string; m: ChatMessage; /** Came while chat raced: it stands there at once. */ racing?: boolean; deleted?: boolean; fate?: Fate; odd: boolean }
   | { kind: "sys"; id: string; text: string; link?: { label: string; slug: string } }
   | ActivityRow
   | ModRow;
@@ -143,15 +143,29 @@ function createRoom(id: number) {
 
   let queue: Op[] = [];
   let frame = 0;
+  let gate = 0;
+  let flushedAt = -Infinity;
+  /** A racing chat is laid out five times a second, not once for every message. A calm one never waits. */
+  const GATHER_MS = 200;
 
+  const paint = () => {
+    gate = 0;
+    if (!frame) frame = requestAnimationFrame(flush);
+  };
   function enqueue(op: Op) {
     queue.push(op);
-    if (!frame && historyDone) frame = requestAnimationFrame(flush);
+    if (frame || gate || !historyDone) return;
+    const wait = flushedAt + GATHER_MS - performance.now();
+    if (wait > 0) gate = window.setTimeout(paint, wait);
+    else paint();
   }
 
   function flush() {
     frame = 0;
     if (!queue.length) return;
+    const now = performance.now();
+    const racing = now - flushedAt < GATHER_MS * 1.5;
+    flushedAt = now;
     const ops = queue;
     queue = [];
     const s = chat.get();
@@ -163,6 +177,7 @@ function createRoom(id: number) {
         if (retained.has(row.id)) continue;
         retained.set(row.id, 1);
         const fate = gone.get(row.id);
+        if (row.kind === "msg" && racing) row = { ...row, racing };
         if (row.kind === "msg" && fate) row = { ...row, deleted: true, fate };
         if (row.kind === "msg" && !row.deleted) feed.capture(row.m);
         if (row.kind === "activity") row.parts = feed.captureActivity(row.id, row.a, row.at);
@@ -414,7 +429,8 @@ function createRoom(id: number) {
       kept = t.channelId;
     }
     if (frame) cancelAnimationFrame(frame);
-    frame = 0;
+    window.clearTimeout(gate);
+    frame = gate = 0;
     historyDone = false;
     chat.set({
       target: t,
@@ -449,7 +465,7 @@ function createRoom(id: number) {
       .finally(() => {
         if (my !== seq) return;
         historyDone = true;
-        if (queue.length) frame = requestAnimationFrame(flush);
+        if (queue.length) paint();
         api.chatJoin(t.channelId, t.chatroomId).catch((e: unknown) => {
           if (my === seq) {
             chat.set({ status: "offline" });

@@ -41,7 +41,9 @@ export function PanelEdge({ panel, side }: { panel: "sidebar" | "chat"; side: Si
       let next = width;
       const move = (ev: PointerEvent) => {
         next = clamp(width + direction * (ev.clientX - e.clientX) / scale);
-        parent.style.width = `${next}px`;
+        // The top bar keeps in step with the sidebar.
+        if (chat) parent.style.width = `${next}px`;
+        else parent.closest<HTMLElement>(".app")?.style.setProperty("--sidebar", `${next}px`);
       };
       edge.setPointerCapture(e.pointerId);
       edge.addEventListener("pointermove", move);

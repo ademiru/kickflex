@@ -78,7 +78,12 @@ const kickIcons = {
 // Desktop-only actions use the client's 16px outline grid.
 const S = (d: string) => <path d={d} />;
 const desktopIcons = {
-  microphone: <><rect x="5" y="1" width="6" height="9" rx="3" /><path strokeWidth="1.1" d="M5.3 4h1.4m-1.4 2h1.4M10.7 4H9.3m1.4 2H9.3" />{S("M2.6 7.4a5.4 5.4 0 0 0 10.8 0M8 12.8V15M5.8 15h4.4")}</>,
+  // Drawn as one family for the message box: the same line, the same height.
+  microphone: <><rect x="5.6" y="1.7" width="4.8" height="8" rx="2.4" />{S("M3.2 7.6a4.8 4.8 0 0 0 9.6 0M8 12.4v2.1")}</>,
+  emote: <><circle cx="8" cy="8" r="6.2" />{S("M5.2 9.4a3.2 3.2 0 0 0 5.6 0")}<g fill="currentColor" stroke="none"><circle cx="5.9" cy="6.4" r=".95" /><circle cx="10.1" cy="6.4" r=".95" /></g></>,
+  at: <><circle cx="8" cy="8" r="2.6" />{S("M10.6 5.4v3.3a1.85 1.85 0 0 0 3.7 0V8A6.3 6.3 0 1 0 11.6 13.2")}</>,
+  pencil: S("M9.7 3.6 12.4 6.3M3 13l.6-2.9 7.1-7.1a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L5.9 12.4z"),
+  sendUp: S("M8 13V3.2M3.9 7.2 8 3.1l4.1 4.1"),
   broadcast: <><circle cx="8" cy="8" r="1.65" fill="currentColor" stroke="none" />{S("M4.9 5a4.3 4.3 0 0 0 0 6m6.2-6a4.3 4.3 0 0 1 0 6M3 3a7.1 7.1 0 0 0 0 10M13 3a7.1 7.1 0 0 1 0 10")}</>,
   grip: (
     <g fill="currentColor" stroke="none">

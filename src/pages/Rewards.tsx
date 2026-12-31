@@ -19,6 +19,7 @@ import { toast } from "../state/toasts";
 import { useXpStats } from "../state/xpHistory";
 import { Button, EmptyState, ErrorState, Img, PageHeader, Section, Skel, useNow } from "../ui/common";
 import { Switch } from "../ui/form";
+import { LevelGem } from "../shell/topbar/LevelGem";
 import { Icon } from "../ui/Icon";
 import { Page } from "./shared";
 
@@ -59,7 +60,7 @@ function Level() {
   return (
     <section className="rw-level">
       <div className="rw-level-top">
-        {d?.badge ? <Img src={d.badge} className="rw-level-badge" /> : <Skel w={52} h={52} r={12} />}
+        {d ? <LevelGem level={d.level} badge={d.badge} size={64} share={xp + left > 0 ? xp / (xp + left) : null} /> : <Skel w={52} h={52} r={12} />}
         <div>
           <span className="rw-kicker">{t("Kick level", "Kick seviyesi")}</span>
           <strong className="rw-level-num tnum">{d?.level ?? "—"}</strong>

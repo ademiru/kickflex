@@ -7,6 +7,7 @@ import { player, setFullscreen, setTheater, togglePip } from "../../state/player
 import { prefs } from "../../state/prefs";
 import { refresh } from "../../state/refresh";
 import { navigate, type Route } from "../../state/router";
+import { THEMES } from "../../state/themes";
 import { reopenTab } from "../../state/tabs";
 import { enterStreamer, toggleChat } from "../../state/view";
 import type { IconName } from "../../ui/Icon";
@@ -68,7 +69,7 @@ export function commands(slug: string | null): Command[] {
     settings("filters", "Filters", "Filtreler"),
     settings("app", "App and connection", "Uygulama ve bağlantı"),
   );
-  for (const [theme, en, tr] of [["kick", "Kick", "Kick"], ["oled", "OLED", "OLED"], ["rust", "Rust", "Pas"]] as const) {
+  for (const [theme, en, tr] of THEMES) {
     if (theme !== p.theme) list.push(command(`theme:${theme}`, "sliders", `Theme: ${en}`, `Tema: ${tr}`, () => prefs.set({ theme })));
   }
   list.push(me

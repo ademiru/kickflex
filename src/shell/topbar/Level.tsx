@@ -9,25 +9,13 @@ import { navigate } from "../../state/router";
 import { chestName, useRewards } from "../../state/rewards";
 import { recordXp, useXpStats } from "../../state/xpHistory";
 import { refreshProgress, useXpSession } from "../../state/xpSession";
-import { Button, IconButton, Img } from "../../ui/common";
+import { Button, IconButton } from "../../ui/common";
 import { Icon } from "../../ui/Icon";
 import { Popover } from "../../ui/Popover";
 import { OpenChest } from "../OpenChest";
+import { LevelGem } from "./LevelGem";
 
 const useLevel = (id: number | undefined) => useQuery(id ? `level:${id}` : null, api.viewerLevel, 60_000);
-
-/** The level's own badge inside the way to the next one. */
-function BadgeRing({ badge, share, failed }: { badge: string | null | undefined; share: number | null; failed: boolean }) {
-  return (
-    <span className="lvl-ring">
-      <svg viewBox="0 0 36 36" aria-hidden="true">
-        <circle cx="18" cy="18" r="16" />
-        {share !== null && <circle cx="18" cy="18" r="16" pathLength={100} strokeDasharray={`${Math.max(1, share * 100)} 100`} />}
-      </svg>
-      {badge ? <Img src={badge} /> : <Icon name={failed ? "refresh" : "stats"} size={16} />}
-    </span>
-  );
-}
 
 function Panel({ anchor, onClose, viewer }: { anchor: HTMLElement; onClose: () => void; viewer: number }) {
   const level = useLevel(viewer);
@@ -44,7 +32,7 @@ function Panel({ anchor, onClose, viewer }: { anchor: HTMLElement; onClose: () =
   return (
     <Popover anchor={anchor} onClose={onClose} side="bottom" align="end" className="lvl-panel" label={label}>
       <header>
-        <BadgeRing badge={level.data?.badge} share={share} failed={!!level.error} />
+        {level.data ? <LevelGem level={level.data.level} share={share} badge={level.data.badge} size={76} /> : <Icon name="refresh" size={22} />}
         <div>
           <h2 className="tnum">{t(`Level ${level.data?.level ?? "—"}`, `Seviye ${level.data?.level ?? "—"}`)}</h2>
           <p className="tnum">{left !== null
@@ -53,6 +41,12 @@ function Panel({ anchor, onClose, viewer }: { anchor: HTMLElement; onClose: () =
         </div>
         <IconButton variant="glyph" icon="refresh" tip={t("Read again from Kick", "Kick'ten yeniden oku")} disabled={level.loading} onClick={playing ? refreshProgress : level.reload} />
       </header>
+      {share !== null && level.data && (
+        <div className="lvl-way tnum">
+          <progress max={1} value={share} aria-label={t("Way to the next level", "Sonraki seviyeye yol")} />
+          <span>{fmtInt(xp!)} / {fmtInt(xp! + left!)} XP</span><b>{t(`Level ${level.data.level + 1}`, `Seviye ${level.data.level + 1}`)}</b>
+        </div>
+      )}
       <dl>
         <div><dt>{t("Today", "Bugün")}</dt><dd className="tnum">+{fmtInt(stats.today)} XP</dd></div>
         <div><dt>{t("This stream", "Bu yayın")}</dt><dd className="tnum">{playing || total ? `+${fmtInt(total)} XP` : "—"}</dd></div>
@@ -103,7 +97,7 @@ export function LevelButton() {
     <>
       <button type="button" className="lvl" aria-haspopup="dialog" aria-expanded={!!anchor} aria-label={`${name} · ${state}`}
         data-tip={`${name} · ${state}`} data-tip-side="bottom" onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
-        <BadgeRing badge={data?.badge} share={xp !== null && left !== null && xp + left > 0 ? xp / (xp + left) : null} failed={!!error} />
+        {data ? <LevelGem level={data.level} badge={data.badge} size={32} share={xp !== null && left !== null && xp + left > 0 ? xp / (xp + left) : null} /> : <Icon name="refresh" size={18} />}
         <span className="lvl-text tnum"><b>{name}</b><span data-on={earned || ready.length ? "" : undefined}>{state}</span></span>
       </button>
       {anchor && <Panel anchor={anchor} onClose={close} viewer={viewer} />}

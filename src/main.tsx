@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { initUpdates } from "./state/updates";
+import { hello } from "./lib/hello";
 import { language } from "./lib/i18n";
 import App from "./App";
 import "./styles/tokens.css";
@@ -18,10 +19,12 @@ import "./styles/rewards.css";
 import "./styles/following.css";
 import "./multi/multi.css";
 import "./chat/frames.css";
+import "./holiday/holiday.css";
 import "./styles/motion.css";
 
 document.documentElement.lang = language;
 void initUpdates();
+hello();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

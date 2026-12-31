@@ -1,0 +1,26 @@
+.gem { flex: none; display: block; overflow: visible; }
+.gem .img { width: 100%; height: 100%; background: none; }
+.gem .img img { object-fit: contain; }
+.gem-glass { fill: color-mix(in srgb, var(--gem) 17%, #0a0b0d); }
+.gem-rim { fill: none; stroke: var(--gem); stroke-width: 2.2; stroke-linejoin: round; }
+.gem-depth { transform: translateY(var(--depth)); transition: transform 1100ms cubic-bezier(0.3, 0.1, 0.15, 1); }
+/* The same water as the front wave, placed without a group around it. */
+.gem-line { translate: 0 var(--depth); transition: translate 1100ms cubic-bezier(0.3, 0.1, 0.15, 1); }
+.gem-front { fill: var(--gem); }
+.gem-back { fill: var(--gem-edge); translate: 7px -1.6px; }
+.gem-drop { fill: var(--gem); opacity: 0; }
+/* The number is light over the glass and dark in the water; the line between them is the water's own. */
+.gem text { font: 800 17px var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.gem-over { fill: color-mix(in srgb, var(--gem) 55%, #fff); }
+.gem-under { fill: #0a0b0d; }
+
+/* It moves for a reason and for a moment, then costs nothing again. */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-pour], .lvl:hover, .lvl-panel header:hover, .rw-level:hover) .gem-front,
+  :is([data-pour], .lvl:hover, .lvl-panel header:hover, .rw-level:hover) .gem-back { animation: gem-wave 1100ms linear 3; }
+  .gem:has([data-pour]) .gem-line, :is(.lvl:hover, .lvl-panel header:hover, .rw-level:hover) .gem .gem-line { animation: gem-wave 1100ms linear 3; }
+  :is([data-pour], .lvl:hover, .lvl-panel header:hover, .rw-level:hover) .gem-back { animation-direction: reverse; animation-duration: 1650ms; animation-iteration-count: 2; }
+  [data-pour] .gem-drop { animation: gem-drop 420ms cubic-bezier(0.5, 0, 0.9, 0.5) 60ms; }
+}
+@keyframes gem-wave { from { transform: none; } to { transform: translateX(-20px); } }
+@keyframes gem-drop { from { opacity: 1; transform: translateY(-4px); } to { opacity: 1; transform: translateY(calc(var(--depth) + 3px)); } }

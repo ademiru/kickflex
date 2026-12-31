@@ -48,19 +48,21 @@ export function Segmented<T extends string | number>({
   label,
 }: {
   value: T;
-  options: readonly (readonly [T, string])[];
+  /** With a drawing each choice is a small picture of what it does. */
+  options: readonly (readonly [T, string, ReactNode?])[];
   onChange: (v: T) => void;
   label: string;
 }) {
+  const known = options.some(([v]) => v === value);
   return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => (
+    <div className={options.some((o) => o[2]) ? "segmented pictured" : "segmented"} role="radiogroup" aria-label={label}>
+      {options.map(([v, text, art], i) => (
         <button
           key={v}
           type="button"
           role="radio"
           aria-checked={v === value}
-          tabIndex={v === value ? 0 : -1}
+          tabIndex={(known ? v === value : !i) ? 0 : -1}
           onKeyDown={(e) => {
             if (e.altKey || e.ctrlKey || e.metaKey) return;
             const buttons = e.currentTarget.parentElement!.children;
@@ -80,7 +82,7 @@ export function Segmented<T extends string | number>({
           data-active={v === value ? "" : undefined}
           onClick={() => onChange(v)}
         >
-          {text}
+          {art}{text}
         </button>
       ))}
     </div>
@@ -95,6 +97,7 @@ export function Range({
   format,
   label,
   onChange,
+  onDone,
 }: {
   value: number;
   min: number;
@@ -103,8 +106,10 @@ export function Range({
   format: (v: number) => string;
   label: string;
   onChange: (v: number) => void;
+  /** Once, when it is let go. */
+  onDone?: (v: number) => void;
 }) {
-  const real = (v: number) => Math.round((min + v * (max - min)) / step) * step;
+  const real = (v: number) => Number((Math.round((min + v * (max - min)) / step) * step).toFixed(3));
   return (
     <div className="range">
       <Slider
@@ -112,7 +117,8 @@ export function Range({
         className="slider-knobbed"
         value={(value - min) / (max - min)}
         step={step / (max - min)}
-        onInput={(v) => onChange(Number(real(v).toFixed(3)))}
+        onInput={(v) => onChange(real(v))}
+        onCommit={onDone && ((v) => onDone(real(v)))}
       />
       <span className="range-value tnum">{format(value)}</span>
     </div>

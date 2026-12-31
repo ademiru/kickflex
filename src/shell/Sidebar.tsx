@@ -5,6 +5,9 @@ import { PanelEdge } from "../ui/PanelEdge";
 import type { FollowedLive, LiveCard } from "../api/types";
 import { useDiscoveryStreams } from "../browse/useStreams";
 import { useRewards } from "../state/rewards";
+import { Tree } from "../holiday/art";
+import { useHoliday } from "../holiday/holiday";
+import { Snow } from "../holiday/Snow";
 import { reordered } from "../lib/arrange";
 import { fmtCompact, fmtInt, uptime } from "../lib/format";
 import { locale, t } from "../lib/i18n";
@@ -42,17 +45,12 @@ const partMenu = (id: RailPlace | RailPart, name: string) => (e: MouseEvent<HTML
   ], { point: { x: e.clientX, y: e.clientY } });
 };
 
-/** Where each page stands: two large tiles share a row by the length of their words, the rest share the tray. */
+/** Where each page stands: the large tiles share a row equally, the rest share the tray. */
 function slots(ids: readonly RailPlace[]) {
-  const large = ids.slice(0, LARGE);
-  const words = large.map((id) => PLACES[id].short.length + 5);
-  const sum = words.reduce((a, b) => a + b, 0);
-  let at = 0;
   return ids.map((_, i) => {
-    const b = i < LARGE ? words[i] / sum : 1 / (ids.length - LARGE);
-    const a = i < LARGE ? at : (i - LARGE) * b;
-    if (i < LARGE) at += b;
-    return { "--a": a, "--b": b } as CSSProperties;
+    const large = i < LARGE;
+    const b = 1 / (large ? Math.min(LARGE, ids.length) : ids.length - LARGE);
+    return { "--a": (large ? i : i - LARGE) * b, "--b": b } as CSSProperties;
   });
 }
 
@@ -293,13 +291,14 @@ const Retry = ({ run }: { run: () => void }) => (
 /** Height of a heading; also in sidebar.css. */
 const HEAD_PX = 32;
 
-export function Sidebar() {
+export function Sidebar({ leaving }: { leaving: boolean }) {
   const compact = usePref("sidebarCompact");
   const route = useRoute();
-  const activeSlug = route.name === "channel" ? route.slug : null;
+  const activeSlug = route.name === "channel" || route.name === "profile" ? route.slug : null;
   const pinned = useStore(library, (s) => s.pinned);
   const spotlight = usePref("sidebarSpotlight");
   const slim = usePref("sidebarSlim");
+  const holiday = useHoliday();
   const canFind = usePref("sidebarFind") && !compact;
   const all = usePref("sidebarParts");
   const hidden = usePref("sidebarHidden");
@@ -309,7 +308,6 @@ export function Sidebar() {
   const followed = useFollowed();
   const [query, setQuery] = useState("");
   const find = canFind ? query.trim() : "";
-  const [panel, setPanel] = useState<HTMLElement | null>(null);
 
   const hasFollows = followed.loading || !!followed.error || !!followed.data?.length;
   const folded = chosen ?? (hasFollows ? ["suggested"] : []);
@@ -416,9 +414,10 @@ export function Sidebar() {
   };
 
   return (
-    <div className="rail-wrap" data-compact={compact ? "" : undefined}>
+    <div className="rail-wrap" data-leaving={leaving ? "" : undefined} inert={leaving} data-compact={compact ? "" : undefined} data-popover-anchor={editing ? "" : undefined}>
       {!compact && <PanelEdge panel="sidebar" side="left" />}
-      <nav className="sidebar" ref={setPanel} lang={locale} aria-label={t("Navigation", "Gezinme")} data-slim={slim ? "" : undefined}>
+      <nav className="sidebar" lang={locale} aria-label={t("Navigation", "Gezinme")} data-slim={slim ? "" : undefined}>
+        {holiday && <Snow per={6_500} />}
         <Places />
 
         <div className="rail-scroll" ref={arrange.box} data-arranging={arrange.held ? "" : undefined}>
@@ -456,6 +455,7 @@ export function Sidebar() {
               </Fragment>
             );
           })}
+          {holiday && !find && !arrange.held && <div className="rail-tree"><Tree width={compact ? 40 : 100} /></div>}
         </div>
 
         <div className="rail-foot">
@@ -477,7 +477,7 @@ export function Sidebar() {
           </button>
         </div>
       </nav>
-      {editing && panel && <RailEditor anchor={panel} />}
+      {editing && <RailEditor />}
     </div>
   );
 }

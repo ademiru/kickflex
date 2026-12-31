@@ -36,17 +36,20 @@ export function Slider({
   marks?: readonly number[];
 }) {
   const el = useRef<HTMLDivElement | null>(null);
+  // Where it was when taken hold of: what it changes may move it.
+  const held = useRef<DOMRect | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
 
   const at = (e: PointerEvent) => {
-    const r = el.current!.getBoundingClientRect();
+    const r = held.current ?? el.current!.getBoundingClientRect();
     return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   };
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    held.current = el.current!.getBoundingClientRect();
     const v = at(e);
     setDrag(v);
     onInput?.(v);
@@ -63,6 +66,7 @@ export function Slider({
   const up = (e: PointerEvent<HTMLDivElement>) => {
     if (drag === null) return;
     const v = at(e);
+    held.current = null;
     setDrag(null);
     onCommit?.(v);
   };
@@ -109,7 +113,7 @@ export function Slider({
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
-      onPointerCancel={() => setDrag(null)}
+      onPointerCancel={() => { held.current = null; setDrag(null); }}
       onPointerLeave={() => setHover(null)}
       onKeyDown={key}
     >

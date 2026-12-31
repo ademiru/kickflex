@@ -13,7 +13,10 @@ export type Route =
   | { name: "clips" }
   | { name: "rewards" }
   | { name: "multi" }
-  | { name: "channel"; slug: string };
+  /** Watching it. */
+  | { name: "channel"; slug: string }
+  /** Its own page: cover, about, broadcasts and clips. */
+  | { name: "profile"; slug: string };
 
 type Entry = { route: Route; key: number; scroll: number };
 /** A tab keeps its own pages, as in a browser. */

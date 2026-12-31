@@ -3,12 +3,18 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { fmtClock } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
-import { useGrabs } from "../state/grabs";
-import { prefs } from "../state/prefs";
+import { SEASON } from "../lib/season";
+import { toast } from "../state/toasts";
+import { grabs, isActive, useGrabs } from "../state/grabs";
+import { prefs, usePref } from "../state/prefs";
 import { updates, updateNow } from "../state/updates";
 import { refresh, refreshing } from "../state/refresh";
-import wordmark from "../assets/wordmark.svg";
+import { inRed, wordmark } from "./brand";
+import { RailToggle } from "./RailToggle";
+import { LiveNow } from "./topbar/LiveNow";
 import { navigate, pagesAhead, travel, useNav } from "../state/router";
+import { useHoliday } from "../holiday/holiday";
+import { Snow } from "../holiday/Snow";
 import { IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
@@ -21,8 +27,20 @@ import { LevelButton } from "./topbar/Level";
 
 const win = getCurrentWindow();
 
-/** The name; its second K lends its arm to the F, as in the logo. It keeps its own colors in every theme. */
+/** A recording would end with the window, so that is asked about first. */
+function close() {
+  if (!grabs.get().list.some(isActive)) return void win.close();
+  toast(t("A recording or download is still running.", "Süren bir kayıt veya indirme var."), { label: t("Close anyway", "Yine de kapat"), run: () => void win.close() }, 8000);
+}
+
+const picture = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+const usual = picture(wordmark);
+/** FLEX in Christmas red, lit and shaded like the green. */
+const festive = picture(inRed(wordmark));
+
+/** The name; its second K lends its arm to the F, as in the logo. It keeps its own colors in every other theme. */
 function Wordmark() {
+  const noel = usePref("theme") === "noel" && SEASON;
   return (
     <button
       className="rk-brand"
@@ -30,7 +48,7 @@ function Wordmark() {
       aria-label={t("KickFlex home", "KickFlex ana sayfa")}
       onClick={() => navigate({ name: "home" })}
     >
-      <img src={wordmark} alt="" width={103} height={18} draggable={false} />
+      <img src={noel ? festive : usual} alt="" width={154.5} height={27} draggable={false} />
     </button>
   );
 }
@@ -70,7 +88,7 @@ export function WindowControls() {
       >
         <Icon name={maximized ? "restore" : "maximize"} size={14} />
       </button>
-      <button type="button" className="winbtn winbtn-close" aria-label={t("Close", "Kapat")} onClick={() => void win.close()}>
+      <button type="button" className="winbtn winbtn-close" aria-label={t("Close", "Kapat")} onClick={close}>
         <Icon name="close" size={14} />
       </button>
     </div>
@@ -99,7 +117,7 @@ function Travel({ way, can }: { way: -1 | 1; can: boolean }) {
 /** What is being recorded or downloaded, wherever you are. */
 function Saving() {
   const list = useGrabs();
-  const active = list.filter((g) => g.state === "running" || g.state === "paused");
+  const active = list.filter(isActive);
   if (!list.length) return null;
   const live = active.find((g) => g.kind === "live");
   const first = live ?? active[0];
@@ -140,20 +158,17 @@ function RefreshButton() {
 
 export function TopBar() {
   const nav = useNav();
-  const sidebarOpen = useStore(prefs, (s) => s.sidebarOpen);
+  // Over an open sidebar the name takes the sidebar's width, and what follows starts with the page.
+  const rail = useStore(prefs, (s) => s.sidebarOpen && !s.sidebarCompact);
+  const holiday = useHoliday();
   return (
     <header className="topbar tb" data-tauri-drag-region>
+      {holiday && <Snow per={3_600} />}
       <div className="tb-side" data-tauri-drag-region>
-        <IconButton
-          variant="glyph"
-          icon="sidebar"
-          className="tb-btn"
-          aria-expanded={sidebarOpen}
-          tip={sidebarOpen ? t("Hide sidebar", "Kenar çubuğunu gizle") : t("Show sidebar", "Kenar çubuğunu göster")}
-          tipSide="bottom"
-          onClick={() => prefs.set({ sidebarOpen: !sidebarOpen })}
-        />
-        <Wordmark />
+        <div className="tb-home" data-rail={rail ? "" : undefined} data-tauri-drag-region>
+          <RailToggle />
+          <Wordmark />
+        </div>
         <div className="tb-travel">
           <Travel way={-1} can={!!(nav & 1)} />
           <Travel way={1} can={!!(nav & 2)} />
@@ -164,10 +179,11 @@ export function TopBar() {
       <div className="tb-side tb-end" data-tauri-drag-region>
         <Update />
         <Saving />
+        <LiveNow />
         <div className="tb-group">
           <InboxButton />
           <IconButton variant="glyph" icon="settings" className="tb-btn" data-popover-anchor="" aria-keyshortcuts="Control+," tipKey="Ctrl ,"
-            tip={t("Settings", "Ayarlar")} tipSide="bottom" onClick={(e) => openSettings(e.currentTarget, "view")} />
+            tip={t("Settings", "Ayarlar")} tipSide="bottom" onClick={(e) => openSettings(e.currentTarget, null)} />
         </div>
         <LevelButton />
         <AccountButton />

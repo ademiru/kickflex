@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { roleLabel } from "../chat/Badges";
 import { FRAMES } from "../chat/frames";
 import { minutesText } from "../chat/modActions";
@@ -7,12 +7,12 @@ import { language, locale, t, type Language } from "../lib/i18n";
 import { load, save } from "../lib/storage";
 import { useStore } from "../lib/store";
 import { copyText } from "../state/actions";
-import { useGrabs } from "../state/grabs";
+import { isActive, useGrabs } from "../state/grabs";
 import { BOOKMARK } from "../state/kickLinks";
 import { hideCategory, hideChannel, library } from "../state/library";
 import { NOTIFICATION_DEFAULTS, notifications } from "../state/notifications";
 import { picture, PICTURE_DEFAULTS } from "../state/player";
-import { prefs } from "../state/prefs";
+import { prefs, usePref, type Prefs } from "../state/prefs";
 import { appVersion, showWhatsNew } from "../state/whatsNew";
 import { LOOK_KEYS } from "../state/playerLook";
 import { toast } from "../state/toasts";
@@ -20,15 +20,22 @@ import { IconButton } from "../ui/common";
 import { Chips, Field, FieldSearch, Group, Segmented, Switch, WordList } from "../ui/form";
 import { Icon, type IconName } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
+import { holidayLabel } from "../holiday/holiday";
+import { SEASON } from "../lib/season";
+import { themeNames } from "../state/themes";
 import { FontPicker } from "./FontPicker";
 import { Grabs } from "./Grabs";
 import { NetworkSettings } from "./NetworkSettings";
 import { NotificationSettings } from "./NotificationSettings";
 import { RAIL_KEYS } from "./RailEditor";
+import { discordReady } from "../state/discord";
+import { ThemeArt } from "./ThemeArt";
 import { closePanel, editSidebar, panels, type SettingsTab } from "./panels";
 import { MomentsPanel } from "./Moments";
 import { LookFields, PlayerLookPanel } from "./PlayerLook";
 import { PlayerPanel } from "./PlayerPanel";
+import { Recorder } from "./Recorder";
+import { Sketch } from "./Sketch";
 import { WebLinks } from "./WebLinks";
 import { Choice, DEFAULTS, FitField, LatencyField, pct, PictureFields, Slide, Toggle, type Setting } from "./settingFields";
 
@@ -36,7 +43,7 @@ import { Choice, DEFAULTS, FitField, LatencyField, pct, PictureFields, Slide, To
 
 function LanguagePicker() {
   const [next, setNext] = useState<Language>(language);
-  const active = useGrabs().some((g) => g.state === "running" || g.state === "paused");
+  const active = useGrabs().some(isActive);
   const apply = () => {
     save("language", next);
     if (load("language", language, (v): v is Language => v === next) !== next) {
@@ -67,18 +74,20 @@ function ThemePicker() {
   const current = useStore(prefs, (s) => s.theme);
   return (
     <div className="theme-picker" role="group" aria-label={t("Theme", "Tema")}>
-      {(["kick", "oled", "rust"] as const).map((theme) => (
-        <button key={theme} type="button" data-palette={theme} aria-pressed={current === theme} onClick={() => prefs.set({ theme })}>
-          <span className="theme-sample" aria-hidden="true"><i /><i /><i /></span>
-          <span>{theme === "kick" ? "Kick" : theme === "oled" ? "OLED" : t("Rust", "Pas")}{current === theme && <Icon name="check" size={14} />}</span>
+      {themeNames.map(([theme, name]) => (
+        <button key={theme} type="button" aria-pressed={current === theme} onClick={() => prefs.set({ theme })}>
+          <ThemeArt theme={theme} />
+          <span className="theme-name">{name}{current === theme && <Icon name="check" size={16} />}</span>
         </button>
       ))}
     </div>
   );
 }
 
+const Holiday = () => <Toggle k="holiday" label={holidayLabel}
+  hint={t("Snow, a tree, Santa hats and the countdown. They leave by themselves after January 10.", "Kar, ağaç, Noel Baba şapkası ve geri sayım. 10 Ocak’tan sonra kendiliğinden kalkar.")} />;
+
 function View() {
-  const compact = useStore(prefs, (s) => s.sidebarCompact);
   return (
     <>
       <Group title={t("Look", "Görünüş")}>
@@ -87,20 +96,20 @@ function View() {
         <Choice k="zoom" label={t("Interface scale", "Arayüz boyutu")} options={[
           [0, t("Auto", "Otomatik")], [0.9, pct(0.9)], [1, pct(1)], [1.15, pct(1.15)], [1.3, pct(1.3)],
         ]} />
+        <Choice k="topbar" label={t("Top bar", "Üst çubuk")} options={[["slim", t("Slim", "İnce")], ["tall", t("Tall", "Kalın")]]} />
       </Group>
       <Group title={t("Sidebar", "Kenar çubuğu")}>
         <Field label={t("Pages, lists and rows", "Sayfalar, listeler ve satırlar")} hint={t("Choose what is shown and drag it into place.", "Neyin görüneceğini seç, sürükleyerek diz.")}>
           <button type="button" className="btn btn-secondary" onClick={editSidebar}>{t("Arrange", "Düzenle")}</button>
         </Field>
-        <Toggle k="sidebarPreviews" label={t("Preview on hover", "Üzerine gelince önizleme")}
-          hint={t("Point at a live channel to see its stream, muted.", "Canlı bir kanalın üzerine gelince yayını sessiz gösterir.")} />
-        <Toggle k="sidebarCompact" label={t("Compact sidebar", "Dar kenar çubuğu")} />
-        {!compact && <Slide k="sidebarWidth" label={t("Sidebar width", "Kenar çubuğu genişliği")} min={196} max={340} />}
       </Group>
-      <Group title={t("Home and lists", "Ana sayfa ve listeler")}>
-        <Toggle k="livePreviews" label={t("Preview on Home and stream cards", "Ana sayfada ve yayın kartlarında önizleme")}
+      <Group title={t("Stream previews", "Yayın önizlemeleri")}>
+        <Toggle k="livePreviews" label={t("On Home and stream cards", "Ana sayfada ve yayın kartlarında")}
           hint={t("Turn off to save data.", "Veri tasarrufu için kapat.")} />
+        <Toggle k="sidebarPreviews" label={t("On the sidebar", "Kenar çubuğunda")}
+          hint={t("Point at a live channel to see its stream, muted.", "Canlı bir kanalın üzerine gelince yayını sessiz gösterir.")} />
       </Group>
+      {SEASON && <Group title={t("Season", "Mevsim")}><Holiday /></Group>}
     </>
   );
 }
@@ -113,8 +122,10 @@ function Player() {
         <Toggle k="statsOpen" label={t("Stream stats", "Yayın istatistikleri")} hint={t("Show latency, bitrate and dropped frames over the video.", "Gecikme, bit hızı ve atlanan kareleri videoda gösterir.")} />
       </Group>
       <Group title={t("Size", "Boyut")}>
-        <Choice k="stageSize" label={t("Video on the channel page", "Kanal sayfasında video")}
-          options={[["fit", t("Fit to window", "Ekrana sığsın")], ["wide", t("Full width", "Tam genişlik")]]} />
+        <Choice k="stageSize" stack label={t("Video on the channel page", "Kanal sayfasında video")} options={[
+          ["fit", t("Fit to window", "Ekrana sığsın"), <Sketch rail video={[17, 5, 27, 16]} chat={[49, 2, 13, 32]} />],
+          ["wide", t("Full width", "Tam genişlik"), <Sketch rail video={[14, 2, 33, 25]} chat={[49, 2, 13, 32]} />],
+        ]} />
         <FitField />
       </Group>
       <Group title={t("Picture", "Görüntü")}>
@@ -135,8 +146,11 @@ function Theater() {
     <>
       <Group title={t("Theater and full screen", "Sinema ve tam ekran")}>
         <Toggle k="autoTheater" label={t("Open streams in theater mode", "Yayınları sinema modunda aç")} />
-        <Field label={label}>
-          <Segmented label={label} value={over} options={[["side", t("Beside video", "Videonun yanında")], ["overlay", t("Over video", "Videonun üstünde")]]}
+        <Field label={label} stack>
+          <Segmented label={label} value={over} options={[
+            ["side", t("Beside video", "Videonun yanında"), <Sketch video={[2, 2, 43, 32]} chat={[47, 2, 15, 32]} />],
+            ["overlay", t("Over video", "Videonun üstünde"), <Sketch video={[2, 2, 60, 32]} chat={[44, 5, 15, 26]} />],
+          ]}
             onChange={(theaterChat) => prefs.set({ theaterChat, theaterChatOpen: true })} />
         </Field>
         {over === "overlay" && <Slide k="overlayOpacity" label={t("Chat background", "Sohbet zemini")} min={0} max={1} step={0.05} format={pct} />}
@@ -145,9 +159,42 @@ function Theater() {
         <Toggle k="miniOnLeave" label={t("Keep playing when leaving a channel", "Kanaldan ayrılınca oynatmaya devam et")}
           hint={t("Turn off to stop playback when you leave.", "Kapalıysa sayfadan ayrıldığında oynatma durur.")} />
         {mini && <Choice k="miniDock" stack label={t("Position", "Yeri")} hint={t("Without room there, it moves to the corner.", "Orada yer yoksa köşeye geçer.")}
-          options={[["chat", t("Above chat", "Sohbetin üstü")], ["sidebar", t("Under sidebar", "Kenar çubuğunun altı")], ["float", t("Floating", "Serbest")]]} />}
+          options={[
+            ["chat", t("Above chat", "Sohbetin üstü"), <Sketch rail video={[43, 2, 19, 12]} chat={[43, 16, 19, 18]} />],
+            ["sidebar", t("Under sidebar", "Kenar çubuğu altı"), <Sketch rail video={[2, 23, 19, 11]} />],
+            ["float", t("Floating", "Serbest"), <Sketch rail video={[34, 16, 24, 14]} />],
+          ]} />}
       </Group>
     </>
+  );
+}
+
+const SAMPLE: [string, string, string, string][] = [
+  ["21:04", "deniz", "#ff8a5c", t("good evening everyone", "herkese iyi akşamlar")],
+  ["21:04", "kuzey", "#6cc7ff", t("this song is great, what is it called? I have been looking for it for days", "bu şarkı çok iyi, adı ne? günlerdir arıyorum")],
+  ["21:05", "mavi", "#b99cff", t("welcome back", "tekrar hoş geldin")],
+];
+
+/** Made-up messages in the chosen look. */
+function ChatSample({ p }: { p: Prefs }) {
+  if (useContext(FieldSearch)) return null;
+  return (
+    <div className="chat-sample" aria-hidden="true" data-density={p.chatDensity} style={{
+      "--chat-font": `${p.chatFont}px`,
+      ...(p.chatFontFamily ? { "--chat-family": `${JSON.stringify(p.chatFontFamily)}, var(--font)` } : {}),
+    } as CSSProperties}>
+      {SAMPLE.map(([time, name, color, text], i) => (
+        <div key={name} className="msg" data-odd={p.chatStripes && i % 2 ? "" : undefined}>
+          <div className="msg-body">
+            <span className="msg-author">
+              {p.chatTimes && <span className="msg-time tnum">{time}</span>}
+              <span className="msg-name" style={p.chatColors ? { color } : undefined}>{name}</span>
+            </span>
+            <span className="msg-text">{text}</span>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -155,6 +202,7 @@ function Chat() {
   const p = useStore(prefs, (s) => s);
   return (
     <>
+      <ChatSample p={p} />
       <Group title={t("Text", "Yazı")}>
         <FontPicker value={p.chatFontFamily} onChange={(chatFontFamily) => prefs.set({ chatFontFamily })} />
         <Slide k="chatFont" label={t("Font size", "Yazı boyutu")} min={11} max={22} />
@@ -170,8 +218,11 @@ function Chat() {
           options={[[2, "2"], [3, "3"], [0, t("All", "Hepsi")]]} />}
       </Group>
       <Group title={t("Panel", "Panel")}>
-        <Choice k="chatSide" label={t("Side", "Tarafı")} options={[["left", t("Left", "Sol")], ["right", t("Right", "Sağ")]]} />
-        <Slide k="chatWidth" label={t("Width", "Genişlik")} hint={t("You can also drag the edge of the chat panel.", "Sohbetin kenarını sürükleyerek de ayarlanır.")} min={260} max={640} step={10} unset={320} />
+        <Choice k="chatSide" stack label={t("Side", "Tarafı")} options={[
+          ["left", t("Left", "Sol"), <Sketch video={[21, 2, 41, 24]} chat={[2, 2, 17, 32]} />], ["right", t("Right", "Sağ"), <Sketch video={[2, 2, 41, 24]} chat={[45, 2, 17, 32]} />],
+        ]} />
+        <Choice k="chatWidth" stack label={t("Width", "Genişlik")} hint={t("Drag the edge of the chat for any width between.", "Ara değerler için sohbetin kenarını sürükle.")}
+          options={[[0, t("Auto", "Otomatik")], [300, t("Narrow", "Dar")], [380, t("Wide", "Geniş")], [480, t("Widest", "En geniş")]]} />
         <Toggle k="chatPinned" label={t("Pinned message", "Sabitlenmiş mesaj")} />
         <Toggle k="chatGifters" label={t("Top sub gifters", "En çok abonelik hediye edenler")} />
         <Toggle k="chatComposer" label={t("Message box", "Mesaj yazma alanı")} />
@@ -275,6 +326,18 @@ function Filters() {
   );
 }
 
+function DiscordSettings() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => void discordReady.then(setReady), []);
+  if (!ready) return null;
+  return (
+    <Group title="Discord">
+      <Toggle k="discord" label={t("Show what I watch", "İzlediğimi göster")}
+        hint={t("Your Discord profile shows the channel, title and running time. Discord must be open on this computer.", "Discord profilinde kanal, başlık ve geçen süre görünür. Bu bilgisayarda Discord açık olmalı.")} />
+    </Group>
+  );
+}
+
 function App() {
   return (
     <>
@@ -289,27 +352,23 @@ function App() {
           </button>
         </Field>
       </Group>
+      <DiscordSettings />
       <NetworkSettings />
       <NotificationSettings />
-      <Group title={`KickFlex ${appVersion}`}>
-        <Field label={t("What's new in this version", "Bu sürümdeki yenilikler")}>
-          <button type="button" className="btn btn-secondary" onClick={() => (closePanel(), showWhatsNew())}>{t("Show", "Göster")}</button>
-        </Field>
-      </Group>
     </>
   );
 }
 
 /** Every section with what its reset restores. Word lists took effort to build, so Filters keeps them. */
-const SECTIONS: { id: SettingsTab; icon: IconName; name: string; body: () => ReactNode; keys: readonly Setting[] }[] = [
-  { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), body: View, keys: ["theme", "zoom", ...RAIL_KEYS, "livePreviews"] },
-  { id: "player", icon: "play", name: t("Player", "Oynatıcı"), body: Player, keys: [...LOOK_KEYS, "latency", "statsOpen", "stageSize", "fit", "ambientLight"] },
-  { id: "theater", icon: "theater", name: t("Theater and mini", "Sinema ve mini"), body: Theater, keys: ["autoTheater", "theaterChat", "overlayOpacity", "miniOnLeave", "miniDock", "miniBox", "miniWidth"] },
-  { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatDictation"] },
-  { id: "messages", icon: "list", name: t("Messages", "Mesajlar"), body: Messages, keys: ["chatQuiet", "chatSync", "chatActivity", "chatNotices", "chatDeleted"] },
-  { id: "moderation", icon: "shield", name: t("Mods and streamers", "Mod ve yayıncı"), body: Moderation, keys: ["chatFrames", "modButtons", "modTimes", "streamerCards", "streamerFont", "streamerEventTime", "songLimit"] },
-  { id: "filters", icon: "eyeOff", name: t("Filters", "Filtreler"), body: Filters, keys: ["chatSound", "chatHideBots", "chatHideCommands"] },
-  { id: "app", icon: "globe", name: t("App and connection", "Uygulama ve bağlantı"), body: App, keys: ["kickLinksHere"] },
+const SECTIONS: { id: SettingsTab; icon: IconName; name: string; about: string; body: () => ReactNode; keys: readonly Setting[] }[] = [
+  { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), about: t("Theme, language, previews", "Tema, dil, önizlemeler"), body: View, keys: ["theme", "zoom", "topbar", ...RAIL_KEYS, "livePreviews", "holiday"] },
+  { id: "player", icon: "play", name: t("Player", "Oynatıcı"), about: t("Latency, picture, buttons", "Gecikme, görüntü, düğmeler"), body: Player, keys: [...LOOK_KEYS, "latency", "statsOpen", "stageSize", "fit", "ambientLight"] },
+  { id: "theater", icon: "theater", name: t("Theater and mini", "Sinema ve mini"), about: t("Full screen, mini player", "Tam ekran, mini oynatıcı"), body: Theater, keys: ["autoTheater", "theaterChat", "overlayOpacity", "miniOnLeave", "miniDock", "miniBox", "miniWidth"] },
+  { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), about: t("Font, spacing, side", "Yazı, aralık, konum"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatDictation"] },
+  { id: "messages", icon: "list", name: t("Messages", "Mesajlar"), about: t("Flow, events, deletions", "Akış, olaylar, silinenler"), body: Messages, keys: ["chatQuiet", "chatSync", "chatActivity", "chatNotices", "chatDeleted"] },
+  { id: "moderation", icon: "shield", name: t("Mods and streamers", "Mod ve yayıncı"), about: t("Frames, quick buttons", "Çerçeveler, hızlı düğmeler"), body: Moderation, keys: ["chatFrames", "modButtons", "modTimes", "streamerCards", "streamerFont", "streamerEventTime", "songLimit"] },
+  { id: "filters", icon: "eyeOff", name: t("Filters", "Filtreler"), about: t("Highlight, mute, hide", "Vurgula, sustur, gizle"), body: Filters, keys: ["chatSound", "chatHideBots", "chatHideCommands"] },
+  { id: "app", icon: "globe", name: t("App and connection", "Uygulama ve bağlantı"), about: t("Links, network, alerts", "Bağlantı, ağ, bildirim"), body: App, keys: ["kickLinksHere", "discord"] },
 ];
 
 function reset({ id, name, keys }: (typeof SECTIONS)[number]) {
@@ -328,59 +387,89 @@ function reset({ id, name, keys }: (typeof SECTIONS)[number]) {
   }, 8000);
 }
 
-function Settings({ tab, anchor }: { tab: SettingsTab; anchor: DOMRect }) {
-  const nav = useRef<HTMLElement>(null);
-  const [q, setQ] = useState("");
-  const find = q.trim().toLocaleLowerCase(locale);
-  const section = SECTIONS.find((s) => s.id === tab)!;
-  useEffect(() => {
-    const trigger = document.activeElement;
-    const node = nav.current!;
-    // The portal is hidden until Popover measures and positions it.
-    const frame = requestAnimationFrame(() => node.querySelector<HTMLButtonElement>("[aria-current]")?.focus({ preventScroll: true }));
-    return () => {
-      cancelAnimationFrame(frame);
-      if (trigger instanceof HTMLElement && document.activeElement === document.body) trigger.focus({ preventScroll: true });
-    };
-  }, []);
-  const go = (id: SettingsTab) => {
-    setQ("");
-    panels.set({ open: { type: "settings", tab: id, anchor } });
-  };
+/** Beside the chat when it was opened from there, wherever the chat stands and however wide it is. */
+function useBesideChat(anchor: DOMRect) {
+  const [beside] = useState(() => {
+    const chat = document.querySelector(".chat")?.getBoundingClientRect();
+    return !!chat && anchor.left >= chat.left && anchor.right <= chat.right && anchor.top >= chat.top;
+  });
+  const side = usePref("chatSide");
+  const width = usePref("chatWidth");
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    if (!beside) return;
+    const chat = document.querySelector(".chat")?.getBoundingClientRect();
+    if (chat) setRect(new DOMRect(chat.left, chat.top + 16, chat.width, 0));
+  }, [beside, side, width]);
+  return rect;
+}
+
+function Hub({ go }: { go: (tab: SettingsTab) => void }) {
   return (
-    <Popover anchor={anchor} onClose={closePanel} className="settings" label={t("Settings", "Ayarlar")}>
-      <nav className="set-nav" ref={nav} aria-label={t("Settings sections", "Ayar bölümleri")} onKeyDown={(e) => {
-        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-        const buttons = [...nav.current!.querySelectorAll<HTMLButtonElement>("button")];
-        const at = buttons.indexOf(e.target as HTMLButtonElement);
-        e.preventDefault();
-        buttons[(at + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length].focus();
-      }}>
-        <h2>{t("Settings", "Ayarlar")}</h2>
-        <label className="tool-search">
-          <Icon name="search" size={15} />
-          <input value={q} placeholder={t("Find a setting", "Ayar bul")} spellCheck={false} onChange={(e) => setQ(e.target.value)} />
-        </label>
+    <>
+      <div className="set-tiles">
         {SECTIONS.map((s) => (
-          <button key={s.id} type="button" aria-current={!find && s.id === tab ? "page" : undefined} onClick={() => go(s.id)}>
-            <Icon name={s.icon} size={17} />{s.name}
+          <button key={s.id} type="button" data-section={s.id} onClick={() => go(s.id)}>
+            <Icon name={s.icon} size={18} /><strong>{s.name}</strong><span>{s.about}</span>
           </button>
         ))}
-      </nav>
-      <div className="set-main">
+      </div>
+      {SEASON && <div className="set-group"><div><Holiday /></div></div>}
+    </>
+  );
+}
+
+/** A list of sections, and for each a panel of its own size. */
+function Settings({ tab, anchor }: { tab: SettingsTab | null; anchor: DOMRect }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [q, setQ] = useState("");
+  const find = tab ? "" : q.trim().toLocaleLowerCase(locale);
+  const section = SECTIONS.find((s) => s.id === tab);
+  const chat = useBesideChat(anchor);
+  const from = useRef<SettingsTab | null>(tab);
+  useEffect(() => {
+    const trigger = document.activeElement;
+    return () => { if (trigger instanceof HTMLElement && document.activeElement === document.body) trigger.focus({ preventScroll: true }); };
+  }, []);
+  useEffect(() => {
+    // The portal is hidden until Popover measures and positions it.
+    const frame = requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(
+      tab ? ".set-back" : from.current ? `[data-section="${from.current}"]` : ".tool-search input")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [tab]);
+  const go = (next: SettingsTab | null) => {
+    from.current = next ?? tab;
+    panels.set({ open: { type: "settings", tab: next, anchor } });
+  };
+  return (
+    <Popover anchor={chat ?? anchor} side={chat ? "left" : "top"} onClose={closePanel} className={`settings set-${tab ?? "hub"}`} label={section?.name ?? t("Settings", "Ayarlar")}>
+      <div className="set-main" ref={box}>
         <header className="panel-head">
-          <h2>{find ? t("Results", "Sonuçlar") : section.name}</h2>
-          {!find && <button type="button" className="link" onClick={() => reset(section)}>{t("Reset section", "Bölümü sıfırla")}</button>}
+          {section && <IconButton variant="glyph" icon="back" className="set-back" tip={t("All settings", "Tüm ayarlar")} onClick={() => go(null)} />}
+          <h2>{section?.name ?? t("Settings", "Ayarlar")}</h2>
+          {section && <button type="button" className="link" onClick={() => reset(section)}>{t("Reset", "Sıfırla")}</button>}
           <IconButton variant="glyph" icon="close" tip={t("Close settings", "Ayarları kapat")} tipKey="Esc" onClick={closePanel} />
         </header>
-        <div className="set-body" key={find ? "find" : tab}>
-          {find ? (
+        {!section && (
+          <label className="tool-search">
+            <Icon name="search" size={15} />
+            <input value={q} placeholder={t("Find a setting", "Ayar bul")} spellCheck={false} onChange={(e) => setQ(e.target.value)} />
+          </label>
+        )}
+        <div className="set-body" data-find={find ? "" : undefined} key={find ? "find" : tab ?? "hub"}>
+          {section ? <section.body /> : find ? (
             <FieldSearch.Provider value={find}>
               {SECTIONS.map(({ id, body: Body }) => <Body key={id} />)}
               <p className="set-none">{t("No setting matches.", "Eşleşen ayar yok.")}</p>
             </FieldSearch.Provider>
-          ) : <section.body />}
+          ) : <Hub go={go} />}
         </div>
+        {!section && (
+          <footer className="set-foot">
+            <span className="tnum">KickFlex {appVersion}</span>
+            <button type="button" className="link" onClick={() => (closePanel(), showWhatsNew())}>{t("What's new", "Yenilikler")}</button>
+          </footer>
+        )}
       </div>
     </Popover>
   );
@@ -394,6 +483,7 @@ export function PanelHost() {
   if (open.type === "moments") return <MomentsPanel anchor={open.anchor} />;
   if (open.type === "playerLook") return <PlayerLookPanel anchor={open.anchor} />;
   if (open.type === "player") return <PlayerPanel anchor={open.anchor} />;
+  if (open.type === "recorder") return <Recorder anchor={open.anchor} />;
   if (open.type === "grabs") return <Grabs anchor={open.anchor} />;
   return <UserCard key={open.username} {...open} />;
 }

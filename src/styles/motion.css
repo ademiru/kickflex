@@ -116,7 +116,7 @@
 /* ---------------------------------------------------------------- chat */
 
 /* New lines ease in; short enough to never trail a busy chat. */
-.chat-list .msg {
+.chat-list .msg:not([data-racing]) {
   animation: rise var(--med) var(--ease-out);
 }
 
@@ -173,3 +173,20 @@
     transform: none;
   }
 }
+
+/* The opening: both halves of the name meet, then the app rises into place. */
+.hello { position: fixed; z-index: 9999; inset: 0; display: grid; place-items: center; background: #0a0b0d; pointer-events: none; transition: opacity 420ms var(--ease-out); }
+[data-theme="oled"] .hello { background: #000; }
+.hello svg { grid-area: 1 / 1; width: 309px; height: 54px; transition: transform 520ms var(--ease-out); }
+.hello svg:first-child { animation: hello-kick 560ms cubic-bezier(0.2, 1.25, 0.4, 1) backwards; }
+.hello svg:last-child { animation: hello-flex 560ms cubic-bezier(0.2, 1.25, 0.4, 1) backwards; }
+.hello[data-out] { opacity: 0; }
+.hello[data-out] svg { transform: scale(1.14); }
+@keyframes hello-kick { from { opacity: 0; translate: -64px 0; } }
+@keyframes hello-flex { from { opacity: 0; translate: 64px 0; } }
+[data-hello] .tb { animation: hello-down 620ms var(--ease-out) 560ms backwards; }
+[data-hello] .rail-wrap { animation: hello-right 620ms var(--ease-out) 600ms backwards; }
+[data-hello] .island { animation: hello-up 700ms var(--ease-out) 640ms backwards; }
+@keyframes hello-down { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes hello-right { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes hello-up { from { opacity: 0; transform: translateY(18px); } }

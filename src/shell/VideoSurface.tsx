@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { t } from "../lib/i18n";
 import { useFrameSamples } from "./FramePreview";
 import { player, playVod, registerSlot, setFullscreen, togglePlay, usePlayer, type SlotName } from "../state/player";
@@ -70,6 +70,21 @@ function StateOverlay({ compact }: { compact?: boolean }) {
   return null;
 }
 
+/** Offers `host` to the video. Scrolled out of sight, a page's place gives it up and it moves to the corner. */
+export function useSlot(slot: SlotName, root: RefObject<HTMLElement | null>, host: RefObject<HTMLElement | null>, on = true) {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    if (slot !== "stage") return;
+    const io = new IntersectionObserver(
+      ([e]) => setInView((was) => (e.rootBounds ? e.intersectionRatio > (was ? 0.2 : 0.45) : was)),
+      { threshold: [0, 0.2, 0.45, 1] },
+    );
+    io.observe(root.current!);
+    return () => io.disconnect();
+  }, [slot, root]);
+  useLayoutEffect(() => (on && inView ? registerSlot(slot, host.current!) : undefined), [slot, host, on, inView]);
+}
+
 /**
  * A place the single <video> can live. The player store moves the element into the
  * highest-priority mounted surface (cinema > stage > mini) without restarting it.
@@ -95,18 +110,7 @@ export function VideoSurface({
   const live = useLiveMark(slot);
   useFrameSamples(ownsVideo && !compact && !podcast);
 
-  // Scrolled out of sight, the page's player gives the video up and it moves to the corner.
-  const [inView, setInView] = useState(true);
-  useEffect(() => {
-    if (slot !== "stage") return;
-    const io = new IntersectionObserver(
-      ([e]) => setInView((was) => (e.rootBounds ? e.intersectionRatio > (was ? 0.2 : 0.45) : was)),
-      { threshold: [0, 0.2, 0.45, 1] },
-    );
-    io.observe(root.current!);
-    return () => io.disconnect();
-  }, [slot]);
-  useLayoutEffect(() => (inView ? registerSlot(slot, host.current!) : undefined), [slot, inView]);
+  useSlot(slot, root, host);
 
   return (
     <div

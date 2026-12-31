@@ -17,13 +17,15 @@ pub struct Kick {
     pub(crate) identities: Mutex<HashMap<(u64, u64), ChatIdentity>>,
     pub(crate) followed: Mutex<crate::session::KeptFollows>,
     pub(crate) pin_sources: Mutex<crate::moderation::PinSources>,
+    /// Pictures in Kick's store that nothing uses yet.
+    pub(crate) uploads: Mutex<HashMap<String, serde_json::Value>>,
 }
 
 impl Kick {
     pub fn new() -> Result<Self> {
         Ok(Self {
             http: Http::new()?, session: RwLock::new(None), category_ids: Mutex::new(HashMap::new()),
-            identities: Mutex::new(HashMap::new()), followed: Mutex::default(), pin_sources: Mutex::default(),
+            identities: Mutex::new(HashMap::new()), followed: Mutex::default(), pin_sources: Mutex::default(), uploads: Mutex::default(),
         })
     }
 
@@ -36,6 +38,7 @@ impl Kick {
     pub fn set_session(&self, token: Option<String>) {
         *self.session.write().unwrap_or_else(PoisonError::into_inner) = token;
         self.pin_sources.lock().unwrap_or_else(PoisonError::into_inner).clear();
+        self.uploads.lock().unwrap_or_else(PoisonError::into_inner).clear();
     }
 
     pub fn session(&self) -> Option<String> {

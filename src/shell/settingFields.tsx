@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import { language, t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { picture } from "../state/player";
 import { CHAT_DEFAULTS, prefs, VIEW_DEFAULTS, type Prefs } from "../state/prefs";
+import { Sketch } from "./Sketch";
 import { Field, Range, Segmented, Switch } from "../ui/form";
 
 export const DEFAULTS = { ...VIEW_DEFAULTS, ...CHAT_DEFAULTS };
@@ -23,7 +25,7 @@ export function Toggle({ k, label, hint }: { k: OfType<boolean>; label: string; 
 }
 
 export function Choice<K extends OfType<string | number>>({ k, label, hint, options, stack }: {
-  k: K; label: string; hint?: string; stack?: boolean; options: readonly (readonly [Prefs[K] & (string | number), string])[];
+  k: K; label: string; hint?: string; stack?: boolean; options: readonly (readonly [Prefs[K] & (string | number), string, ReactNode?])[];
 }) {
   const value = useStore(prefs, (s) => s[k]) as Prefs[K] & (string | number);
   return (
@@ -54,7 +56,9 @@ export function LatencyField({ hint, stack }: { hint?: string; stack?: boolean }
 }
 
 export function FitField() {
-  return <Choice k="fit" label={t("Video fit", "Görüntü oranı")} options={[["contain", t("Fit", "Sığdır")], ["cover", t("Fill", "Doldur")]]} />;
+  return <Choice k="fit" stack label={t("Video fit", "Görüntü oranı")} options={[
+    ["contain", t("Fit", "Sığdır"), <Sketch video={[14, 5, 36, 26]} />], ["cover", t("Fill", "Doldur"), <Sketch video={[2, 2, 60, 32]} />],
+  ]} />;
 }
 
 /** Brightness and the like: they last until the app closes. */

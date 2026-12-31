@@ -1,4 +1,4 @@
-import type { Category } from "../api/types";
+import type { Category, Channel } from "../api/types";
 import { t } from "../lib/i18n";
 import { peekQuery } from "../lib/query";
 import type { Route } from "../state/router";
@@ -20,6 +20,8 @@ export function pageOf(route: Exclude<Route, { name: "channel" }>): [IconName, s
     case "category":
       return ["grid", peekQuery<Category[]>("categories")?.find((c) => c.slug === route.slug)?.name
         ?? route.slug.replace(/-/g, " ").replace(/(^| )\p{L}/gu, (c) => c.toUpperCase())];
+    case "profile":
+      return ["user", peekQuery<Channel>(`channel:${route.slug}`)?.name ?? route.slug];
     case "clips":
       return ["clip", t("Clips", "Klipler")];
     case "rewards":

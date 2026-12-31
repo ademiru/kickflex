@@ -15,7 +15,7 @@ import { openMenu } from "./Menu";
 export function channelContext(ref: ChannelRef) {
   return (e: MouseEvent<HTMLElement>) => {
     e.preventDefault();
-    openMenu(e.currentTarget, channelMenu(ref));
+    openMenu(e.currentTarget, channelMenu(ref), { point: { x: e.clientX, y: e.clientY } });
   };
 }
 
@@ -57,8 +57,15 @@ export function watchLive(slug: string) {
   navigate({ name: "channel", slug });
 }
 
-export function LiveBadge() {
-  return <span className="stream-badge">{t("LIVE", "CANLI")}</span>;
+/** Live, and to how many: one sign, read from across the room. */
+export function OnAirSign({ viewers, children }: { viewers: number | null; children?: ReactNode }) {
+  return (
+    <span className="air-sign tnum">
+      <em>{t("LIVE", "CANLI")}</em>
+      {viewers !== null && <span data-tip={t("Watching now", "Şu anda izleyenler")}><strong>{fmtInt(viewers)}</strong>{t(viewers === 1 ? "viewer" : "viewers", "izleyici")}</span>}
+      {children}
+    </span>
+  );
 }
 
 export function StreamViewers({ card }: { card: LiveTileData }) {
@@ -113,7 +120,7 @@ export function CategoryTile({ category }: { category: Category }) {
       onClick={() => navigate({ name: "category", slug: category.slug })}
       onContextMenu={(e) => {
         e.preventDefault();
-        openMenu(e.currentTarget, categoryMenu(category));
+        openMenu(e.currentTarget, categoryMenu(category), { point: { x: e.clientX, y: e.clientY } });
       }}
     >
       <Thumb src={category.thumbnail} ratio="box" />

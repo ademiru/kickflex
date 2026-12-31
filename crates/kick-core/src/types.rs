@@ -1,6 +1,6 @@
 //! The contract types (`docs/CONTRACT.md`), serialized camelCase.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,6 +60,8 @@ pub struct Channel {
     pub recent_categories: Vec<Category>,
     pub avatar: Option<String>,
     pub banner: Option<String>,
+    /// Shown in place of the picture while the channel is offline.
+    pub offline_image: Option<String>,
     pub chatroom_id: u64,
     pub chat_modes: ChatModes,
     /// Highest month threshold first, so gaps and months beyond the last tier resolve correctly.
@@ -407,4 +409,33 @@ pub struct ChannelUser {
     pub moderator: bool,
     pub owner: bool,
     pub banned: bool,
+}
+
+/// What the signed-in person tells about themselves. Accounts by Kick's names: `instagram`, `twitter`,
+/// `youtube`, `discord`, `tiktok`, `facebook`, `club`; empty when there is none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Profile {
+    pub bio: String,
+    pub socials: std::collections::BTreeMap<String, String>,
+}
+
+/// An About panel as edited; without an `id` it is a new one.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PanelDraft {
+    pub id: Option<u64>,
+    pub title: String,
+    pub description: String,
+    pub link: String,
+    pub picture: PanelPicture,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum PanelPicture {
+    Keep,
+    Remove,
+    /// By the name `picture_upload` gave it.
+    New { upload: String },
 }

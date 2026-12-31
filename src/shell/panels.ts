@@ -3,9 +3,11 @@ import { prefs } from "../state/prefs";
 
 export type SettingsTab = "view" | "player" | "theater" | "chat" | "messages" | "moderation" | "filters" | "app";
 export type Panel =
-  | { type: "settings"; tab: SettingsTab; anchor: DOMRect }
+  /** Without a tab: the list of sections. */
+  | { type: "settings"; tab: SettingsTab | null; anchor: DOMRect }
   | { type: "moments"; anchor: DOMRect }
   | { type: "grabs"; anchor: DOMRect }
+  | { type: "recorder"; anchor: DOMRect }
   | { type: "player"; anchor: DOMRect }
   | { type: "playerLook"; anchor: DOMRect }
   /** Stands beside the sidebar, which draws it itself. */
@@ -17,14 +19,14 @@ export const panels = createStore({ open: null as Panel | null });
 
 export const closePanel = () => panels.set({ open: null });
 
-export function openSettings(el: HTMLElement, tab: SettingsTab) {
+export function openSettings(el: HTMLElement, tab: SettingsTab | null) {
   if (panels.get().open?.type === "settings") closePanel();
   else panels.set({ open: { type: "settings", tab, anchor: el.getBoundingClientRect() } });
 }
 
 /** From somewhere without a button of its own: under the top bar, where the settings button is. */
 export const showSettings = (tab: SettingsTab) =>
-  panels.set({ open: { type: "settings", tab, anchor: new DOMRect(innerWidth - 14, 52, 0, 0) } });
+  panels.set({ open: { type: "settings", tab, anchor: new DOMRect(innerWidth - 14, (document.querySelector(".topbar")?.getBoundingClientRect().bottom ?? 0) - 4, 0, 0) } });
 
 export function openPlayerPanel(el: HTMLElement) {
   if (panels.get().open?.type === "player") closePanel();
@@ -45,6 +47,11 @@ export function editSidebar() {
 export function openMoments(el: HTMLElement) {
   if (panels.get().open?.type === "moments") closePanel();
   else panels.set({ open: { type: "moments", anchor: el.getBoundingClientRect() } });
+}
+
+export function openRecorder(el: HTMLElement) {
+  if (panels.get().open?.type === "recorder") closePanel();
+  else panels.set({ open: { type: "recorder", anchor: el.getBoundingClientRect() } });
 }
 
 export function openGrabs(el: HTMLElement) {

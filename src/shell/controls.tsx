@@ -3,7 +3,7 @@ import { fmtClock } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { useChatOpen } from "../state/chat";
-import { copyScreenshot, download, recordingOf, saveScreenshot, toggleRecording, useGrabs } from "../state/grabs";
+import { copyScreenshot, download, recordingOf, saveScreenshot, useGrabs } from "../state/grabs";
 import {
   clock,
   goLive,
@@ -30,7 +30,7 @@ import { ClipDownload } from "../ui/ClipDownload";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { ChatPulse } from "./ChatPulse";
-import { openGrabs, openMoments, openPlayerPanel } from "./panels";
+import { openGrabs, openMoments, openPlayerPanel, openRecorder } from "./panels";
 import { fmtSeconds, fmtSpeed, fmtVolume } from "./playbackFormat";
 import { Slider } from "./Slider";
 
@@ -247,7 +247,7 @@ export function CaptureButtons() {
   const source = usePlayer((s) => s.source);
   const recording = recordingOf(useGrabs(), source?.channel.slug);
   const hidden = useStore(prefs, (s) => s.playerHidden);
-  const recordLabel = recording ? t("Stop recording", "Kaydı bitir") : t("Record stream", "Yayını kaydet");
+  const recordLabel = recording ? t("Recording · click to pause or finish", "Kaydediliyor · duraklat veya bitir") : t("Record stream", "Yayını kaydet");
 
   const downloadMenu = (el: HTMLElement) => {
     if (source?.kind !== "vod") return;
@@ -293,11 +293,13 @@ export function CaptureButtons() {
           type="button"
           className="rec-btn tnum"
           data-on={recording ? "" : undefined}
+          data-paused={recording?.state === "paused" ? "" : undefined}
           data-tip={recordLabel}
           aria-label={recordLabel}
-          onClick={() => toggleRecording(source)}
+          data-popover-anchor=""
+          onClick={(e) => openRecorder(e.currentTarget)}
         >
-          <Icon name={recording ? "stop" : "record"} size={14} />
+          <Icon name={recording?.state === "paused" ? "pause" : "record"} size={recording ? 14 : 18} />
           {recording && fmtClock(recording.seconds)}
         </button>
       ) : source?.kind === "clip" ? (

@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 import type { ChatMessage } from "../api/types";
+import { nameColor } from "../lib/color";
 import { t } from "../lib/i18n";
 import { openUser } from "../shell/panels";
 import { copyText } from "../state/actions";
@@ -25,9 +26,14 @@ export function messageMenu(e: ReactMouseEvent<HTMLElement> | KeyboardEvent<HTML
   const { slug, me, onDelete, onMention, onReply, modTimes } = actions;
   const name = m.user.username;
   const anchor = e.currentTarget.querySelector<HTMLElement>(".msg-name") ?? e.currentTarget;
-  const items: MenuItem[] = [{ header: `@${name} · #${slug}` }];
+  const items: MenuItem[] = [
+    { title: name, about: `#${slug}`, color: nameColor(m.user.color, name) },
+    ...(onReply && !deleted ? [{ label: replyLabel, icon: "reply" as const, tile: true, onSelect: () => onReply(m) }] : []),
+    ...(me && onMention ? [{ label: t("Mention", "Bahset"), icon: "at" as const, tile: true, onSelect: () => onMention(name) }] : []),
+    ...(!deleted ? [{ label: t("Copy", "Kopyala"), icon: "copy" as const, tile: true, onSelect: () => void copyText(plainText(m.tokens), t("Message copied", "Mesaj kopyalandı")) }] : []),
+  ];
   if (actions.replayStart === undefined) {
-    const profile: MenuItem = { label: t("Profile and notes", "Profil ve notlar"), icon: "user", onSelect: () => openUser(anchor, name, slug) };
+    items.push({ label: t("Profile", "Profil"), icon: "user", tile: true, onSelect: () => openUser(anchor, name, slug) });
     const room = roomOf(slug);
     if (onDelete) {
       const active = restriction(room.log.actions, name);
@@ -37,9 +43,10 @@ export function messageMenu(e: ReactMouseEvent<HTMLElement> | KeyboardEvent<HTML
         toast(t("Chat or restriction changed. Reopen the menu.", "Sohbet veya kısıtlama değişti. Menüyü yeniden aç."));
         return false;
       };
-      items.push({ label: t("Message history", "Mesaj geçmişi"), icon: "history", onSelect: () => {
+      const history: MenuItem = { label: t("Message history", "Mesaj geçmişi"), icon: "history", onSelect: () => {
         if (room.chat.get().target?.slug === slug) room.tools.set({ tab: "log", user: name, query: "" });
-      } });
+      } };
+      const onMessage: MenuItem[] = [];
       if (!deleted) {
         const current = activePin(room)?.message.id;
         const pin = (minutes: number | null) => {
@@ -48,18 +55,18 @@ export function messageMenu(e: ReactMouseEvent<HTMLElement> | KeyboardEvent<HTML
           void changePin(room, m, minutes, current);
         };
         if (current === m.id) {
-          items.push({ label: unpinLabel, icon: "pin", onSelect: () => pin(null) });
+          onMessage.push({ label: unpinLabel, icon: "pin", onSelect: () => pin(null) });
         } else {
-          items.push({
+          onMessage.push({
             label: current ? t("Replace pinned message", "Sabit mesajı değiştir") : t("Pin message", "Mesajı sabitle"),
             icon: "pin",
             submenu: [
               { header: t(`Pin @${name}’s message for`, `@${name} · Sabitleme süresi`) },
-              ...[1, 5, 10, 30, 60, 1440].map((minutes) => ({ label: minutesText(minutes), onSelect: () => pin(minutes) })),
+              ...[1, 5, 10, 30, 60, 1440].map((minutes) => ({ label: minutesText(minutes), chip: minutesText(minutes), onSelect: () => pin(minutes) })),
             ],
           });
         }
-        items.push({ label: deleteLabel, icon: "trash", onSelect: () => {
+        onMessage.push({ label: deleteLabel, icon: "trash", onSelect: () => {
           if (canAct() && !room.log.byId.get(m.id)?.deleted) onDelete(m);
         } });
       }
@@ -72,33 +79,30 @@ export function messageMenu(e: ReactMouseEvent<HTMLElement> | KeyboardEvent<HTML
           ] });
         } else {
           const timeouts = (reason: string | null): MenuItem[] => modTimes.map((min) => ({
-            label: t(`Time out for ${minutesText(min)}`, `${minutesText(min)} sustur`), icon: "clock",
+            label: t(`Time out for ${minutesText(min)}`, `${minutesText(min)} sustur`), chip: minutesText(min),
             onSelect: () => { if (canAct()) void punish(slug, name, "timeout", min, reason); },
           }));
-          items.push(...timeouts(null));
-          if (modTimes.length) items.push({ label: t("Timeout with reason", "Gerekçeli sustur"), icon: "shield", submenu: [
+          if (modTimes.length) items.push({ header: t("Time out", "Sustur") }, ...timeouts(null), { label: t("Timeout with a reason", "Gerekçe seçerek sustur"), icon: "clock", submenu: [
             { header: `@${name} · ${t("Reason", "Gerekçe")}` },
             ...modReasons.map((reason) => ({ label: reason, submenu: [{ header: `@${name} · ${reason}` }, ...timeouts(reason)] })),
           ] });
           items.push({ label: t("Permanent ban", "Kalıcı yasak"), icon: "ban", danger: true, submenu: [
             { header: t(`Permanently ban @${name}?`, `@${name} kalıcı yasaklansın mı?`) },
             ...[null, ...modReasons].map((reason): MenuItem => ({
-              label: t("Confirm ban", "Yasağı onayla"), hint: reason ?? t("No reason", "Gerekçesiz"), danger: true,
+              label: reason ? t(`Ban: ${reason}`, `Yasakla: ${reason}`) : t("Ban without a reason", "Gerekçesiz yasakla"), icon: "ban", danger: true,
               onSelect: () => { if (canAct()) void punish(slug, name, "ban", null, reason); },
             })),
           ] });
         }
-        items.push({ ...profile, label: t("Profile, notes and custom reason…", "Profil, not ve özel gerekçe…") });
-      } else items.push(profile);
-      items.push({ sep: true });
-    } else items.push(profile);
+        items.push({ sep: true });
+      }
+      items.push(...onMessage, history);
+    }
   }
-  if (onReply && !deleted) items.push({ label: replyLabel, icon: "reply", onSelect: () => onReply(m) });
-  if (me && onMention) items.push({ label: t("Mention", "Bahset"), icon: "chat", onSelect: () => onMention(name) });
-  if (!deleted) items.push({ label: t("Copy message", "Mesajı kopyala"), icon: "copy", onSelect: () => void copyText(plainText(m.tokens), t("Message copied", "Mesaj kopyalandı")) });
+  // Nothing to press yet when a deleted message is seen in a replay.
+  if (!("sep" in items[items.length - 1]) && items.length > 1) items.push({ sep: true });
   items.push(
     { label: t("Copy username", "Kullanıcı adını kopyala"), icon: "copy", onSelect: () => void copyText(name, t("Username copied", "Kullanıcı adı kopyalandı")) },
-    { sep: true },
     { label: t("Hide for me", "Benden gizle"), icon: "eyeOff", onSelect: () => {
       toggleUser("chatMutedUsers", name);
       toast(t(`Hid ${name}`, `${name} gizlendi`), { label: t("Undo", "Geri al"), run: () => toggleUser("chatMutedUsers", name) });
