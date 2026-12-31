@@ -64,7 +64,7 @@ h3.px { color: var(--white); font-size: 24px; line-height: 36px; }
 .js .stage { position: sticky; top: 0; height: 100svh; }
 .room { position: relative; flex: none; background: #070a10; overflow: hidden; }
 .room canvas { display: block; image-rendering: pixelated; }
-.version { position: absolute; top: 18px; left: 21px; color: #8c99a0; font-size: 16px; line-height: 24px; text-decoration: none; }
+.version { position: absolute; top: 15px; left: 15px; padding: 3px 9px; background: #070a10; color: #8c99a0; font-size: 16px; line-height: 24px; text-decoration: none; }
 .version:hover { color: var(--white); }
 .corner { position: absolute; top: 12px; right: 12px; display: flex; gap: 9px; }
 
@@ -99,7 +99,16 @@ section:not(.story) { max-width: 1320px; margin: 0 auto; padding: 104px var(--si
 .shot { margin-top: 18px; }
 .glass { padding: 6px; background: var(--edge); }
 .glass img { display: block; width: 100%; height: auto; background: #0b0e11; }
-figcaption { margin-top: 16px; max-width: 70ch; }
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; min-height: 39px; margin-bottom: 12px; }
+figcaption { max-width: 70ch; }
+.paints { display: flex; flex-wrap: wrap; gap: 9px; }
+.paints[hidden] { display: none; }
+.paint { display: inline-flex; align-items: center; gap: 9px; min-height: 39px; padding: 0 12px 0 9px; border: 0; background: none; color: var(--text); font-size: 16px; cursor: pointer; }
+/* A drop of each theme: its accent on its ground. */
+.paint::before { content: ""; width: 21px; height: 21px; background: var(--ground-of); box-shadow: inset 0 0 0 3px var(--edge), inset 0 -9px 0 3px var(--accent-of); }
+.paint:hover { color: var(--white); }
+.paint[aria-pressed="true"] { color: var(--white); }
+.paint[aria-pressed="true"]::before { box-shadow: inset 0 0 0 3px var(--white), inset 0 -9px 0 3px var(--accent-of); }
 
 .caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 21px 48px; margin-top: 36px; }
 .caps li { display: grid; grid-template-columns: 168px 1fr; align-items: center; }
@@ -108,9 +117,17 @@ kbd::before { background: var(--edge); box-shadow: inset 0 3px 0 #47535c, inset 
 kbd[data-down] { padding-block: 6px 0; color: var(--ink); }
 kbd[data-down]::before { top: 6px; background: var(--green); box-shadow: inset 0 3px 0 var(--light), inset 0 -3px 0 var(--moss); }
 
-.more dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 36px 56px; margin-top: 32px; }
-.more dt { color: var(--white); font-weight: 600; font-size: 19px; }
-.more dd { margin-top: 4px; max-width: 44ch; }
+/* What is new, each with its own small picture. */
+.news { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 56px; margin-top: 32px; }
+.news canvas { display: block; width: 100%; width: round(down, 100%, 72px); image-rendering: pixelated; }
+.news h3 { margin-top: 18px; color: var(--white); font-weight: 600; font-size: 21px; line-height: 1.35; }
+.news p { margin-top: 4px; max-width: 56ch; }
+.past { margin-top: 36px; }
+
+.shelves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 48px 56px; margin-top: 28px; }
+.shelves h3 { color: var(--green); }
+.shelves dt { margin-top: 20px; color: var(--white); font-weight: 600; font-size: 18px; }
+.shelves dd { margin-top: 2px; max-width: 44ch; }
 
 .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 48px 72px; margin-top: 28px; }
 .ways p { margin: 4px 0 22px; max-width: 46ch; }
@@ -139,8 +156,12 @@ footer { margin-top: 96px; }
   .chip { padding: 0 6px; }
   .corner .chip:last-child { display: none; }
   .glass { padding: 3px; }
+  /* One row of tabs under the thumb instead of three. */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--side) * -1); padding: 3px var(--side); scrollbar-width: none; }
+  .news { gap: 36px 20px; }
   .caps li { grid-template-columns: 156px 1fr; }
 }
+@media (max-width: 600px) { .news { grid-template-columns: minmax(0, 1fr); } }
 /* No keyboard, nothing to try. */
 @media (hover: none) { .keys .lead { display: none; } }
 /* A low window keeps the words and gives up some of the room. */

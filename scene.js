@@ -49,6 +49,8 @@ class Scene {
     this.screen = 0.45;
     this.still = false;
     this.turkish = false;
+    /** Dressed for the New Year, like the app. */
+    this.festive = false;
   }
 
   /** Columns and rows of the picture; `oy` is the first row of the room that shows. */
@@ -140,6 +142,7 @@ class Scene {
     this.sides();
     this.window();
     this.shelf();
+    if (this.festive) this.lights();
     this.neon();
     this.sign();
     this.desk();
@@ -256,11 +259,37 @@ class Scene {
           this.p(px, y + h - 1 - j, lit ? (hash(b + i + j) % 4 ? 0xffc85a : C.green) : 0x0d0b24);
         }
     }
+    if (this.festive)
+      for (let i = 0; i < 34; i++) {
+        const fall = (hash(i * 19) + (tick >> (i % 3 ? 1 : 0))) % h, drift = ((fall / 5) | 0) % 2;
+        this.p(x + ((hash(i * 23) + drift) % w), y + fall, i % 4 ? 0xb9c6e6 : C.white);
+      }
     this.glow = 0;
     this.r(x + w / 2 - 1, y, 2, h, C.woodDark);
     this.r(x, y + 20, w, 1, C.woodDark);
     this.r(x - 4, y + h + 2, w + 8, 3, C.wood);
     this.r(x - 4, y + h + 2, w + 8, 1, C.woodLight);
+    if (this.festive) {
+      // What the wind left on the sill
+      this.r(x, y + h - 1, w, 1, C.white);
+      for (let i = 0; i < w; i++) if (hash(i * 3) % 3) this.p(x + i, y + h - 2, 0xd4def0);
+    }
+  }
+
+  /** One string from wall to wall, its bulbs changing places slowly. */
+  lights() {
+    const on = this.lit || this.stage === 4;
+    for (let x = -this.ox; x < this.w - this.ox; x++) {
+      const at = mod(x - 108 + 18, 36), y = 1 + Math.round(5 * (1 - ((at - 18) / 18) ** 2));
+      this.glow = 0;
+      this.p(x, y, 0x1b4a22);
+      if (at % 6 !== 3) continue;
+      const n = Math.floor((x + 720) / 6), c = [C.red, C.gold, C.green, C.sky][mod(n, 4)];
+      const bright = on && (this.still || (n + (this.tick >> 4)) % 3);
+      this.glow = bright ? 1 : 0;
+      this.r(x, y + 1, 2, 2, bright ? c : mix(c, C.night, 0.6));
+      this.glow = 0;
+    }
   }
 
   shelf() {
@@ -551,6 +580,12 @@ class Scene {
     this.sprite(x, y, [
       "..........o...o.", "..........oo.oo.", ".oooooooooooooo.", `ooOooOooOoo${e}o${e}o.`, "ooOooOooOooopoo.", "oooooooooooowwo.", ".oooooooooooooo.",
     ], { o: fur, O: dark, "-": C.ink, g: tick % 30 === 0 ? fur : 0x9dff6e, p: 0xff9fb0, w: 0xfbe3c8 });
+    if (this.festive) {
+      this.r(x + 11, y - 1, 5, 1, C.white);
+      this.r(x + 12, y - 2, 3, 1, 0xd42a3c);
+      this.r(x + 13, y - 3, 2, 1, 0xd42a3c);
+      this.p(x + 15, y - 3, C.white);
+    }
     const beat = ((tick / 3) | 0) % 4, sway = awake ? [1, 1, 2, 1][beat] : 1;
     this.p(x - 1, y + 4, dark);
     this.p(x - 2, y + 3, dark);
@@ -615,9 +650,45 @@ class Scene {
     this.b(cx - 11, hy + 4, 4, 8, C.green);
     this.b(cx + 8, hy + 4, 4, 8, C.green);
     this.glow = 0;
+    if (this.festive) this.hat(cx - 8, hy - 10, tick % 24 < 12 ? 0 : 1);
+  }
+
+  /** A Santa hat, 17 wide; its end hangs to the right and swings. */
+  hat(x, y, sway) {
+    const red = 0xd42a3c, shade = 0x9c1a2c;
+    [[8, 5], [6, 8], [5, 10], [4, 11], [3, 11], [2, 12], [1, 14], [1, 15]].forEach(([from, w], j) => {
+      this.r(x + from, y + j, w, 1, red);
+      this.r(x + from + w - 3, y + j, 3, 1, shade);
+    });
+    this.r(x + 14, y + 2, 3, 3 + sway, shade);
+    this.b(x + 14, y + 5 + sway, 4, 4, C.white);
+    this.b(x - 1, y + 8, 19, 4, C.white);
+    this.r(x, y + 11, 17, 1, 0xc9d3dc);
+  }
+
+  /** The New Year stands in for the cactus. */
+  tree() {
+    const { tick } = this;
+    this.r(197, 101, 3, 6, C.woodDark);
+    this.b(192, 104, 13, 4, 0xb2382f);
+    for (let y = 64; y < 103; y++) {
+      const layer = (y - 64) % 13, half = 1 + ((y - 64) / 13 | 0) * 2 + ((layer * 0.55) | 0);
+      for (let i = -half; i <= half; i++) this.p(198 + i, y, layer > 10 ? 0x1c5a2a : i < -half / 3 ? 0x3f9c4a : i > half / 2 ? 0x1f6b30 : 0x2c8239);
+      if (layer === 12) for (let i = -half; i <= half; i += 2) this.p(198 + i, y, C.white);
+    }
+    [[198, 71], [195, 75], [201, 82], [196, 85], [192, 89], [202, 93], [197, 96], [191, 101], [205, 100]].forEach(([x, y], i) => {
+      const lit = this.still || (i + (tick >> 4)) % 3;
+      const c = [C.red, C.gold, C.sky, C.pink][i % 4];
+      this.glow = lit ? 1 : 0;
+      this.r(x, y, 2, 2, lit ? c : mix(c, C.night, 0.5));
+    });
+    this.glow = 1;
+    this.sprite(196, 60, ["..x..", "xxxxx", ".xxx.", ".x.x."], { x: C.gold });
+    this.glow = 0;
   }
 
   plant() {
+    if (this.festive) return this.tree();
     this.b(191, 95, 15, 12, 0xc4683e);
     this.r(190, 94, 17, 3, 0xde8355);
     this.r(193, 107, 11, 1, 0x7e3f22);
@@ -671,5 +742,106 @@ class Scene {
     this.r(-this.ox, ROOM, this.w, 1, C.green);
     this.r(-this.ox, ROOM + 1, this.w, 1, C.moss);
     for (let x = 0; x < this.w; x += 4) this.p(x - this.ox + ((this.tick >> 2) % 4), ROOM + 1, C.leaf);
+  }
+}
+
+/**
+ * Small pictures of what is new, 72 by 40, in the same pixels as the room.
+ * Each tells its feature in one slow move and rests in between.
+ */
+const PICTURES = {
+  // A cabin under the snow, its clock on the last minutes of the year
+  year(s, t) {
+    for (let j = 0; j < 40; j++) s.r(0, j, 72, 1, j < 14 ? 0x120f33 : j < 24 ? 0x1d1750 : 0x2a1d62);
+    s.b(56, 4, 8, 8, 0xf6f0c4);
+    s.r(0, 33, 72, 7, 0xdfe8f4);
+    for (let i = 0; i < 72; i++) if (hash(i * 5) % 3) s.p(i, 32, 0xdfe8f4);
+    for (const [x, tall] of [[5, 20], [15, 14], [61, 18]]) for (let j = 0; j < tall; j++) {
+      const half = ((j % 7) * 0.6 + j / 6) | 0;
+      s.r(x - half, 33 - tall + j, half * 2 + 1, 1, j % 7 < 1 ? C.white : 0x1f6b30);
+    }
+    s.r(25, 20, 24, 14, C.wood);
+    for (let j = 22; j < 34; j += 3) s.r(25, j, 24, 1, C.woodDark);
+    for (let j = 0; j < 8; j++) s.r(34 - j * 2, 12 + j, 6 + j * 4, 1, j < 2 ? C.white : j % 3 ? 0x8a2f2a : 0x6e2320);
+    s.r(44, 9, 4, 7, C.woodDark);
+    s.r(43, 8, 6, 1, C.white);
+    for (let i = 0; i < 3; i++) s.r(45 + ((t >> 3) + i) % 2, 6 - i * 2, 2, 1, C.steel);
+    s.r(28, 24, 6, 5, 0xffc85a);
+    s.r(31, 24, 1, 5, C.woodDark);
+    s.r(38, 24, 7, 10, C.woodDark);
+    s.r(39, 25, 5, 9, 0xb2382f);
+    s.p(43, 29, C.gold);
+    for (let i = 0; i < 40; i++) s.p((hash(i * 17) + ((t >> 3) % 2)) % 72, (hash(i * 29) + (t >> (i % 2))) % 34, i % 3 ? 0xb9c6e6 : C.white);
+  },
+  // The twenty seconds before the button turn green too
+  record(s, t) {
+    s.r(0, 0, 72, 40, 0x0b0e11);
+    s.runner(4, 3, 64, 24);
+    const at = Math.min(44, (t % 90)), pressed = at > 14;
+    s.r(4, 33, 64, 3, 0x25303a);
+    if (pressed) {
+      s.r(12, 33, 14, 3, C.wine);
+      s.r(26, 33, at - 14, 3, C.red);
+      s.r(26, 31, 1, 7, C.white);
+    } else s.r(4, 33, 22, 3, C.steel);
+    s.b(58, 5, 8, 8, C.ink);
+    if (pressed ? t % 12 < 9 : true) s.b(60, 7, 4, 4, pressed ? C.red : C.grey);
+  },
+  // A picture settling into its frame
+  edit(s, t) {
+    s.r(0, 0, 72, 40, 0x10161b);
+    const glide = Math.min(1, (t % 100) / 26), dx = Math.round((1 - glide) * 12), dy = Math.round((1 - glide) * -5);
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 72; x++) {
+      const inside = x > 7 && x < 64 && y > 5 && y < 28;
+      const u = x - dx, v = y - dy, hill = 21 + Math.round(3 * Math.sin(u / 7)), far = 16 + Math.round(4 * Math.sin(u / 11 + 2));
+      let c = v < 9 ? 0x35206e : v < 14 ? 0x6b2f86 : 0xc4506e;
+      if (Math.hypot(u - 46, v - 13) < 5) c = 0xffd27a;
+      if (v > far) c = 0x46246b;
+      if (v > hill) c = 0x1f1440;
+      s.p(x, y, inside ? c : mix(c, 0x0b0e11, 0.72));
+    }
+    for (const [x, y, a, b] of [[7, 5, 1, 1], [64, 5, -1, 1], [7, 28, 1, -1], [64, 28, -1, -1]]) {
+      s.r(a > 0 ? x : x - 5, y, 6, 1, C.white);
+      s.r(x, b > 0 ? y : y - 5, 1, 6, C.white);
+    }
+    s.b(11, 21, 14, 14, 0x0b0e11);
+    s.b(12, 22, 12, 12, C.leaf);
+    s.r(16, 24, 4, 4, 0xe3a578);
+    s.r(14, 29, 8, 4, 0x175208);
+    s.b(46, 32, 18, 6, glide === 1 ? C.green : C.steel);
+    s.r(50, 34, 10, 2, glide === 1 ? C.ink : C.coal);
+  },
+  // Two panels of the streamer's desk change places
+  desk(s, t) {
+    s.r(0, 0, 72, 40, 0x070a10);
+    const phase = t % 120, go = Math.max(0, Math.min(1, (phase - 24) / 14)) - Math.max(0, Math.min(1, (phase - 84) / 14));
+    const ease = go * go * (3 - 2 * go), y1 = 3 + Math.round(ease * 18), y2 = 21 - Math.round(ease * 18), held = go > 0 && go < 1;
+    s.b(3, 3, 32, 34, 0x161d23);
+    s.r(6, 5, 12, 2, C.steel);
+    for (let i = 0; i < 7; i++) {
+      const n = (t >> 4) + i;
+      s.r(6, 10 + i * 4, 2, 2, TALKERS[hash(n * 3) % 5]);
+      s.r(10, 10 + i * 4, 6 + (hash(n * 7) % 15), 1, C.grey);
+    }
+    s.b(38, y2, 31, 16, 0x161d23);
+    for (let i = 0; i < 8; i++) s.r(41 + i * 3, y2 + 13 - (2 + (hash(i * 3) % 8)), 2, 2 + (hash(i * 3) % 8), i === 5 ? C.green : C.leaf);
+    if (held) s.b(37, y1 - 1, 33, 18, C.green);
+    s.b(38, y1, 31, 16, 0x25303a);
+    s.r(41, y1 + 2, 9, 2, C.steel);
+    s.b(41, y1 + 6, 7, 7, 0x6a45ad);
+    s.r(51, y1 + 7, 14, 1, C.white);
+    s.r(51, y1 + 10, 9, 1, C.grey);
+  },
+};
+class Picture extends Scene {
+  constructor(canvas) {
+    super(canvas);
+    this.of = canvas.dataset.picture;
+    this.resize(72, 40);
+    this.ox = 0;
+  }
+  draw() {
+    PICTURES[this.of](this, this.tick);
+    this.show();
   }
 }
