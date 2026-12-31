@@ -41,7 +41,7 @@
 - **Kanalınızı uygulamadan düzenleyin:** profil fotoğrafı, banner, yayın yok ekranı, biyografi, sosyal hesaplar ve Hakkında panelleri.
 - **Kayıtlar artık normal MP4 dosyası.** Kaliteyi ve ne zaman duracağını seçin, düğmeye basmadan önceki 20 saniyeyi de alın.
 - **Kanal sayfaları** yayını kapakta oynatır; geçmiş yayınları, kategorileri ve klipleri bir araya getirir.
-- **Yılbaşı süsleri** 10 Ocak'a kadar açık. Yayının üstüne gelmez, tek düğmeyle kapanır.
+- **Yılbaşı süsleri** 10 Ocak’a kadar açık. 0.3.7’de KickFlex küçültülmüş olsa bile yılbaşı gecesi saat 00.00’da masaüstünde sessiz havai fişekler patlar. Görünüm’den kapatabilirsiniz.
 
 [Bütün sürüm notları](https://github.com/ademiru/kickflex/releases/latest)
 

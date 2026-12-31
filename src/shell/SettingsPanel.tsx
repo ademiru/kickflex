@@ -85,7 +85,7 @@ function ThemePicker() {
 }
 
 const Holiday = () => <Toggle k="holiday" label={holidayLabel}
-  hint={t("Snow, a tree, Santa hats and the countdown. They leave by themselves after January 10.", "Kar, ağaç, Noel Baba şapkası ve geri sayım. 10 Ocak’tan sonra kendiliğinden kalkar.")} />;
+  hint={t("Decorations through January 10. At New Year’s midnight, a greeting and fireworks appear on your desktop even when minimized.", "Süsler 10 Ocak’a kadar açık kalır. Yılbaşı gecesi saat 00.00’da uygulama küçültülmüş olsa bile masaüstünde kutlama mesajı ve havai fişekler görünür.")} />;
 
 function View() {
   return (

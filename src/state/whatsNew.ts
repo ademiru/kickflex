@@ -13,6 +13,15 @@ export type Notes = { version: string; date: string; festive?: boolean; items: {
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 export const NOTES: Notes[] = [
   {
+    version: "0.3.7",
+    date: "2026-12-31",
+    festive: true,
+    items: [
+      { icon: "gift", art: "hat", title: t("Fireworks at midnight", "Gece yarısı havai fişekler"), setup: "view",
+        text: t("Leave KickFlex running, even minimized, to see a silent New Year greeting on your desktop at local midnight. Turn off New Year decorations in Appearance to skip it.", "KickFlex açık kalsın, küçültülmüş olsa bile yerel saatle 00.00’da masaüstünde sessiz bir yılbaşı kutlaması göreceksin. İstemiyorsan Görünüm’den yılbaşı süslerini kapatabilirsin.") },
+    ],
+  },
+  {
     version: "0.3.6",
     date: "2026-12-31",
     festive: true,

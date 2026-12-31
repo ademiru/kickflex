@@ -21,7 +21,7 @@ const TR = {
   p5: "Yayıncı modu sohbeti, takipleri, abonelikleri, şarkı isteklerini ve moderasyonu tek masada toplar. Panelleri istediğin gibi diz.",
   get: "İndir",
   newH: "0.3.6 ile gelenler",
-  newYear: "KickFlex yılbaşına hazır", newYearP: "Kar, ağaç, gece yarısına geri sayan bir kulübe ve ucuna dokununca sallanan bir Noel Baba şapkası. Yayının üstüne gelmez.",
+  newYear: "KickFlex yılbaşına hazır", newYearP: "Kar, ağaç, gece yarısına geri sayan bir kulübe ve ucuna dokununca sallanan bir Noel Baba şapkası. Gece yarısı masaüstünde sessiz havai fişekler patlar.",
   newRec: "Doğrudan açılan kayıtlar", newRecP: "Kaliteyi ve ne zaman duracağını seç, düğmeye basmadan önceki 20 saniyeyi de al. Dosya normal bir MP4 olur.",
   newEdit: "Kanalını uygulamadan düzenle", newEditP: "Profil fotoğrafı, banner, yayın yok ekranı, biyografi, sosyal hesaplar ve Hakkında panelleri Kick açılmadan değişir.",
   newDesk: "Elinle taşıdığın masa", newDeskP: "Yayıncı panelini başlığından tut. Diğerleri kayarak yer açar ve nereye ineceğini gösterir.",

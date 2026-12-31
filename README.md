@@ -41,7 +41,7 @@ You can watch and read chat without an account. KickFlex is an independent proje
 - **Edit your channel in the app:** profile picture, banner, offline screen, bio, socials and About panels.
 - **Recordings are normal MP4 files.** Pick the quality and when to stop, and keep the 20 seconds before you pressed record.
 - **Channel pages** play the stream in the cover and gather broadcasts, categories and clips.
-- **New Year decorations** until 10 January, never over a stream, with one switch to turn them off.
+- **New Year decorations** stay up through January 10. In 0.3.7, leave KickFlex running for silent desktop fireworks at local midnight, even when minimized. Turn them off in Appearance.
 
 [Full release notes](https://github.com/ademiru/kickflex/releases/latest)
 
