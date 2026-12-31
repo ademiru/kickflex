@@ -9,7 +9,7 @@
   --island: rgb(16 18 21 / var(--pl-tint, 0.36));
 }
 
-.surface :is(.vc-island, .hud, .surface-paused, .paused-chip, .surface-buffering, .stats, .mini-head) {
+.surface :is(.vc-island, .hud, .surface-paused, .paused-chip, .surface-buffering, .stats, .mini-head, .surface-live) {
   background: var(--island);
   backdrop-filter: blur(var(--pl-blur, 10px)) var(--lens, ) saturate(1.7) brightness(0.74);
   box-shadow:
@@ -168,29 +168,37 @@
 
 /* ---------------------------------------------------------------- live, time, quality, recording */
 
+/* The mark is part of the player: the same glass and white text as its neighbours. Red stays in
+   the core of the signal, and the waves leaving it say that this is happening now. */
+.live-mark { display: inline-flex; flex: none; align-items: center; gap: 7px; color: #fff; font-size: 12px; line-height: 1; white-space: nowrap; }
+.live-mark b { font-weight: 750; letter-spacing: 0.045em; }
+.live-mark-time { color: var(--t2); font-size: 12.5px; font-weight: 600; }
+.live-signal { flex: none; overflow: visible; }
+.live-signal circle { fill: var(--live); }
+.live-signal path { opacity: 0.25; animation: live-wave 2.4s var(--ease-out) infinite paused; }
+.live-signal path:last-child { animation-delay: 0.28s; }
+.surface:is([data-awake], :has(:focus-visible)) .live-signal path { animation-play-state: running; }
+@keyframes live-wave {
+  0%, 72%, 100% { opacity: 0.25; }
+  18% { opacity: 1; }
+}
+
 .surface-live {
   position: absolute;
   inset: var(--inset) auto auto var(--inset);
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 8px 0 7px;
-  height: 24px;
-  border-radius: 6px;
-  color: white;
-  background: linear-gradient(#e52146, #bf0d32);
-  box-shadow: inset 0 0 0 1px #ffffff30, inset 0 1px #ffffff30, 0 2px 6px #0005;
-  line-height: 1;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .055em;
+  height: 32px;
+  padding: 0 11px 0 8px;
+  border-radius: var(--r8);
   pointer-events: none;
 }
-.surface-live ~ .vc-top { left: calc(var(--inset) + 84px); }
+/* In the title bar a hairline sets it apart from the stream's own words. */
+.vc-title > .live-mark:not(:first-child) { align-self: stretch; margin: 4px 0 4px 2px; padding-left: 13px; box-shadow: inset 1px 0 rgb(255 255 255 / 0.16); }
 @container surface (max-width: 480px) {
-  .surface-live { inset: 8px auto auto 8px; height: 20px; padding: 0 6px; gap: 4px; font-size: 9px; border-radius: 5px; }
-  .surface-live .icon { width: 12px; height: 12px; }
-  .surface-live ~ .vc-top { left: 76px; }
+  .surface-live { inset: 8px auto auto 8px; height: 26px; padding: 0 9px 0 6px; }
+  .surface-live .live-mark { gap: 5px; font-size: 11px; }
+  .surface-live .live-signal { width: 15px; height: 15px; }
 }
 
 .live-delay { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 9px; color: var(--t2); font-size: 12px; font-weight: 600; }
@@ -269,7 +277,7 @@ button.vc-time:hover { color: #fff; }
 /* ---------------------------------------------------------------- top bar in theater and fullscreen */
 
 .vc-title { flex: 0 1 auto; gap: 10px; min-width: 0; padding: 4px 14px 4px 8px; overflow: hidden; pointer-events: none; }
-.vc-title > span:last-child { min-width: 0; color: var(--t3); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.vc-title-text { min-width: 0; color: var(--t3); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .vc-title .avatar { flex: none; }
 .vc-exit { gap: 8px; padding-inline: 14px; }
 .surface .vc-top > .vc-exit:hover { background: rgb(60 62 68 / 0.7); }
@@ -536,4 +544,5 @@ button.vc-time:hover { color: #fff; }
   .surface :is(.vc-island, .mini-head, .surface-live) { translate: none !important; }
   .pc { animation: none; }
   .hud, .surface-paused { animation: none; }
+  .live-signal path { opacity: 0.8; animation: none; }
 }

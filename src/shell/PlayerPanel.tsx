@@ -71,7 +71,7 @@ export function PlayerPanel({ anchor }: { anchor: DOMRect }) {
           </Group>
         )}
         <Group title={t("Playback", "Oynatma")}>
-          <Field label={t("Podcast mode", "Podcast modu")} hint={t("Sound only; uses far less data.", "Yalnızca ses; çok daha az internet kullanır.")}>
+          <Field label={t("Podcast mode", "Podcast modu")} hint={t("The streamer’s own sound at full quality, without the picture.", "Görüntü olmadan, yayıncının özgün kalitedeki sesi.")}>
             <Switch on={podcast} label={t("Podcast mode", "Podcast modu")} onChange={setPodcast} />
           </Field>
           {live && <LatencyField stack hint={t("Pick Stable if it stutters.", "Takılıyorsa Kararlı seç.")} />}

@@ -1,4 +1,5 @@
 import { createStore } from "../lib/store";
+import { prefs } from "../state/prefs";
 
 export type SettingsTab = "view" | "player" | "theater" | "chat" | "messages" | "moderation" | "filters" | "app";
 export type Panel =
@@ -7,6 +8,8 @@ export type Panel =
   | { type: "grabs"; anchor: DOMRect }
   | { type: "player"; anchor: DOMRect }
   | { type: "playerLook"; anchor: DOMRect }
+  /** Stands beside the sidebar, which draws it itself. */
+  | { type: "sidebar" }
   | { type: "user"; username: string; slug: string; anchor: DOMRect };
 
 /** At most one floating panel is open. */
@@ -31,6 +34,12 @@ export function openPlayerPanel(el: HTMLElement) {
 export function openPlayerLook(el: HTMLElement) {
   if (panels.get().open?.type === "playerLook") closePanel();
   else panels.set({ open: { type: "playerLook", anchor: el.getBoundingClientRect() } });
+}
+
+export function editSidebar() {
+  if (panels.get().open?.type === "sidebar") return closePanel();
+  prefs.set({ sidebarOpen: true });
+  panels.set({ open: { type: "sidebar" } });
 }
 
 export function openMoments(el: HTMLElement) {

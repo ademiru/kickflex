@@ -49,6 +49,7 @@ export function Popover({
     place();
     const ro = new ResizeObserver(place);
     ro.observe(el);
+    if (anchor instanceof Element) ro.observe(anchor);
     const follow = (e: Event) => {
       if (!(e.target instanceof Node && el.contains(e.target))) place();
     };

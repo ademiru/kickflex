@@ -10,6 +10,7 @@ import { Avatar, IconButton } from "../ui/common";
 import { GlassLens } from "../ui/Glass";
 import { Icon } from "../ui/Icon";
 import { BackToLive, CaptureButtons, Duration, Elapsed, GrabsButton, LiveDelay, MomentsButton, PlayButton, SettingsButton, SkipButton, Timeline, useBehindLive, ViewButtons, Volume } from "./controls";
+import { LiveMark, useLiveMark } from "./LiveMark";
 import { openPlayerLook } from "./panels";
 import { fmtBitrate, fmtSeconds, fmtSpeed, fmtVolume } from "./playbackFormat";
 
@@ -65,6 +66,8 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
   const live = source?.kind === "live";
   const line = usePref("timelineOpen");
   const hidden = usePref("playerHidden");
+  const onAir = useLiveMark("cinema");
+  const title = !hidden.includes("title");
   const [expanded, setExpanded] = useState(false);
   // The scrolled-off stage stays mounted. Only the visible surface needs a playback clock.
   if (floating !== mini) return null;
@@ -72,13 +75,14 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
     <>
       {cinema && (
         <div className="vc-top" data-tauri-drag-region={fullscreen ? undefined : ""} {...own}>
-          {source && !hidden.includes("title") && (
+          {source && (title || onAir) && (
             <div className="vc-island vc-title">
-              <button type="button" className="vc-streamer" data-tip={t("Go to channel", "Kanala git")} data-tip-side="bottom" onClick={() => openStreamer(source.channel.slug)}>
+              {title && <button type="button" className="vc-streamer" data-tip={t("Go to channel", "Kanala git")} data-tip-side="bottom" onClick={() => openStreamer(source.channel.slug)}>
                 <Avatar src={source.channel.avatar} name={source.channel.name} size={26} />
                 <strong>{source.channel.name}</strong>
-              </button>
-              <span>{sourceTitle(source)}</span>
+              </button>}
+              {title && <span className="vc-title-text">{sourceTitle(source)}</span>}
+              {onAir && source.kind === "live" && <LiveMark start={source.live.startedAt} />}
             </div>
           )}
           <button

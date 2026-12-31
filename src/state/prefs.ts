@@ -1,4 +1,5 @@
 import { version } from "../../package.json";
+import { arranged } from "../lib/arrange";
 import { createStore, useStore } from "../lib/store";
 import { arrayOf, isBool, isNum, isStr, load, persist, save } from "../lib/storage";
 import { isDeck, PRESETS, type Deck } from "./deckLayout";
@@ -16,6 +17,11 @@ export type PlayerPart = "liveBadge" | "delay" | "skip" | "camera" | "record" | 
 /** Where the small player rests: above chat, at the foot of the sidebar, or wherever it is dragged. */
 export type MiniDock = "chat" | "sidebar" | "float";
 
+export const RAIL_PLACES = ["home", "following", "categories", "clips", "multi", "recent", "rewards"] as const;
+export type RailPlace = (typeof RAIL_PLACES)[number];
+export const RAIL_PARTS = ["pins", "live", "suggested"] as const;
+export type RailPart = (typeof RAIL_PARTS)[number];
+
 const oneOf =
   <T extends string>(...values: T[]) =>
   (v: unknown): v is T =>
@@ -30,7 +36,19 @@ export const VIEW_DEFAULTS = {
   theme: "kick" as "kick" | "oled" | "rust",
   sidebarWidth: 232,
   sidebarCompact: false,
-  allLiveFollows: true,
+  /** Pages at the top of the sidebar in their order; the first two shown are large. */
+  sidebarPlaces: [...RAIL_PLACES] as RailPlace[],
+  /** The sidebar's channel lists in their order. */
+  sidebarParts: [...RAIL_PARTS] as RailPart[],
+  /** Pages and lists taken out of the sidebar. */
+  sidebarHidden: [] as (RailPlace | RailPart)[],
+  /** Lists closed to their heading; null = suggestions stay closed for whoever follows someone. */
+  sidebarFolded: null as RailPart[] | null,
+  sidebarSlim: false,
+  sidebarViewers: true,
+  sidebarFind: true,
+  /** Shows the busiest live follow by its picture. */
+  sidebarSpotlight: true,
   /** Moving pictures on Home and on stream cards. */
   livePreviews: true,
   /** The card with a moving picture beside a hovered sidebar channel. */
@@ -137,7 +155,14 @@ export const prefs = createStore({
   sidebarOpen: load("sidebarOpen", true, isBool),
   sidebarWidth: load("sidebarWidth", VIEW_DEFAULTS.sidebarWidth, between(196, 340)),
   sidebarCompact: load("sidebarCompact", VIEW_DEFAULTS.sidebarCompact, isBool),
-  allLiveFollows: load("allLiveFollows", VIEW_DEFAULTS.allLiveFollows, isBool),
+  sidebarPlaces: arranged(load("sidebarPlaces", [] as string[], arrayOf(isStr)), RAIL_PLACES),
+  sidebarParts: arranged(load("sidebarParts", [] as string[], arrayOf(isStr)), RAIL_PARTS),
+  sidebarHidden: load("sidebarHidden", VIEW_DEFAULTS.sidebarHidden, arrayOf(oneOf<RailPlace | RailPart>(...RAIL_PLACES, ...RAIL_PARTS))),
+  sidebarFolded: load("sidebarFolded", VIEW_DEFAULTS.sidebarFolded, (v): v is RailPart[] | null => v === null || arrayOf(oneOf<RailPart>(...RAIL_PARTS))(v)),
+  sidebarSlim: load("sidebarSlim", VIEW_DEFAULTS.sidebarSlim, isBool),
+  sidebarViewers: load("sidebarViewers", VIEW_DEFAULTS.sidebarViewers, isBool),
+  sidebarFind: load("sidebarFind", VIEW_DEFAULTS.sidebarFind, isBool),
+  sidebarSpotlight: load("sidebarSpotlight", VIEW_DEFAULTS.sidebarSpotlight, isBool),
   livePreviews: load("livePreviews", VIEW_DEFAULTS.livePreviews, isBool),
   // One switch used to cover both; whoever turned it off keeps both off.
   sidebarPreviews: load("sidebarPreviews", load("livePreviews", VIEW_DEFAULTS.sidebarPreviews, isBool), isBool),
@@ -169,10 +194,6 @@ export const prefs = createStore({
   /** Last measured connection speed (bit/s), so streams start at the right quality. */
   bandwidth: load("bandwidth", 20_000_000, between(1, 1e11)),
   pinSort: load("pinSort", "added", oneOf<PinSort>("added", "live", "name", "manual")),
-  pinsOpen: load("pinsOpen", true, isBool),
-  followedOpen: load("followedOpen", true, isBool),
-  /** Sidebar recommendations can be folded away; the setting stays. */
-  suggestedOpen: load("suggestedOpen", true, isBool),
   aboutOpen: load("aboutOpen", true, isBool),
   followView: load("followView", "grid", oneOf<"grid" | "list">("grid", "list")),
   /** Finished reward chests open by themselves. */

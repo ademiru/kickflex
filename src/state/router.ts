@@ -186,13 +186,10 @@ export function stepTab(by: number) {
   selectTab(tabs[(at + by + tabs.length) % tabs.length].id);
 }
 
-export function moveTab(id: number, to: number) {
-  const { tabs } = router.get();
-  const from = tabs.findIndex((tab) => tab.id === id);
-  if (from < 0 || from === to) return;
-  const next = tabs.slice();
-  next.splice(to, 0, ...next.splice(from, 1));
-  router.set({ tabs: next });
+/** Tabs opened meanwhile stay at the end. */
+export function orderTabs(ids: readonly number[]) {
+  const place = (tab: Tab) => (ids.includes(tab.id) ? ids.indexOf(tab.id) : ids.length);
+  router.set({ tabs: [...router.get().tabs].sort((a, b) => place(a) - place(b)) });
 }
 
 // ---------------------------------------------------------------- hooks

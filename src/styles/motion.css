@@ -70,7 +70,6 @@
 .social,
 .filter,
 .discovery-languages .filter,
-.rk-more,
 .kick-points,
 .kick-signin {
   transition:
@@ -84,7 +83,7 @@
   transform: var(--lift);
 }
 
-:is(.btn, .ibtn, .social, .filter, .rk-more, .kick-points, .kick-signin, .rich-link):active:not(:disabled) {
+:is(.btn, .ibtn, .social, .filter, .kick-points, .kick-signin, .rich-link):active:not(:disabled) {
   transform: var(--press);
   transition-duration: var(--fast);
 }

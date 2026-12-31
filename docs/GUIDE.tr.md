@@ -29,21 +29,21 @@
 
 **Ana sayfa.** Sıralama düğmesiyle bölümlerin yerini değiştirin. Filtrelerinize uyan, en fazla 100 izleyicili kanallar ayrı bölümde gösterilir.
 
-**Yan menü.** Sabitlenen kanalları tutamaçlarından sürükleyin ya da tutamaçta `↑` ve `↓` tuşlarını kullanın. Yan menünün veya sohbetin kenarını sürükleyerek genişliği ayarlayın; çift tıklayınca sıfırlanır.
+**Yan menü.** Üzerindeki her şey sürüklenerek dizilir: sayfa kutuları, sabitlenen kanallar ve liste başlıkları. Odaktayken `Shift`+ok tuşları da aynı işi görür. İlk iki sayfa büyük durur. **Sabitlenenler**, **Canlı takipler** ve **Önerilenler** başlığına tıklayınca liste kapanır veya açılır, dar görünümde de; uzun liste kayarken başlıklar elinizin altında kalır. Bir sayfayı veya listeyi gizlemek için sağ tıklayın. Alttaki ayar simgesi gizlenenleri geri getirir, satırları sıklaştırır, izleyici sayılarını, büyük resmi veya aramayı kapatır. **Kanal bul**, çevrimdışılar dahil tüm takiplerinizi süzer; `Enter` ilk sonucu açar, `Esc` temizler. En sondaki düğme menüyü yalnızca resimlere daraltır. Kenar çubuğunun veya sohbetin kenarını sürükleyerek genişliği değiştirin; çift tıklama sıfırlar.
 
-**Sekmeler.** Bir kanala orta tıklayın ya da `Ctrl` ile tıklayın; arka planda yeni sekmede açılır. Yalnızca bulunduğunuz sekme oynar.
+**Sekmeler.** Bir kanala orta tıklayın ya da `Ctrl` ile tıklayın; arka planda yeni sekmede açılır. Sırasını değiştirmek için sekmeyi sürükleyin. Yalnızca bulunduğunuz sekme oynar.
 
 Güncellemeden sonra **Yenilikler** penceresi değişiklikleri bir kez gösterir. **Ayarlar → Uygulama ve bağlantı** bölümünden yeniden açılır.
 
-**Takip edilenler.** Yan menüde canlı kanallar görünür. Sabitlenenler bölümü açıksa aynı kanal tekrarlanmaz. Gizlenen kanallar ve kategoriler yan menüden çıkar. **Tüm kanallar** ile çevrimdışılar dahil tam listeyi açın. İsimle arayın, canlı veya çevrimdışı kanalları süzün. Web’deki değişiklikleri hemen almak için **Takipleri Kick ile eşitle** düğmesine basın. **Ayarlar → Görünüm → Kenar çubuğu** bölümünden listeyi ilk beş canlıyla sınırlayabilirsiniz.
+**Takip edilenler.** Yan menüde canlı kanallar görünür. En çok izleneni yayın resmiyle en üsttedir; alttaki ayar simgesinden kapatılabilir. Gizlenen kanallar ve kategoriler yan menüden çıkar. Listenin sonundaki **kanalın tümünü gör** ile çevrimdışılar dahil tam listeyi açın. İsimle arayın, canlı veya çevrimdışı kanalları süzün. Web’deki değişiklikleri hemen almak için **Takipleri Kick ile eşitle** düğmesine basın.
 
 ## İzleme
 
-Yayını canlı izlerken sol üstteki **CANLI** rozeti oynatıcı denetimleriyle birlikte görünür ve kaybolur. Gerideyseniz **Canlıya dön** düğmesini kullanın. Rozeti **Oynatıcıyı özelleştir → Canlı rozeti** ile tamamen kapatabilirsiniz.
+Yayını canlı izlerken sol üstteki **CANLI** işareti oynatıcı denetimleriyle birlikte görünür ve kaybolur. Sinemada başlık çubuğunun içindedir ve yayının süresini de sayar. Gerideyseniz **Canlıya dön** düğmesini kullanın. Rozeti **Oynatıcıyı özelleştir → Canlı rozeti** ile tamamen kapatabilirsiniz.
 
 - Kanal açılınca canlı an oynar. **Baştan izle**, yayıncı kayıt tutuyorsa süren yayını en başından açar; **Canlı izle** ile geri dönersiniz.
 - Kanaldan ayrılınca yayın, sohbetin üstündeki mini oynatıcıda devam eder ve hiçbir şeyi kapatmaz. Sürükleyip istediğiniz yere bırakabilir, iğne düğmesiyle geri koyabilirsiniz. **Ayarlar → Sinema ve mini** bölümünden kenar çubuğunun altına alabilir veya oynatmanın durmasını seçebilirsiniz.
-- **Podcast modu** (`A` ya da kulaklık) görüntüyü kapatır. Sohbet ve sayfanın geri kalanı durur, sesi küçük bir kart çalar; kartı istediğiniz yere sürükleyin. Kick yalnızca ses içeren bir akış vermediği için en küçük akış yüklenir. **Masaüstüne al**, pencerenin tamamını bu karta dönüştürür ve diğer programların üstünde tutar; `Esc` uygulamayı geri getirir. **Büyüt**, kartı sayfanın tamamına yayar.
+- **Podcast modu** (`A` ya da kulaklık) görüntüyü kapatır. Sohbet ve sayfanın geri kalanı durur, sesi küçük bir kart çalar; kartı istediğiniz yere sürükleyin. Ses, yayıncının gönderdiği özgün kalitede çalar. Kick yalnızca ses içeren bir akış vermediği için bu sesi taşıyan en küçük akış indirilir; görüntüsü oynatıcıya ulaşmadan ayıklanır, çözülmez ve bellekte tutulmaz. **Masaüstüne al**, pencerenin tamamını bu karta dönüştürür ve diğer programların üstünde tutar; `Esc` uygulamayı geri getirir. **Büyüt**, kartı sayfanın tamamına yayar.
 - Oynatıcıdaki yıldız, **Öne çıkan anlar**, siz izlerken sohbetin birden hızlandığı anları ve çoğunluğun ne yazdığını listeler. Birine tıklayınca o ana dönülür: yeniyse hemen, değilse yayıncı kayıt tutuyorsa yayının kaydında. Bu anlar zaman çizgisinde de işaretlidir.
 - Sinemada, sohbette, podcast modunda ve çoklu izlemede yayıncının adına veya resmine tıklayınca kanalı açılır.
 - Oynatıcıdaki dişli; kaliteyi, geçmiş yayınlarda hızı, canlı gecikmesini, oynatmayı duraklatan uyku zamanlayıcısını, parlaklığı, kontrastı ve çevirmeyi açar.

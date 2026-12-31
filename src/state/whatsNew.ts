@@ -12,6 +12,19 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.3.5",
+    items: [
+      { icon: "sidebar", title: t("A sidebar you build yourself", "Kenar çubuğunu kendin kur"), setup: "view",
+        text: t("Drag pages, pinned channels and lists into any order. Click a heading to close its list, in compact view too. The sliders button at the foot hides pages and lists or tightens the rows.", "Sayfaları, sabitlediğin kanalları ve listeleri sürükleyip istediğin gibi diz. Başlığa tıklayınca liste kapanır, dar görünümde de. Alttaki ayar simgesinden sayfa ve liste gizleyebilir, satırları sıklaştırabilirsin.") },
+      { icon: "split", title: t("Tabs that move like a browser's", "Tarayıcı gibi kayan sekmeler"),
+        text: t("The tab you drag stays under the pointer while the others slide aside, then clicks into place.", "Sürüklediğin sekme imlecin altında kalır, diğerleri kayarak yer açar. Bırakınca yerine oturur.") },
+      { icon: "podcast", title: t("Podcast mode at full sound quality", "Podcast modunda tam ses kalitesi"),
+        text: t("You now hear the streamer's own sound instead of a squeezed copy, and the picture is no longer decoded. It downloads more than before, about 1.4 Mbps, because Kick has no stream with sound alone.", "Artık sıkıştırılmış kopyayı değil, yayıncının özgün sesini duyarsın ve görüntü hiç çözülmez. Kick yalnızca ses veren bir akış sunmadığı için eskisinden fazla veri iner: yaklaşık 1,4 Mbps.") },
+      { icon: "broadcast", title: t("A calmer live mark", "Yeni canlı işareti"),
+        text: t("It now matches the player's glass. In theater it joins the title bar and counts how long the stream has been on.", "Kırmızı kutu yerine oynatıcının camıyla uyumlu bir işaret geldi. Sinemada başlık çubuğunda durur ve yayın süresini sayar.") },
+    ],
+  },
+  {
     version: "0.3.4",
     items: [
       { icon: "download", title: t("Save a clip without opening it", "Klibi açmadan indir"),

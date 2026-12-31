@@ -1,4 +1,5 @@
 import type Hls from "hls.js";
+import type { Events } from "hls.js";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api, toApiError } from "../api/commands";
 import { on } from "../api/events";
@@ -8,6 +9,7 @@ import { fetchQuery, updateQueryData } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
 import { loadHls, type HlsModule } from "../player/hls";
 import { createIpcLoader } from "../player/ipcLoader";
+import { soundLevel } from "../player/soundLevel";
 import { LiveSync } from "../player/liveSync";
 import { watchRecording } from "../player/recording";
 import { addRecent, library, setProgress } from "./library";
@@ -101,6 +103,8 @@ video.disableRemotePlayback = true;
 video.disablePictureInPicture = true;
 
 let hls: Hls | null = null;
+/** What hls.js itself loads recordings with. */
+let directLoader: Hls["config"]["loader"] | undefined;
 export const recordingUrl = () => player.get().source?.kind === "live" ? null : hls?.url;
 let loadSeq = 0;
 let sync: LiveSync | null = null;
@@ -250,10 +254,35 @@ function wantedLevel(levels: Quality[]): number {
   return want ? (levels.find((l) => l.height <= want) ?? levels[levels.length - 1])?.index ?? -1 : -1;
 }
 
-/** Kick has no stream with sound alone; the smallest one carries the same sound with a tiny picture. */
-const smallest = (h: Hls) => h.levels.reduce((low, l, i) => (l.bitrate < h.levels[low].bitrate ? i : low), 0);
+/** Whether segments go through the backend, which takes the picture out of them. Clips are cut from larger files and don't. */
+const strips = () => player.get().source?.kind !== "clip";
+const recordedSound = () => createIpcLoader({ recorded: true, soundOnly: () => prefs.get().podcast });
 
-/** Sound without the picture, or back. The sound goes on: only what is loaded next changes. */
+/**
+ * hls.js starts at a segment of its own choosing. Playing waits until the moment that was left is
+ * there, so nothing is heard twice; when it can't be had, wherever hls.js begins will do.
+ */
+function resumeAt(h: Hls, at: number, seq: number) {
+  const event = "hlsFragBuffered" as Events.FRAG_BUFFERED;
+  const go = () => {
+    window.clearTimeout(timer);
+    h.off(event, check);
+    if (h === hls) startPlayback(seq);
+  };
+  const check = () => {
+    const { buffered } = video;
+    for (let i = 0; i < buffered.length; i++) {
+      if (buffered.start(i) > at + 0.1 || buffered.end(i) < at + 0.2) continue;
+      video.currentTime = at;
+      return go();
+    }
+    if (buffered.length && buffered.start(0) > at) go();
+  };
+  const timer = window.setTimeout(go, 4000);
+  h.on(event, check);
+}
+
+/** Sound without the picture, or back. The player starts over at the same moment, as sound and picture need different buffers. */
 export function setPodcast(on: boolean) {
   if (prefs.get().podcast === on) return;
   if (on && player.get().pip) void togglePip();
@@ -265,13 +294,19 @@ export function setPodcast(on: boolean) {
   }
   if (!hls?.levels.length) return;
   const { level } = player.get();
-  if (sync) sync.setLevel(on ? smallest(hls) : level);
-  else if (on) hls.loadLevel = smallest(hls);
+  const next = on ? soundLevel(hls.levels) : level;
+  hls.stopLoad();
+  if (sync) sync.setLevel(next);
   else {
-    hls.bandwidthEstimate = prefs.get().bandwidth;
-    // What is held ahead is minutes of the tiny picture; start over from here with the real one.
-    hls.currentLevel = level;
+    if (strips()) hls.config.loader = on ? recordedSound() : directLoader!;
+    if (!on) hls.bandwidthEstimate = prefs.get().bandwidth;
+    hls.loadLevel = next;
   }
+  const at = video.currentTime;
+  if (player.get().intent) player.set({ phase: "waiting" });
+  video.pause();
+  hls.recoverMediaError();
+  resumeAt(hls, at, loadSeq);
 }
 
 function attachHls({ default: Hls, Events, ErrorTypes }: HlsModule, url: string, seq: number, opts: { live: boolean; startAt?: number }) {
@@ -290,6 +325,7 @@ function attachHls({ default: Hls, Events, ErrorTypes }: HlsModule, url: string,
           loader: createIpcLoader({
             onPlaylist: (p) => sync?.onPlaylist(p),
             onFragment: (f) => sync?.onFragment(f),
+            soundOnly: () => prefs.get().podcast,
           }),
         }
       : {}),
@@ -297,10 +333,16 @@ function attachHls({ default: Hls, Events, ErrorTypes }: HlsModule, url: string,
   // Segments are appended while they download. hls.js only refuses this option for unknown loaders
   // at construction; ours reports progress the way its own fetch loader does.
   if (opts.live) h.config.progressive = true;
+  else {
+    directLoader = h.config.loader;
+    if (prefs.get().podcast && strips()) h.config.loader = recordedSound();
+  }
   hls = h;
   sync = opts.live
     ? new LiveSync(h, video, {
-        mode: () => prefs.get().latency,
+        // Nobody sees how late a sound is; a wider margin keeps it whole.
+        mode: () => prefs.get().podcast ? "stable" : prefs.get().latency,
+        steady: () => prefs.get().podcast,
         bandwidth: prefs.get().bandwidth,
         onBandwidth: (bps) => prefs.set({ bandwidth: Math.round(bps) }),
         onDead: () => reconnect(seq, opts.live),
@@ -318,7 +360,7 @@ function attachHls({ default: Hls, Events, ErrorTypes }: HlsModule, url: string,
       .filter((l) => l.height > 0)
       .sort((a, b) => b.height - a.height || b.fps - a.fps);
     const level = wantedLevel(levels);
-    const load = prefs.get().podcast ? smallest(h) : level;
+    const load = prefs.get().podcast ? soundLevel(h.levels) : level;
     if (sync) sync.setLevel(load);
     else if (load >= 0) {
       h.startLevel = load;
@@ -333,7 +375,7 @@ function attachHls({ default: Hls, Events, ErrorTypes }: HlsModule, url: string,
   if (!opts.live) {
     h.on(Events.FRAG_BUFFERED, () => {
       const bps = h.bandwidthEstimate;
-      // The tiny pieces of podcast mode say nothing about how fast the connection is.
+      // The small pieces of podcast mode say nothing about how fast the connection is.
       if (!prefs.get().podcast && Number.isFinite(bps) && bps > 0) prefs.set({ bandwidth: Math.round(bps) });
     });
   }

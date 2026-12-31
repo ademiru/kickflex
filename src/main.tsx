@@ -7,6 +7,7 @@ import App from "./App";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/navigation.css";
+import "./styles/sidebar.css";
 import "./styles/topbar.css";
 import "./styles/discovery.css";
 import "./styles/watch.css";

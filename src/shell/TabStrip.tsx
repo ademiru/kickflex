@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { api } from "../api/commands";
 import type { Channel } from "../api/types";
 import { t } from "../lib/i18n";
@@ -6,10 +5,11 @@ import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { openMulti } from "../multi/state";
 import { usePlayer } from "../state/player";
-import { moveTab, router, selectTab, tabRoute, type Route, type Tab } from "../state/router";
+import { orderTabs, router, selectTab, tabRoute, type Route, type Tab } from "../state/router";
 import { openInTab, shutTab } from "../state/tabs";
 import { Avatar, IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
+import { useArrange } from "../ui/useArrange";
 import { pageOf } from "./pages";
 
 function ChannelLabel({ slug }: { slug: string }) {
@@ -35,41 +35,23 @@ function PageLabel({ route }: { route: Exclude<Route, { name: "channel" }> }) {
   );
 }
 
-function TabItem({ tab, active, onDrag }: { tab: Tab; active: boolean; onDrag: (id: number, x: number) => void }) {
+function TabItem({ tab, active, arrange }: { tab: Tab; active: boolean; arrange: ReturnType<typeof useArrange> }) {
   const route = tabRoute(tab);
-  const moved = useRef(false);
+  const id = String(tab.id);
+  const { onPointerDown, ...handle } = arrange.handle(id);
   const close = t("Close tab", "Sekmeyi kapat");
-
-  // Dragging past a neighbour takes its place.
-  const drag = (e: React.PointerEvent<HTMLDivElement>) => {
-    moved.current = false;
-    if (e.button !== 0 || (e.target as Element).closest(".tab-x")) return;
-    const { clientX: x, pointerId } = e;
-    const move = (ev: PointerEvent) => {
-      if (ev.pointerId !== pointerId || (!moved.current && Math.abs(ev.clientX - x) < 8)) return;
-      moved.current = true;
-      onDrag(tab.id, ev.clientX);
-    };
-    const end = (ev: PointerEvent) => {
-      if (ev.pointerId !== pointerId) return;
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-  };
-
   return (
     <div
       className="tab"
       data-active={active ? "" : undefined}
-      onPointerDown={drag}
+      {...arrange.piece(id)}
+      onPointerDown={(e) => { if (!(e.target as Element).closest(".tab-x")) onPointerDown(e); }}
+      onDragStart={handle.onDragStart}
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
       onAuxClick={(e) => e.button === 1 && shutTab(tab.id)}
     >
-      <button type="button" role="tab" aria-selected={active} className="tab-main" onClick={() => !moved.current && selectTab(tab.id)}>
+      <button type="button" role="tab" aria-selected={active} className="tab-main" aria-keyshortcuts={handle["aria-keyshortcuts"]}
+        onKeyDown={handle.onKeyDown} onClick={() => selectTab(tab.id)}>
         {route.name === "channel" ? <ChannelLabel slug={route.slug} /> : <PageLabel route={route} />}
       </button>
       <button type="button" className="tab-x" aria-label={close} data-tip={close} data-tip-key={active ? "Ctrl W" : undefined} data-tip-side="bottom" onClick={() => shutTab(tab.id)}>
@@ -83,19 +65,16 @@ function TabItem({ tab, active, onDrag }: { tab: Tab; active: boolean; onDrag: (
 export function TabStrip() {
   const tabs = useStore(router, (s) => s.tabs);
   const active = useStore(router, (s) => s.active);
-  const strip = useRef<HTMLDivElement>(null);
+  const arrange = useArrange(tabs.map((tab) => String(tab.id)), (ids) => orderTabs(ids.map(Number)), { axis: "x" });
   const channels = [...new Set(tabs.map(tabRoute).flatMap((r) => (r.name === "channel" ? [r.slug] : [])))];
-
-  const onDrag = (id: number, x: number) => {
-    const boxes = [...strip.current!.querySelectorAll(".tab")].map((el) => el.getBoundingClientRect());
-    const to = boxes.findIndex((b) => x >= b.left && x < b.right);
-    if (to >= 0) moveTab(id, to);
-  };
 
   return (
     <div className="tabs">
-      <div ref={strip} className="tabs-list" role="tablist" aria-label={t("Tabs", "Sekmeler")}>
-        {tabs.map((tab) => <TabItem key={tab.id} tab={tab} active={tab.id === active} onDrag={onDrag} />)}
+      <div ref={arrange.box} className="tabs-list" role="tablist" aria-label={t("Tabs", "Sekmeler")}>
+        {arrange.shown.map((id) => {
+          const tab = tabs.find((x) => String(x.id) === id);
+          return tab && <TabItem key={id} tab={tab} active={tab.id === active} arrange={arrange} />;
+        })}
       </div>
       <IconButton variant="glyph" icon="plus" tip={t("New tab", "Yeni sekme")} tipKey="Ctrl T" tipSide="bottom" onClick={() => openInTab({ name: "home" })} />
       {channels.length > 1 && (

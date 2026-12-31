@@ -111,6 +111,7 @@ const desktopIcons = {
       <path d="M3 8h10" />
     </>
   ),
+  compass: <><circle cx="8" cy="8" r="5.75" /><path d="m10.6 5.4-1.5 3.7-3.7 1.5 1.5-3.7Z" fill="currentColor" stroke="none" /></>,
   plus: S("M8 3.5v9M3.5 8h9"),
   multi: (
     <>

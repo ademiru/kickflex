@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use kick_core::ApiError;
+use kick_core::{ApiError, SoundOnly};
 use serde::Serialize;
 use tauri::State;
 use tauri::ipc::{Channel, InvokeResponseBody};
@@ -18,6 +18,8 @@ use crate::AppState;
 /// Pieces are gathered up to this size or age before crossing to the webview.
 const PIECE_BYTES: usize = 96 * 1024;
 const PIECE_AGE: Duration = Duration::from_millis(60);
+/// Sound alone is so little that its pieces wait longer: fewer, larger ones wake the player less.
+const SOUND_AGE: Duration = Duration::from_millis(400);
 
 /// Downloads the player may still abort, by its request id.
 #[derive(Default)]
@@ -35,12 +37,14 @@ impl Downloads {
     }
 }
 
-/// Sent once every piece went through the channel; `bytes` tells the player when it has them all.
+/// Sent once every piece went through the channel; `bytes` tells the player when it has them all,
+/// `received` how much came from Kick.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaEnd {
     status: u16,
     bytes: usize,
+    received: usize,
 }
 
 #[tauri::command]
@@ -48,12 +52,13 @@ pub async fn media_stream(
     state: State<'_, AppState>,
     id: u32,
     url: String,
+    sound_only: Option<bool>,
     on_piece: Channel<InvokeResponseBody>,
 ) -> Result<MediaEnd, ApiError> {
     let abort = Arc::new(Notify::new());
     state.media.map().insert(id, abort.clone());
     let result = tokio::select! {
-        result = pump(&state, &url, &on_piece) => result,
+        result = pump(&state, &url, sound_only.unwrap_or(false), &on_piece) => result,
         () = abort.notified() => Err(ApiError::invalid("aborted")),
     };
     state.media.map().remove(&id);
@@ -68,12 +73,15 @@ pub async fn media_abort(state: State<'_, AppState>, id: u32) -> Result<(), ApiE
     Ok(())
 }
 
-async fn pump(state: &AppState, url: &str, out: &Channel<InvokeResponseBody>) -> Result<MediaEnd, ApiError> {
+async fn pump(state: &AppState, url: &str, sound_only: bool, out: &Channel<InvokeResponseBody>) -> Result<MediaEnd, ApiError> {
     let mut media = state.kick.media(url).await?;
-    let mut end = MediaEnd { status: media.status, bytes: 0 };
+    let mut end = MediaEnd { status: media.status, bytes: 0, received: 0 };
     if !(200..300).contains(&media.status) {
         return Ok(end);
     }
+    let mut sound = sound_only.then(SoundOnly::default);
+    let age = if sound_only { SOUND_AGE } else { PIECE_AGE };
+    let mut received = 0;
     let mut piece: Vec<u8> = Vec::new();
     let mut due = Instant::now();
     let mut send = |piece: &mut Vec<u8>| {
@@ -96,15 +104,23 @@ async fn pump(state: &AppState, url: &str, out: &Channel<InvokeResponseBody>) ->
         };
         let Some(chunk) = chunk else { break };
         if piece.is_empty() {
-            due = Instant::now() + PIECE_AGE;
+            due = Instant::now() + age;
         }
-        piece.extend_from_slice(&chunk);
+        received += chunk.len();
+        match &mut sound {
+            Some(sound) => sound.push(&chunk, &mut piece),
+            None => piece.extend_from_slice(&chunk),
+        }
         if piece.len() >= PIECE_BYTES {
             send(&mut piece)?;
         }
     }
+    if let Some(sound) = &mut sound {
+        sound.finish(&mut piece);
+    }
     if !piece.is_empty() {
         send(&mut piece)?;
     }
+    end.received = received;
     Ok(end)
 }

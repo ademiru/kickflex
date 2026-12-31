@@ -48,7 +48,7 @@ export class LiveSync {
   constructor(
     private hls: Hls,
     private video: HTMLVideoElement,
-    private opts: { mode: () => LatencyMode; bandwidth: number; onBandwidth: (bps: number) => void; onDead: () => void },
+    private opts: { mode: () => LatencyMode; steady?: () => boolean; bandwidth: number; onBandwidth: (bps: number) => void; onDead: () => void },
   ) {
     this.bandwidth = opts.bandwidth;
     video.addEventListener("waiting", this.onStall);
@@ -148,6 +148,12 @@ export class LiveSync {
     if (this.samples.length < WINDOW) return;
     const lowest = Math.min(...this.samples);
     const over = lowest - this.margin;
+    if (this.opts.steady?.()) {
+      // Changed speed can be heard. Being a little later can't.
+      if (over > 14) this.jump();
+      else this.rate(over > 8 ? 1.04 : lowest < 0.5 ? 0.97 : 1);
+      return;
+    }
     if (over > 8) this.jump();
     else if (over > 2) this.rate(1.08);
     else if (over > 0.4 || (over > 0.05 && v.playbackRate > 1)) this.rate(1.04);

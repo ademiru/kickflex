@@ -70,13 +70,6 @@ export function togglePin(c: ChannelRef): boolean {
   return !on;
 }
 
-export function movePin(list: readonly ChannelRef[], from: number, to: number) {
-  if (from === to || !list[from] || !list[to]) return;
-  const pinOrder = list.map((channel) => channel.slug);
-  pinOrder.splice(to, 0, ...pinOrder.splice(from, 1));
-  library.set({ pinOrder });
-}
-
 export function toggleBell(c: ChannelRef): boolean {
   const { bells } = library.get();
   const on = bells.some((p) => p.slug === c.slug);

@@ -29,21 +29,21 @@
 
 **Home.** Use **Arrange Home** to reorder shelves. Channels with up to 100 viewers that match your filters get their own shelf.
 
-**Sidebar.** Drag the handles beside pinned channels to reorder them, or press `↑` and `↓` on a handle. Drag the edge of the sidebar or chat to resize it; double-click to reset.
+**Sidebar.** Drag anything on it into place: page tiles, pinned channels and list headings; `Shift` with an arrow key does the same. The first two pages are large. Click a heading to close or open **Pinned**, **Live follows** or **Suggested**, in compact view too; headings stay in reach while a long list scrolls. Right-click a page or heading to hide it. The sliders button at the foot shows what is hidden again, tightens rows and turns off viewer counts, the large picture or the search. **Find channel** searches everyone you follow, offline channels included; `Enter` opens the first result and `Esc` clears it. The last button narrows the sidebar to pictures. Drag the edge of the sidebar or chat to resize it; double-click to reset.
 
-**Tabs.** Middle-click or `Ctrl`+click a channel to open it in a background tab. Only the tab you are on plays.
+**Tabs.** Middle-click or `Ctrl`+click a channel to open it in a background tab. Drag a tab to move it. Only the tab you are on plays.
 
 After an update, **What's new** lists the changes once. **Settings → App and connection** shows it again.
 
-**Following.** The sidebar shows live channels, skipping hidden channels, hidden categories and duplicates from the expanded Pinned section. Choose **All channels** to search the full list, including offline channels, and filter by status. Use **Sync follows with Kick** to pick up changes made on the web. Under **Settings → Appearance → Sidebar** you can limit the list to the first five live channels.
+**Following.** The sidebar shows live channels, skipping hidden channels and hidden categories. The busiest one is shown by its picture, which the sliders button at the foot can turn off. Choose **See all channels** at the end of the list to search the full list, including offline channels, and filter by status. Use **Sync follows with Kick** to pick up changes made on the web.
 
 ## Watching
 
-The **LIVE** badge appears and fades with the player controls while playing at the live edge. If you fall behind, choose **Back to live**. Hide the badge entirely under **Customize player → Live badge**.
+The **LIVE** badge appears and fades with the player controls while playing at the live edge. In theater it is part of the title bar and also counts how long the stream has been on. If you fall behind, choose **Back to live**. Hide the badge entirely under **Customize player → Live badge**.
 
 - Opening a channel plays the live moment. **From the start** plays the running broadcast from its beginning if the streamer keeps recordings; **Watch live** returns.
 - Leaving a channel moves the stream to a mini player above chat, where it covers nothing. Drag it out to float anywhere; its pin button puts it back. **Settings → Theater and mini** can also place it under the sidebar, or stop playback instead.
-- **Podcast mode** (`A`, or the headphones) turns the picture off. The page keeps chat and everything else, and a small card plays the sound; drag it anywhere. It loads the smallest stream Kick has, since there is none with sound alone. **Float over the desktop** turns the whole window into that card, above other programs; `Esc` brings the app back. **Large view** fills the page with it.
+- **Podcast mode** (`A`, or the headphones) turns the picture off. The page keeps chat and everything else, and a small card plays the sound; drag it anywhere. The sound is the streamer's own, at full quality. Kick has no stream with sound alone, so the smallest one that carries it is downloaded; its picture is taken out before it reaches the player, and is never decoded or kept. **Float over the desktop** turns the whole window into that card, above other programs; `Esc` brings the app back. **Large view** fills the page with it.
 - **Highlights**, the star on the player, lists the moments chat suddenly sped up while you were watching, with what most people wrote. Click one to go back: at once if it is recent, otherwise in the broadcast's recording, if the streamer keeps one. They also mark the timeline.
 - Click a streamer's name or picture in theater, chat, podcast mode or multi-view to open their channel.
 - The gear on the player opens quality, speed for past broadcasts, live latency, a sleep timer that pauses playback, and brightness, contrast and flipping.

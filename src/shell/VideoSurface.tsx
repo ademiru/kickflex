@@ -5,6 +5,7 @@ import { player, playVod, registerSlot, setFullscreen, togglePlay, usePlayer, ty
 import { usePref } from "../state/prefs";
 import { Button } from "../ui/common";
 import { Icon } from "../ui/Icon";
+import { LiveMark, useLiveMark } from "./LiveMark";
 import { Podcast } from "./Podcast";
 import { Feedback, StatsOverlay, useAwake, VideoControls, wheelVolume } from "./VideoControls";
 
@@ -91,8 +92,7 @@ export function VideoSurface({
   const awake = useAwake(root);
   const ownsVideo = usePlayer(s => s.slot === slot);
   const podcast = usePref("podcast") && ownsVideo;
-  const atLive = usePlayer(s => s.slot === slot && s.source?.kind === "live" && s.phase === "playing" && s.intent && !s.behindLive);
-  const showLive = !usePref("playerHidden").includes("liveBadge");
+  const live = useLiveMark(slot);
   useFrameSamples(ownsVideo && !compact && !podcast);
 
   // Scrolled out of sight, the page's player gives the video up and it moves to the corner.
@@ -127,7 +127,8 @@ export function VideoSurface({
       }}
     >
       <div ref={host} className="surface-video" />
-      {atLive && !podcast && showLive && <span className="surface-live"><Icon name="broadcast" size={15} />{t("LIVE", "CANLI")}</span>}
+      {/* The full view carries the mark in its own title bar. */}
+      {live && !podcast && slot !== "cinema" && <div className="surface-live"><LiveMark /></div>}
       {podcast && <Podcast />}
       <StateOverlay compact={compact} />
       {ownsVideo && <Feedback />}

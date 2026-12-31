@@ -1,0 +1,331 @@
+/* The sidebar: places at the top, a search at the foot, and only the channels between them scroll.
+   Everything on it can be carried to another place (useArrange) and every list closes to its heading. */
+
+.rail-wrap { position: relative; flex: none; width: var(--sidebar); min-height: 0; }
+.rail-wrap:not([data-compact]) { container: rail / inline-size; }
+.rail-wrap[data-compact] { width: 68px; }
+
+.sidebar {
+  --rail-pad: 10px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  border-right: 1px solid var(--line);
+  background: var(--s0);
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------------- places */
+
+/* Tiles are placed by --a (start) and --b (share) of their row, so one can cross between rows. */
+.rail-places { position: relative; z-index: 2; flex: none; height: 44px; margin: 12px var(--rail-pad) 10px; }
+.rail-places[data-rows="2"] { height: 94px; }
+
+:is(.rk-destination, .rail-socket) {
+  position: absolute;
+  top: 53px;
+  left: calc(3px + var(--a) * (100% - 4px));
+  width: calc(var(--b) * (100% - 4px) - 2px);
+  height: 38px;
+}
+:is(.rk-destination, .rail-socket)[data-wide] { top: 0; left: calc(var(--a) * (100% + 6px)); width: calc(var(--b) * (100% + 6px) - 6px); height: 44px; }
+/* The empty place a held tile will drop into. */
+.rail-socket { border-radius: var(--r8); background: var(--s1); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+.sidebar .rk-destination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r8);
+  color: var(--t2);
+  overflow: hidden;
+  touch-action: none;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), scale var(--med) var(--ease-out);
+}
+.sidebar .rk-destination:hover { background: var(--s3); color: var(--t1); }
+.sidebar .rk-destination[data-wide] {
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 0 9px;
+  border-radius: var(--r10);
+  background: var(--s2);
+  color: var(--t1);
+  font-size: 13px;
+  font-weight: 650;
+}
+.sidebar .rk-destination[data-wide]:hover { background: var(--s3); }
+.sidebar .rk-destination[data-wide] > .icon { flex: none; color: var(--t2); }
+.sidebar .rk-destination[aria-current] { background: var(--accent-soft); color: var(--accent); }
+.sidebar .rk-destination[aria-current] > .icon { color: inherit; }
+.rail-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Narrowed by hand: the words stay whole and their icons make room. */
+@container rail (max-width: 224px) {
+  .sidebar .rk-destination[data-wide] { justify-content: center; }
+  .sidebar .rk-destination[data-wide] > .icon { display: none; }
+  .rail-find > .icon { display: none; }
+}
+
+.rail-tray { position: absolute; inset: 50px 0 0; border-radius: var(--r10); background: var(--s2); }
+
+/* In the hand: lifted off the panel, and nothing else reacts to the pointer meanwhile. */
+.sidebar :is(.rk-destination, .rail-pin)[data-held] { z-index: 3; scale: 1.07; background: var(--s4); color: var(--t1); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); }
+[data-carrying], [data-carrying] * { cursor: grabbing !important; user-select: none; }
+[data-carrying] body * { pointer-events: none; }
+
+.rail-ready {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 3px);
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 2px var(--s2);
+  font-size: 10.5px;
+  font-weight: 750;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- the channels */
+
+.rail-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 2px 0 var(--rail-pad);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.rail-scroll::-webkit-scrollbar { width: 8px; }
+.rail-scroll::-webkit-scrollbar-thumb { border-width: 2px; }
+
+/* Every heading stays in reach: at the top once passed, at the foot until it is reached. */
+.rail-scroll { --head: 32px; position: relative; }
+.rail-head {
+  position: sticky;
+  z-index: 1;
+  top: calc(var(--over) * var(--head));
+  bottom: calc(var(--under) * var(--head));
+  display: flex;
+  align-items: center;
+  height: var(--head);
+  background: var(--s0);
+  color: var(--t3);
+}
+.rail-head > button:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px 0 7px;
+  border-radius: var(--r8);
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-align: left;
+  touch-action: none;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.rail-head > button:first-child:hover { background: var(--s2); color: var(--t1); }
+.rail-head[data-open] { color: var(--t2); }
+/* Rows fade out under the heading instead of being cut. */
+.rail-head[data-open]:not([data-held])::after { content: ""; position: absolute; inset: 100% 0 auto; height: 6px; background: linear-gradient(var(--s0), transparent); pointer-events: none; }
+.rail-head .icon { flex: none; }
+.rail-head-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-head-count { color: var(--t3); font-weight: 600; }
+.rail-head .rail-fold { margin-left: auto; color: var(--t3); rotate: -90deg; transition: rotate var(--med) var(--ease-out); }
+.rail-head[data-open] .rail-fold { rotate: none; }
+.rail-head .ibtn { width: 28px; height: 28px; color: var(--t3); }
+.rail-head .ibtn:hover { color: var(--t1); }
+.rail-head[data-held] { z-index: 3; background: none; }
+.rail-head[data-held] > button:first-child { background: var(--s4); color: var(--t1); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); }
+.rail-list { padding: 6px 0 10px; animation: fade var(--med) var(--ease); }
+
+.sidebar .avatar[data-on-air]::before { inset: -3px; }
+.sidebar .on-air { display: none; }
+.sidebar .rk-channel[data-offline] .avatar { filter: grayscale(1); opacity: 0.5; transition: filter var(--fast) var(--ease), opacity var(--fast) var(--ease); }
+.sidebar .rk-channel[data-offline]:is(:hover, :focus-visible) .avatar { filter: none; opacity: 1; }
+
+.rail-shelf { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 2px; margin-inline: -3px; }
+.sidebar .rail-pin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border-radius: var(--r10);
+  touch-action: none;
+  transition: background-color var(--fast) var(--ease), scale var(--med) var(--ease-out);
+}
+.sidebar .rail-pin:hover { background: var(--s3); }
+.sidebar .rail-pin[aria-current] { background: var(--s4); }
+
+.sidebar .rk-channel:not(.rail-pin, .rail-spot) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 50px;
+  padding: 0 8px 0 7px;
+  border-radius: var(--r10);
+  text-align: left;
+  transition: background-color var(--fast) var(--ease);
+}
+.sidebar button.rk-channel:not(.rail-pin, .rail-spot):hover { background: var(--s2); }
+.sidebar .rk-channel:not(.rail-pin, .rail-spot)[aria-current] { background: var(--s3); }
+.sidebar .rk-channel[aria-current] strong { color: var(--accent); }
+
+.sidebar[data-slim] .rk-channel:not(.rail-pin, .rail-spot) { gap: 10px; height: 38px; font-size: 13.5px; }
+.sidebar[data-slim] .rail-shelf { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+.sidebar[data-slim] .rail-pin { height: 40px; }
+
+.rk-channel-info { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; line-height: 1.3; }
+.rk-channel-info > :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-channel-info > strong { font-weight: 650; }
+.rk-channel-info > span { color: var(--t3); font-size: 12px; }
+.rk-channel-info .skel + .skel { margin-top: 4px; }
+.rail-viewers { flex: none; color: var(--t2); font-size: 12.5px; font-weight: 600; }
+
+/* The words lie on a shade of the picture's own foot, so any picture can be under them. */
+.sidebar .rail-spot {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: var(--r12);
+  background: var(--s2);
+  text-align: left;
+}
+.rail-spot-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 400ms var(--ease-out); }
+.rail-spot:hover .rail-spot-pic { scale: 1.04; }
+.rail-spot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
+.sidebar .rail-spot[aria-current]::after { box-shadow: inset 0 0 0 2px var(--accent); }
+.rail-spot-text {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 34px 10px 9px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.82) 62%);
+  color: #fff;
+}
+.rail-spot-text .rk-channel-info > span { color: #d2d2d6; }
+.rail-spot-text .rail-viewers { color: #fff; font-weight: 700; }
+@media (max-height: 640px) { .sidebar .rail-spot { aspect-ratio: 16 / 7; } }
+
+.rail-empty { margin: 0; padding: 12px 8px; color: var(--t3); font-size: 13px; line-height: 1.5; }
+.rail-note {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: var(--r8);
+  color: var(--t3);
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rail-note:hover { background: var(--s2); color: var(--t1); }
+
+/* ---------------------------------------------------------------- foot */
+
+.rail-foot { display: flex; flex: none; justify-content: flex-end; gap: 4px; padding: 8px var(--rail-pad); border-top: 1px solid var(--line); }
+.rail-find {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--r8);
+  background: var(--s2);
+  color: var(--t3);
+  cursor: text;
+  transition: background-color var(--fast) var(--ease);
+}
+.rail-find:is(:hover, :focus-within) { background: var(--s3); }
+.rail-find > .icon { flex: none; }
+.rail-find input { flex: 1; width: 0; min-width: 0; border: 0; outline: 0; background: none; color: var(--t1); font-size: 13px; }
+.rail-find input::placeholder { color: var(--t3); }
+.rail-find button { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: var(--r6); }
+.rail-find button:hover { color: var(--t1); }
+.rail-size { display: grid; flex: none; place-items: center; width: 32px; height: 36px; border-radius: var(--r8); color: var(--t3); }
+.rail-size[aria-expanded="true"] { background: var(--s4); color: var(--accent); }
+.rail-size:hover { background: var(--s3); color: var(--t1); }
+
+/* ---------------------------------------------------------------- compact: pictures only */
+
+[data-compact] .rail-places { display: grid; gap: 2px; height: auto; }
+[data-compact] .rk-destination, [data-compact] .rk-destination[data-wide] { position: relative; inset: auto; justify-content: center; width: auto; height: 38px; padding: 0; }
+[data-compact] .rk-destination[data-wide]:not([aria-current], [data-held], :hover) { background: none; }
+[data-compact] :is(.rail-tray, .rail-socket, .rail-place, .rail-head-name, .rail-head-count, .rk-channel-info, .rail-viewers, .rail-note, .rail-empty) { display: none; }
+[data-compact] .rail-scroll { padding: 0; border-top: 1px solid var(--line); scrollbar-gutter: auto; scrollbar-width: none; }
+[data-compact] .rail-head { padding-inline: 10px; }
+[data-compact] .rail-head > button:first-child { justify-content: center; gap: 5px; padding: 0; }
+[data-compact] .rail-head .rail-fold { margin: 0; }
+[data-compact] .rail-shelf { grid-template-columns: 48px; justify-content: center; margin: 0; }
+[data-compact] .sidebar .rk-channel:not(.rail-pin, .rail-spot) { justify-content: center; width: 48px; height: 48px; margin-inline: auto; padding: 0; }
+[data-compact] .sidebar[data-slim] .rk-channel:not(.rail-pin, .rail-spot) { height: 38px; }
+[data-compact] .rail-foot { flex-direction: column; align-items: center; }
+
+/* ---------------------------------------------------------------- arranging it */
+
+.popover.rail-editor { --tint: 88%; width: 372px; max-height: calc(100vh - 16px); }
+.rail-editor-body { flex: 1; min-height: 0; padding: 0 12px 14px 16px; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.rail-editor-body > p { margin: 0 2px 14px; color: var(--t2); font-size: 12.5px; line-height: 1.5; }
+.rail-editor .set-group + .set-group { margin-top: 14px; }
+.rail-editor .set-group .field { min-height: 44px; padding: 6px 12px; }
+.rail-editor .range { width: 160px; }
+.rail-editor .set-group > div:has(> .rail-chips) { background: none; }
+.rail-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rail-chips button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: var(--r8);
+  color: var(--t3);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.rail-chips button > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-chips button > .icon { flex: none; }
+.rail-chips button[aria-pressed="true"] { background: var(--s3); color: var(--t1); }
+.rail-chips button[aria-pressed="true"] > .icon:last-child { color: var(--accent); }
+.rail-chips button:hover { background: var(--s4); color: var(--t1); }
+
+/* ---------------------------------------------------------------- the moving picture beside a row */
+
+.rail-preview {
+  position: fixed;
+  z-index: 75;
+  width: 296px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r12);
+  background: var(--s2);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+  animation: fade var(--med) var(--ease) 230ms backwards;
+}
+.rail-preview > div { position: relative; aspect-ratio: 16 / 9; background: var(--s1); }
+.rail-preview img { width: 100%; height: 100%; object-fit: cover; }
+.rail-preview > :is(strong, span, small) { display: block; padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-preview > strong { margin-top: 10px; font-size: 14px; }
+.rail-preview > span { margin-top: 2px; color: var(--t2); font-size: 12.5px; }
+.rail-preview > small { margin: 3px 0 11px; color: var(--t3); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) { .rail-spot:hover .rail-spot-pic { scale: none; } }

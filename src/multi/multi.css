@@ -11,6 +11,7 @@
 }
 
 .tabs-list {
+  position: relative;
   display: flex;
   flex: 0 1 auto;
   gap: 4px;
@@ -30,6 +31,7 @@
 }
 
 .tab:hover { background: var(--s2); }
+.tab[data-held] { z-index: 2; background: var(--s4); color: var(--t1); box-shadow: 0 4px 14px rgb(0 0 0 / 0.4); }
 .tab[data-active] { background: var(--s4); color: var(--t1); }
 
 .tab-main {

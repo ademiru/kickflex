@@ -24,7 +24,8 @@ import { FontPicker } from "./FontPicker";
 import { Grabs } from "./Grabs";
 import { NetworkSettings } from "./NetworkSettings";
 import { NotificationSettings } from "./NotificationSettings";
-import { closePanel, panels, type SettingsTab } from "./panels";
+import { RAIL_KEYS } from "./RailEditor";
+import { closePanel, editSidebar, panels, type SettingsTab } from "./panels";
 import { MomentsPanel } from "./Moments";
 import { LookFields, PlayerLookPanel } from "./PlayerLook";
 import { PlayerPanel } from "./PlayerPanel";
@@ -88,10 +89,11 @@ function View() {
         ]} />
       </Group>
       <Group title={t("Sidebar", "Kenar çubuğu")}>
+        <Field label={t("Pages, lists and rows", "Sayfalar, listeler ve satırlar")} hint={t("Choose what is shown and drag it into place.", "Neyin görüneceğini seç, sürükleyerek diz.")}>
+          <button type="button" className="btn btn-secondary" onClick={editSidebar}>{t("Arrange", "Düzenle")}</button>
+        </Field>
         <Toggle k="sidebarPreviews" label={t("Preview on hover", "Üzerine gelince önizleme")}
           hint={t("Point at a live channel to see its stream, muted.", "Canlı bir kanalın üzerine gelince yayını sessiz gösterir.")} />
-        <Toggle k="allLiveFollows" label={t("Show all live follows", "Takip ettiğim tüm canlıları göster")}
-          hint={t("Turn off to show only the first five. Pinned channels stay in their own section.", "Kapatırsan ilk beş kanal görünür. Sabitlenenler kendi bölümünde kalır.")} />
         <Toggle k="sidebarCompact" label={t("Compact sidebar", "Dar kenar çubuğu")} />
         {!compact && <Slide k="sidebarWidth" label={t("Sidebar width", "Kenar çubuğu genişliği")} min={196} max={340} />}
       </Group>
@@ -300,7 +302,7 @@ function App() {
 
 /** Every section with what its reset restores. Word lists took effort to build, so Filters keeps them. */
 const SECTIONS: { id: SettingsTab; icon: IconName; name: string; body: () => ReactNode; keys: readonly Setting[] }[] = [
-  { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), body: View, keys: ["theme", "zoom", "sidebarWidth", "sidebarCompact", "allLiveFollows", "sidebarPreviews", "livePreviews"] },
+  { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), body: View, keys: ["theme", "zoom", ...RAIL_KEYS, "livePreviews"] },
   { id: "player", icon: "play", name: t("Player", "Oynatıcı"), body: Player, keys: [...LOOK_KEYS, "latency", "statsOpen", "stageSize", "fit", "ambientLight"] },
   { id: "theater", icon: "theater", name: t("Theater and mini", "Sinema ve mini"), body: Theater, keys: ["autoTheater", "theaterChat", "overlayOpacity", "miniOnLeave", "miniDock", "miniBox", "miniWidth"] },
   { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatDictation"] },
@@ -387,6 +389,7 @@ function Settings({ tab, anchor }: { tab: SettingsTab; anchor: DOMRect }) {
 export function PanelHost() {
   const open = useStore(panels, (s) => s.open);
   if (!open) return null;
+  if (open.type === "sidebar") return null;
   if (open.type === "settings") return <Settings tab={open.tab} anchor={open.anchor} />;
   if (open.type === "moments") return <MomentsPanel anchor={open.anchor} />;
   if (open.type === "playerLook") return <PlayerLookPanel anchor={open.anchor} />;

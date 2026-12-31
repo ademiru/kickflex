@@ -171,7 +171,7 @@ All realtime payloads carry `channelId`.
 
 ## Live media
 
-`media_stream { id, url, onPiece: Channel }` fetches a live playlist or segment as kick.com's player would and hands over the bytes **as they arrive**; it resolves to `{ status, bytes }` at the end. `media_abort { id }` cancels it. Only `https` URLs on `kick.com`, `*.kick.com`, `*.live-video.net` and `*.ttvnw.net`.
+`media_stream { id, url, soundOnly?, onPiece: Channel }` fetches a live playlist or segment as kick.com's player would and hands over the bytes **as they arrive**; it resolves to `{ status, bytes, received }` at the end: what was handed over, and what came from Kick. `soundOnly` takes the picture out of an MPEG-TS segment (`crates/kick-core/src/sound.rs`); the sound passes byte for byte. Podcast mode uses it for live streams and recordings. `media_abort { id }` cancels it. Only `https` URLs on `kick.com`, `*.kick.com`, `*.live-video.net` and `*.ttvnw.net`.
 
 Delay comes from three places, and the player handles each:
 

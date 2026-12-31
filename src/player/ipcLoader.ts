@@ -15,6 +15,10 @@ export type FragmentReport = { level: number; duration: number; bytes: number; m
 export type LoaderHooks = {
   onPlaylist?(p: LivePlaylist): void;
   onFragment?(r: FragmentReport): void;
+  /** Asked before every segment: leave the picture out of it. */
+  soundOnly?(): boolean;
+  /** A finished recording: its playlists are used as they are. */
+  recorded?: boolean;
 };
 
 let nextId = Math.floor(Math.random() * 0x7fffffff);
@@ -31,7 +35,7 @@ const emptyStats = (): LoaderStats => ({
   buffering: { start: 0, first: 0, end: 0 },
 });
 
-/** hls.js loader that streams every live request through the backend, piece by piece. */
+/** hls.js loader that streams every request through the backend, piece by piece. */
 export function createIpcLoader(hooks: LoaderHooks): HlsConfig["loader"] {
   return class IpcLoader implements Loader<LoaderContext> {
     context: LoaderContext | null = null;
@@ -51,7 +55,7 @@ export function createIpcLoader(hooks: LoaderHooks): HlsConfig["loader"] {
       const type = (context as { type?: string }).type;
       const frag = (context as { frag?: { level: number; duration: number } }).frag;
       const pieces: Uint8Array[] = [];
-      let end: { status: number; bytes: number } | null = null;
+      let end: { status: number; bytes: number; received: number } | null = null;
 
       // Pieces and the command's answer travel separately; done means the answer and every byte.
       const finish = () => {
@@ -70,13 +74,13 @@ export function createIpcLoader(hooks: LoaderHooks): HlsConfig["loader"] {
             hooks.onFragment?.({
               level: frag.level,
               duration: frag.duration,
-              bytes: stats.loaded,
+              bytes: end.received,
               ms: stats.loading.end - stats.loading.start,
             });
           }
         } else {
           data = new TextDecoder().decode(join(pieces, stats.loaded));
-          if (type === "level") {
+          if (type === "level" && !hooks.recorded) {
             const playlist = rewriteLivePlaylist(data);
             hooks.onPlaylist?.(playlist);
             data = playlist.text;
@@ -99,7 +103,9 @@ export function createIpcLoader(hooks: LoaderHooks): HlsConfig["loader"] {
         finish();
       };
 
-      invoke<{ status: number; bytes: number }>("media_stream", { id, url: context.url, onPiece: channel }).then(
+      invoke<{ status: number; bytes: number; received: number }>("media_stream", {
+        id, url: context.url, soundOnly: !!frag && !!hooks.soundOnly?.(), onPiece: channel,
+      }).then(
         (answer) => {
           end = answer;
           finish();

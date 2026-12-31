@@ -10,7 +10,7 @@ import { navigate, type Route } from "../../state/router";
 import { reopenTab } from "../../state/tabs";
 import { enterStreamer, toggleChat } from "../../state/view";
 import type { IconName } from "../../ui/Icon";
-import { openSettings, type SettingsTab } from "../panels";
+import { editSidebar, openSettings, type SettingsTab } from "../panels";
 
 export type Command = { id: string; icon: IconName; name: string; other: string; keys?: string; route?: Route; run: () => void };
 
@@ -54,6 +54,7 @@ export function commands(slug: string | null): Command[] {
     ...(document.querySelector(".id-button") ? [command("identity", "smile" as const, "Name color and badges", "İsim rengi ve rozetler", () => document.querySelector<HTMLElement>(".id-button")?.click())] : []),
     command("chat", "chat", "Show or hide chat", "Sohbeti göster veya gizle", toggleChat, "C"),
     command("sidebar", "sidebar", "Show or hide the sidebar", "Kenar çubuğunu göster veya gizle", () => prefs.set({ sidebarOpen: !p.sidebarOpen })),
+    command("editSidebar", "sliders", "Arrange the sidebar", "Kenar çubuğunu düzenle", editSidebar),
     command("quiet", quietEnabled ? "bellOn" : "bell",
       quietEnabled ? "Turn off quiet hours" : "Turn on quiet hours", quietEnabled ? "Sessiz saatleri kapat" : "Sessiz saatleri aç",
       () => notifications.set({ quietEnabled: !quietEnabled })),
