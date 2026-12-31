@@ -20,28 +20,32 @@ const TR = {
   h5: "Yayını sen mi açıyorsun?",
   p5: "Yayıncı modu sohbeti, takipleri, abonelikleri, şarkı isteklerini ve moderasyonu tek masada toplar. Panelleri istediğin gibi diz.",
   get: "İndir",
-  newH: "0.3.6 yenilikleri",
-  newYear: "KickFlex yılbaşına hazır", newYearP: "Kar, ağaç, gece yarısına geri sayan bir kulübe ve ucuna dokununca sallanan bir Noel Baba şapkası. Yayının üstüne gelmez, tek düğmeyle kapanır.",
+  newH: "0.3.6 ile gelenler",
+  newYear: "KickFlex yılbaşına hazır", newYearP: "Kar, ağaç, gece yarısına geri sayan bir kulübe ve ucuna dokununca sallanan bir Noel Baba şapkası. Yayının üstüne gelmez.",
   newRec: "Doğrudan açılan kayıtlar", newRecP: "Kaliteyi ve ne zaman duracağını seç, düğmeye basmadan önceki 20 saniyeyi de al. Dosya normal bir MP4 olur.",
-  newEdit: "Kanalını uygulamadan düzenle", newEditP: "Profil fotoğrafı, banner, yayın yok ekranı, biyografi, sosyal hesaplar ve Hakkında panelleri Kick açılmadan değişir. Yayıncı modunun panelleri de artık sürükledikçe yerine oturur.",
-  newSet: "Baştan tasarlanan ayarlar", newSetP: "Her bölüm kendi ölçüsündeki panelde açılır, yerleşimler küçük pencereler olarak çizilir. Üst çubuk inceldi, logo büyüdü.",
-  supportH: "Kanallar ve abonelikler",
-  newFollow: "Daha hızlı takip", newFollowP: "Takip düğmesi anında değişir; Kick, işlemi arka planda onaylar.",
-  newSub: "Uygulamadan çıkmadan abone ol", newSubP: "Kanalın fiyatını, emote’larını ve rozetlerini önceden gör. KickFlex içinden Kick’in kendi ödeme formuyla abone ol veya abonelik hediye et.",
-  newLinks: "Discord’daki Kick bağlantılarını aç", newLinksP: "Ayarlar → Uygulama ve bağlantı bölümünden açabilirsin. Windows’ta KickFlex’i varsayılan seçmen gerekir; diğer bağlantılar seçtiğin tarayıcıya gider.",
+  newEdit: "Kanalını uygulamadan düzenle", newEditP: "Profil fotoğrafı, banner, yayın yok ekranı, biyografi, sosyal hesaplar ve Hakkında panelleri Kick açılmadan değişir.",
+  newDesk: "Elinle taşıdığın masa", newDeskP: "Yayıncı panelini başlığından tut. Diğerleri kayarak yer açar ve nereye ineceğini gösterir.",
+  past: "Sürüm sürüm bütün değişiklikler",
   insideH: "Uygulamanın içi",
-  tabWatch: "Kanal", tabMulti: "Çoklu izleme", tabPodcast: "Podcast", tabStreamer: "Yayıncı modu",
+  tabWatch: "Kanal", tabHome: "Ana sayfa", tabMulti: "Çoklu izleme", tabTheater: "Sinema", tabPodcast: "Podcast", tabProfile: "Kanal sayfası", tabStreamer: "Yayıncı modu",
   keysH: "Elin klavyede kalsın",
   keysP: "Bunlar izlerken çalışır. Burada da dene, tuşlar seni dinliyor.",
   kSearch: "Kanala, kategoriye veya komuta atla", kPop: "Görüntüyü diğer programların üstünde yüzdür", kPodcast: "Yalnızca ses, podcast modu", kTheater: "Sinema modu",
   kFrame: "O anki kareyi PNG olarak kaydet", kChat: "Sohbeti göster veya gizle", kMute: "Sesi kapat", kFull: "Tam ekran",
   moreH: "Kutudan bunlar da çıkıyor",
+  gWatch: "İzle", gChat: "Sohbet et", gChannels: "Kanallar",
   m1: "Kaydet ve indir", m1d: "Canlı yayını kaydet, klipleri ve geçmiş yayınları dosya olarak sakla.",
   m2: "Kaldığın yerden sürdür", m2d: "Geçmiş yayınlar yerini hatırlar, o günkü sohbet de videoyla birlikte akar.",
   m3: "Sevdiğini bul", m3d: "Dile, izleyiciye, yayın süresine veya başlıktaki kelimelere göre süz. Küçük kanalların kendi rafı var.",
+  m6: "Oynatıcı senin", m6d: "Zaman çizgisini taşı, rengini değiştir, görünen düğmeleri seç.",
   m4: "Sohbet senin kuralınla", m4d: "Kelimeleri ve kişileri vurgula ya da gizle. Her kanal için isim rengini ve rozetlerini seç.",
-  m5: "Tek tıkla moderasyon", m5d: "Sil, sustur, yasakla; yanlışsa Geri al. Bildiğin / komutları da çalışır.",
-  m6: "Oynatıcı senin", m6d: "Zaman çizgisini taşı, rengini değiştir, görünen düğmeleri seç. Gerisi için dört tema var.",
+  m7: "Mesajını söyle", m7d: "Türkçe veya İngilizce konuş, metni konuşurken gör. Sesin bilgisayarından çıkmaz.",
+  m5: "Tek tıkla moderasyon", m5d: "Sil, sustur, yasakla; yanlışsa Geri al. Mesajı bir dakikadan bir güne kadar sabitle.",
+  m8: "Yazılanlarda ara", m8d: "Açık sohbette bir kelimeyi veya kişiyi bul.",
+  m9: "Kenar çubuğunu kendin kur", m9d: "Sayfaları, sabitlediğin kanalları ve listeleri sürükleyip diz, kullanmadığını kaldır.",
+  newSub: "Uygulamadan çıkmadan abone ol", newSubd: "Fiyatı, emote’ları ve rozetleri gör, KickFlex içinde Kick’in kendi formuyla öde.",
+  newLinks: "Discord’daki Kick bağlantıları", newLinksd: "Ayarlardan açınca diğer programlardaki Kick bağlantıları burada açılır. Kalanlar tarayıcına gider.",
+  m10: "Kick ödülleri", m10d: "Seviye, XP, izleme serisi, sandıklar, drop’lar ve kanal puanı tek yerde.",
   installH: "Yerleş",
   setupH: "Kurulum", setupP: "Önerilen bu. Yalnızca senin Windows hesabına kurulur, masaüstüne ve Başlat menüsüne kısayol ekler.",
   portableH: "Taşınabilir", portableP: "Tek dosya, kurulum yok. Kendini güncelleyebilmesi için yazma iznin olan bir klasörde tut.",
@@ -52,14 +56,22 @@ const TR = {
   foot: "KickFlex bağımsız bir projedir, Kick'in resmî uygulaması değildir.",
   guide: "Kılavuz", releases: "Sürümler", issues: "Sorun bildir",
   // Labels only a screen reader meets
-  room: "Piksellerle çizilmiş, gece vakti bir yayıncı odası. Sayfayı kaydırdıkça canlanır.", tour: "Tur", screens: "Ekranlar",
+  room: "Piksellerle çizilmiş, gece vakti bir yayıncı odası. Sayfayı kaydırdıkça canlanır.", tour: "Tur", screens: "Ekranlar", themes: "Tema",
 };
 const CAPTIONS = {
-  watch: ["The stream with its floating controls, and chat beside it.", "Yüzen düğmeleriyle yayın, yanında sohbet."],
-  multi: ["Four of six places taken. The green frame has the sound.", "Altı yerin dördü dolu. Ses, yeşil çerçeveli yayında."],
+  watch: ["The stream with its glass controls, and chat beside it.", "Cam düğmeleriyle yayın, yanında sohbet."],
+  home: ["The busiest streams play as you look around. Pick a theme:", "En çok izlenenler sen bakarken oynar. Bir tema seç:"],
+  multiview: ["Four of six places taken. The green frame has the sound.", "Altı yerin dördü dolu. Ses, yeşil çerçeveli yayında."],
+  theater: ["Only the picture and the chat. Press T to come here, Esc to leave.", "Yalnızca görüntü ve sohbet. T ile girilir, Esc ile çıkılır."],
   podcast: ["The picture is gone, the card plays on. Drag it anywhere.", "Görüntü gitti, kart çalmayı sürdürüyor. İstediğin yere sürükle."],
-  streamer: ["Chat, the stream and chat's numbers on one desk.", "Sohbet, yayın görüntüsü ve sohbetin sayıları tek masada."],
+  profile: ["A channel's own page. The stream plays right in the cover.", "Kanalın kendi sayfası. Yayın doğrudan kapakta oynar."],
+  streamer: ["Chat in large cards, the stream and chat's numbers on one desk.", "Büyük kartlarla sohbet, yayın görüntüsü ve sohbetin sayıları tek masada."],
 };
+/** The app's own seasons: decorations and the Christmas theme from mid-December to 10 January. */
+const FESTIVE = ((at) => (at.getMonth() === 11 ? at.getDate() >= 15 : at.getMonth() === 0 && at.getDate() <= 10))(new Date());
+/** The themes, each with its ground and its accent. */
+const PAINTS = [["home", "Kick", "Kick", "#14191d", "#53fc18"], ["oled", "OLED", "OLED", "#000000", "#f5f5f6"], ["rust", "Rust", "Pas", "#291d17", "#f1a16d"], ["noel", "Christmas", "Noel", "#162b23", "#ffce6b"]]
+  .filter(([id]) => FESTIVE || id !== "noel");
 const EN = { title: document.title };
 for (const el of $$("[data-t]")) EN[el.dataset.t] = el.textContent;
 for (const el of $$("[data-t-label]")) EN[el.dataset.tLabel] = el.getAttribute("aria-label");
@@ -72,6 +84,8 @@ let language = [asked, stored].find((l) => l === "tr" || l === "en") ?? (navigat
 // ---------------------------------------------------------------- the room
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const room = new Scene($("#room")), floor = new Scene($("#floor"));
+room.festive = floor.festive = FESTIVE;
+const pictures = $$("[data-picture]").map((canvas) => new Picture(canvas));
 const story = $(".story"), steps = $$(".steps article"), blocks = $(".blocks");
 let step = 0, petted = false;
 
@@ -94,6 +108,10 @@ function paint() {
   room.advance();
   if (still.matches) floor.tick = 40;
   floor.drawFloor(petted);
+  for (const p of pictures) {
+    if (still.matches) p.tick = 60;
+    p.draw();
+  }
 }
 
 for (let i = 0; i < steps.length; i++) {
@@ -131,17 +149,40 @@ const seen = new Set();
 const watcher = new IntersectionObserver((list) => list.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))));
 watcher.observe(room.canvas);
 watcher.observe(floor.canvas);
+for (const p of pictures) watcher.observe(p.canvas);
 setInterval(() => {
   if (document.hidden || still.matches) return;
   if (seen.has(room.canvas)) room.advance();
   if (seen.has(floor.canvas)) floor.drawFloor(petted);
+  for (const p of pictures)
+    if (seen.has(p.canvas)) {
+      p.tick++;
+      p.draw();
+    }
 }, 80);
 floor.canvas.addEventListener("pointermove", () => { petted = true; });
 floor.canvas.addEventListener("pointerleave", () => { petted = false; });
 
 // ---------------------------------------------------------------- the app's screens
-const tabs = $$(".tab"), picture = $("#picture");
-let shown = "watch";
+const tabs = $$(".tab"), picture = $("#picture"), paints = $("#paints");
+let shown = "watch", theme = "home";
+/** Sharp screens and wide windows get the large picture, phones the small one. */
+const address = (name) => `shots/${name}.${language}`;
+function load(name) {
+  picture.srcset = `${address(name)}.s.webp 1080w, ${address(name)}.webp 2160w`;
+  picture.sizes = "(max-width: 1320px) 92vw, 1200px";
+  picture.src = `${address(name)}.webp`;
+}
+for (const [id, , , ground, accent] of PAINTS) {
+  const b = Object.assign(document.createElement("button"), { type: "button", className: "paint px" });
+  b.dataset.paint = id;
+  // Capitals follow the language: Kick and OLED are names, not Turkish words.
+  if (id === "home" || id === "oled") b.lang = "en";
+  b.style.setProperty("--ground-of", ground);
+  b.style.setProperty("--accent-of", accent);
+  b.onclick = () => { theme = id; show("home"); };
+  paints.append(b);
+}
 function show(name) {
   shown = name;
   for (const tab of tabs) {
@@ -150,10 +191,15 @@ function show(name) {
     tab.tabIndex = on ? 0 : -1;
     if (on) $("#shot").setAttribute("aria-labelledby", tab.id);
   }
-  const caption = CAPTIONS[name][language === "tr" ? 1 : 0];
-  picture.src = `shots/${name}.${language}.webp`;
-  picture.alt = caption;
+  const tr = language === "tr", caption = CAPTIONS[name][tr ? 1 : 0];
+  load(name === "home" ? theme : name);
+  picture.alt = caption.replace(/[.:]?[^.:]*:$/, ".");
   $("#caption").textContent = caption;
+  paints.hidden = name !== "home";
+  PAINTS.forEach(([id, en, own], i) => {
+    paints.children[i].textContent = tr ? own : en;
+    paints.children[i].setAttribute("aria-pressed", String(id === theme));
+  });
 }
 tabs.forEach((tab, i) => {
   tab.onclick = () => show(tab.dataset.shot);

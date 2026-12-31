@@ -15,7 +15,7 @@
 <link rel="canonical" href="https://ademiru.github.io/kickflex/">
 <link rel="icon" href="icon.png">
 <link rel="preload" href="pixel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=0.3.6b">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -68,37 +68,51 @@
     </div>
   </section>
 
-  <section class="more" id="whats-new" aria-labelledby="whats-new-title">
-    <h2 class="px" id="whats-new-title" data-t="newH">What's new in 0.3.6</h2>
-    <dl>
-      <div><dt data-t="newYear">Dressed for the New Year</dt><dd data-t="newYearP">Snow, a tree, a cabin counting down to midnight and a Santa hat you can brush with the pointer. Never over a stream, and one switch turns it all off.</dd></div>
-      <div><dt data-t="newRec">Recordings you can just play</dt><dd data-t="newRecP">Pick the quality and when to stop, and keep the 20 seconds before you pressed record. It saves a normal MP4.</dd></div>
-      <div><dt data-t="newEdit">Edit your channel in the app</dt><dd data-t="newEditP">Profile picture, banner, offline screen, bio, socials and About panels, without opening Kick. Streamer mode's panels now move like bricks.</dd></div>
-      <div><dt data-t="newSet">Settings, made to measure</dt><dd data-t="newSetP">Every section opens in a panel of its own size, with layouts drawn as small windows. The top bar is slimmer and the logo larger.</dd></div>
-    </dl>
-  </section>
-
-  <section class="more">
-    <h2 class="px" data-t="supportH">Channels and subscriptions</h2>
-    <dl>
-      <div><dt data-t="newFollow">Faster follows</dt><dd data-t="newFollowP">The Follow button responds immediately while Kick confirms the change in the background.</dd></div>
-      <div><dt data-t="newSub">Subscribe without leaving</dt><dd data-t="newSubP">Preview a channel's price, emotes and badges. Subscribe or gift on Kick's own payment form, right inside KickFlex.</dd></div>
-      <div><dt data-t="newLinks">Open Kick links from Discord</dt><dd data-t="newLinksP">Opt in under Settings → App &amp; connection. Windows asks you to set KickFlex as the default; other links still go to the browser you pick.</dd></div>
-    </dl>
-  </section>
-
   <section class="inside" id="inside">
     <h2 class="px" data-t="insideH">Inside the app</h2>
     <div class="tabs" role="tablist" aria-label="Screens" data-t-label="screens">
       <button class="tab px" role="tab" id="tab-watch" aria-controls="shot" aria-selected="true" data-shot="watch" data-t="tabWatch" type="button">Channel</button>
-      <button class="tab px" role="tab" id="tab-multi" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="multi" data-t="tabMulti" type="button">Multi-view</button>
+      <button class="tab px" role="tab" id="tab-home" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="home" data-t="tabHome" type="button">Home</button>
+      <button class="tab px" role="tab" id="tab-multiview" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="multiview" data-t="tabMulti" type="button">Multi-view</button>
+      <button class="tab px" role="tab" id="tab-theater" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="theater" data-t="tabTheater" type="button">Theater</button>
       <button class="tab px" role="tab" id="tab-podcast" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="podcast" data-t="tabPodcast" type="button">Podcast</button>
+      <button class="tab px" role="tab" id="tab-profile" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="profile" data-t="tabProfile" type="button">Channel page</button>
       <button class="tab px" role="tab" id="tab-streamer" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="streamer" data-t="tabStreamer" type="button">Streamer mode</button>
     </div>
     <figure class="shot" id="shot" role="tabpanel" aria-labelledby="tab-watch">
-      <div class="glass"><img id="picture" src="shots/watch.en.webp" width="1368" height="844" alt="" loading="lazy"></div>
-      <figcaption id="caption"></figcaption>
+      <div class="under">
+        <figcaption id="caption"></figcaption>
+        <div class="paints" id="paints" role="group" aria-label="Theme" data-t-label="themes" hidden></div>
+      </div>
+      <div class="glass"><img id="picture" src="shots/watch.en.webp" width="2160" height="1350" alt="" loading="lazy" decoding="async"></div>
     </figure>
+  </section>
+
+  <section class="new" id="whats-new" aria-labelledby="whats-new-title">
+    <h2 class="px" id="whats-new-title" data-t="newH">New in 0.3.6</h2>
+    <div class="news">
+      <div>
+        <canvas data-picture="year" width="72" height="40" aria-hidden="true"></canvas>
+        <h3 data-t="newYear">Dressed for the New Year</h3>
+        <p data-t="newYearP">Snow, a tree, a cabin counting down to midnight and a Santa hat you can brush with the pointer. Never over a stream.</p>
+      </div>
+      <div>
+        <canvas data-picture="record" width="72" height="40" aria-hidden="true"></canvas>
+        <h3 data-t="newRec">Recordings you can just play</h3>
+        <p data-t="newRecP">Pick the quality and when to stop, and keep the 20 seconds before you pressed record. It saves a normal MP4.</p>
+      </div>
+      <div>
+        <canvas data-picture="edit" width="72" height="40" aria-hidden="true"></canvas>
+        <h3 data-t="newEdit">Edit your channel in the app</h3>
+        <p data-t="newEditP">Profile picture, banner, offline screen, bio, socials and About panels, without opening Kick.</p>
+      </div>
+      <div>
+        <canvas data-picture="desk" width="72" height="40" aria-hidden="true"></canvas>
+        <h3 data-t="newDesk">A desk you carry by hand</h3>
+        <p data-t="newDeskP">Pick a streamer panel up by its header. The others slide aside and show where it will land.</p>
+      </div>
+    </div>
+    <p class="past"><a href="https://github.com/ademiru/kickflex/releases" data-t="past">Everything that changed, version by version</a></p>
   </section>
 
   <section class="keys">
@@ -118,14 +132,35 @@
 
   <section class="more">
     <h2 class="px" data-t="moreH">Also in the box</h2>
-    <dl>
-      <div><dt data-t="m1">Record and download</dt><dd data-t="m1d">Record a live stream, keep clips and past broadcasts as files.</dd></div>
-      <div><dt data-t="m2">Pick up where you left off</dt><dd data-t="m2d">Past broadcasts remember your place, and that day's chat runs along with the video.</dd></div>
-      <div><dt data-t="m3">Find what you like</dt><dd data-t="m3d">Filter by language, viewers, time live or words in the title. Small channels have their own shelf.</dd></div>
-      <div><dt data-t="m4">Chat by your rules</dt><dd data-t="m4d">Highlight or hide words and people. Choose your name color and badges for each channel.</dd></div>
-      <div><dt data-t="m5">Moderate in one click</dt><dd data-t="m5d">Delete, time out or ban, with an Undo. The slash commands you know work too.</dd></div>
-      <div><dt data-t="m6">Your player</dt><dd data-t="m6d">Move the timeline, change its color, choose which buttons show. Three themes for the rest.</dd></div>
-    </dl>
+    <div class="shelves">
+      <div>
+        <h3 class="px" data-t="gWatch">Watch</h3>
+        <dl>
+          <dt data-t="m1">Record and download</dt><dd data-t="m1d">Record a live stream, keep clips and past broadcasts as files.</dd>
+          <dt data-t="m2">Pick up where you left off</dt><dd data-t="m2d">Past broadcasts remember your place, and that day's chat runs along with the video.</dd>
+          <dt data-t="m3">Find what you like</dt><dd data-t="m3d">Filter by language, viewers, time live or words in the title. Small channels have their own shelf.</dd>
+          <dt data-t="m6">Your player</dt><dd data-t="m6d">Move the timeline, change its color, choose which buttons show.</dd>
+        </dl>
+      </div>
+      <div>
+        <h3 class="px" data-t="gChat">Chat</h3>
+        <dl>
+          <dt data-t="m4">Chat by your rules</dt><dd data-t="m4d">Highlight or hide words and people. Choose your name color and badges for each channel.</dd>
+          <dt data-t="m7">Speak your message</dt><dd data-t="m7d">Talk in Turkish or English and read it as you speak. The sound never leaves your computer.</dd>
+          <dt data-t="m5">Moderate in one click</dt><dd data-t="m5d">Delete, time out or ban, with an Undo. Pin a message for a minute or a day.</dd>
+          <dt data-t="m8">Search what was said</dt><dd data-t="m8d">Look for a word or a person in the chat you have open.</dd>
+        </dl>
+      </div>
+      <div>
+        <h3 class="px" data-t="gChannels">Channels</h3>
+        <dl>
+          <dt data-t="m9">A sidebar you build</dt><dd data-t="m9d">Drag pages, pinned channels and lists into any order, and put away what you don't use.</dd>
+          <dt data-t="newSub">Subscribe without leaving</dt><dd data-t="newSubd">See the price, emotes and badges, then pay on Kick's own form inside KickFlex.</dd>
+          <dt data-t="newLinks">Kick links from Discord</dt><dd data-t="newLinksd">Switch it on in Settings and Kick links from other programs open here. The rest go to your browser.</dd>
+          <dt data-t="m10">Kick's rewards</dt><dd data-t="m10d">Level, XP, watch streak, chests, drops and channel points in one place.</dd>
+        </dl>
+      </div>
+    </div>
   </section>
 
   <section class="install" id="download">
@@ -165,7 +200,7 @@
   </div>
 </footer>
 
-<script src="scene.js"></script>
-<script src="page.js?v=0.3.6"></script>
+<script src="scene.js?v=0.3.6b"></script>
+<script src="page.js?v=0.3.6b"></script>
 </body>
 </html>

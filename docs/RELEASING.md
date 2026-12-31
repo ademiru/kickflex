@@ -24,6 +24,16 @@ The script uploads these files under `vX.Y.Z`:
 
 The in-app updater installs only a newer stable release whose executable matches the signed digest. This is separate from Windows code signing.
 
+## Pictures and website
+
+The README and the [website](../site/) show the real app. After a visible change:
+
+1. Build a separate copy and take the pictures: the commands are at the top of [`scripts/shots.mjs`](../scripts/shots.mjs). The copy has its own settings and no account. Pick channels that are live and fit to be shown.
+2. `python scripts/shots.py` fits them into `docs/images` and `site/shots`.
+3. `node scripts/banner.mjs` redraws the README's banner and buttons from the website's own room.
+
+The website is the content of `site/`, published from the `gh-pages` branch.
+
 ## Repository address
 
 The updater reads releases from `ademiru/kickflex`. If that address stops serving our signed `update.json`, it asks GitHub for the current name of repository number `1502454183` and continues there, so the repository can be renamed. Versions up to 0.1.16 know only `ademiru/RustyKick` and depend on GitHub's redirect: never create a new repository with that name.

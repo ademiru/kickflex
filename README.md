@@ -1,65 +1,75 @@
-# <img src="src-tauri/icons/kickflex.png" width="40" height="40" align="absmiddle" alt=""> KickFlex
+<p align="center">
+  <a href="https://ademiru.github.io/kickflex/?lang=en">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/banner.still.webp">
+      <img src="docs/images/banner.webp" width="100%" alt="KickFlex: a streamer's room at night, drawn in pixels. The screen goes from one stream to six, chat speeds up, and the sign turns to LIVE.">
+    </picture>
+  </a>
+</p>
 
-**English** · [Türkçe](README.tr.md)
+<h1 align="center">KickFlex</h1>
 
-KickFlex is a Windows desktop app for watching [Kick](https://kick.com). Streams, chat, clips and past broadcasts are in one fast window, with tools the website doesn't have: multi-view, recording, a streamer desk and a watch-time tracker.
+<p align="center"><b>Kick, on your desktop.</b> Streams, chat, clips and past broadcasts in one fast window,<br>with multi-view, recording, podcast mode and a streamer desk. Free, for Windows.</p>
 
-You can watch and read chat without an account. KickFlex is an independent project, not an official Kick app.
+<p align="center">
+  <a href="https://github.com/ademiru/kickflex/releases/latest/download/RustyKick-Setup.exe"><img src="docs/images/get-setup.png" height="52" alt="Download setup"></a>
+  &nbsp;
+  <a href="https://github.com/ademiru/kickflex/releases/latest/download/RustyKick.exe"><img src="docs/images/get-portable.png" height="52" alt="Download the portable version"></a>
+</p>
 
-![A live channel in KickFlex: the stream, channel actions and chat](docs/images/watch.webp)
+<p align="center"><a href="https://ademiru.github.io/kickflex/?lang=en">Website</a> · <a href="docs/GUIDE.md">User guide</a> · <a href="https://github.com/ademiru/kickflex/releases">Releases</a> · <a href="README.tr.md">Türkçe</a></p>
 
-## Download
+![A live channel in KickFlex: the stream with its glass controls, channel actions and chat](docs/images/watch.webp)
 
-| | |
-| --- | --- |
-| **[Installer](https://github.com/ademiru/kickflex/releases/latest/download/RustyKick-Setup.exe)** | Recommended. Installs for your Windows account only, with desktop and Start menu shortcuts. |
-| **[Portable](https://github.com/ademiru/kickflex/releases/latest/download/RustyKick.exe)** | A single file. Keep it in a folder you can write to, so it can update itself. |
+You can watch and read chat without an account. KickFlex is an independent project, not an official [Kick](https://kick.com) app.
 
-Requires 64-bit Windows and the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The files are still named RustyKick, the project's earlier name. `Kicik.exe` and `update.json` on the [releases page](https://github.com/ademiru/kickflex/releases/latest) are for the updater; you don't need them.
+## A look inside
 
-The files don't have a Windows code-signing certificate, so SmartScreen may warn you the first time. If you downloaded them from this page, choose **More info → Run anyway**.
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/multiview.webp" alt="Four streams playing together in multi-view"><br><b>Six streams, one screen</b><br>Click a picture and the sound and chat move to it.</td>
+    <td width="50%" valign="top"><img src="docs/images/streamer.webp" alt="Streamer mode with chat in large cards, the stream and chat stats"><br><b>A desk for your own stream</b><br>Chat, song requests, rewards, moderation and stats. Carry the panels where you want them.</td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/images/theater.webp" alt="Theater mode: the stream and chat fill the window"><br><b>Theater</b><br>Only the picture and the chat. <code>T</code> to enter, <code>Esc</code> to leave.</td>
+    <td valign="top"><img src="docs/images/podcast.webp" alt="Podcast mode: a small card plays the sound over the channel page"><br><b>Podcast mode</b><br>The streamer's own full-quality sound, no picture. The card can float over your desktop.</td>
+  </tr>
+</table>
+
+## New in 0.3.6
+
+- **Edit your channel in the app:** profile picture, banner, offline screen, bio, socials and About panels.
+- **Recordings are normal MP4 files.** Pick the quality and when to stop, and keep the 20 seconds before you pressed record.
+- **Channel pages** play the stream in the cover and gather broadcasts, categories and clips.
+- **New Year decorations** until 10 January, never over a stream, with one switch to turn them off.
+
+[Full release notes](https://github.com/ademiru/kickflex/releases/latest)
 
 ## What you can do
 
-### Watch
-
-- Play live streams from the current moment or **from the start** of the broadcast.
-- Keep watching in a mini player while you browse, or float the picture above other programs.
-- Record live streams, download past broadcasts and clips, and save a frame as a PNG.
-- Resume past broadcasts where you left off, with the original chat replayed in sync.
-
-### Find streams
-
-![Home in KickFlex: featured stream and live channels](docs/images/home.webp)
-
-- Press `Ctrl+K` to jump to a channel, a category or a command.
-- Filter by language, viewer count, time on air or words in the title.
-- Home gives smaller channels their own shelf, and you can reorder every shelf.
-
-### Watch several at once
-
-![Four streams playing together in multi-view](docs/images/multiview.webp)
-
-Multi-view plays up to six streams. Click a picture to hear it and open its chat.
-
-### Chat
-
-- Enable **Settings → Chat look → Show dictation microphone** to preview Turkish or English speech as you talk. Review the draft before sending.
-- Pick your **name color and badges** per channel, reply, and complete `@names` and `:emotes` as you type.
-- Highlight or hide words and users, and choose the text size, spacing and badge frames.
-- Moderators get one-click delete, timeout and ban with **Undo**, plus the usual slash commands.
-
-### Run your own stream
-
-![Streamer mode with chat, the stream and chat stats](docs/images/streamer.webp)
-
-Streamer mode turns the window into a desk: chat with large message cards, song and reward requests, shared links, follows, subs and raids, moderation and chat stats. Change the title and category without opening Kick. Arrange the panels as you like. The queue survives a restart.
-
-### Keep up with rewards
-
-Signed in, you see your Kick level, XP, watch streak, chests, drops and channel points. Kick alone decides what watch time it credits; KickFlex only reports what actually played.
+| | |
+| --- | --- |
+| **Watch** | Start a live stream **from the start**, seek, then return to live. Keep it in a mini player or float it above other programs. Past broadcasts resume where you left off, with the original chat in sync. |
+| **Save** | Record live streams, download past broadcasts and clips in their original quality, save a frame as a PNG. |
+| **Find** | `Ctrl+K` jumps to a channel, category or command. Filter by language, viewers, time on air or title. Smaller channels get their own shelf. |
+| **Chat** | Name color and badges per channel, replies, `@name` and `:emote` completion, highlights and hidden words. Optional voice typing in Turkish and English runs on your computer. |
+| **Moderate** | Delete, time out or ban in one click, with **Undo**. Pin messages for a set time. The usual slash commands work. |
+| **Stream** | Change your title and category without opening Kick. Song and reward requests, shared links, follows, subs and raids share one desk. |
+| **Rewards** | Kick level, XP, watch streak, chests, drops and channel points. Kick alone decides what watch time it credits; KickFlex only reports what actually played. |
 
 Every feature and setting is explained in the **[user guide](docs/GUIDE.md)**.
+
+## Install
+
+- **[Setup](https://github.com/ademiru/kickflex/releases/latest/download/RustyKick-Setup.exe)** is the one to take. It installs for your Windows account only and adds desktop and Start menu shortcuts.
+- **[Portable](https://github.com/ademiru/kickflex/releases/latest/download/RustyKick.exe)** is a single file. Keep it in a folder you can write to, so it can update itself.
+
+You need 64-bit Windows and the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which Windows 11 already has.
+
+> [!NOTE]
+> The files don't have a Windows code-signing certificate, so SmartScreen may warn you the first time. If you downloaded them from this page, choose **More info → Run anyway**.
+
+The files are still named RustyKick, the project's earlier name. `Kicik.exe` and `update.json` on the releases page are for the updater; you don't need them.
 
 ## Main shortcuts
 
