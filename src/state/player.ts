@@ -299,6 +299,7 @@ export function setPodcast(on: boolean) {
   if (sync) sync.setLevel(next);
   else {
     if (strips()) hls.config.loader = on ? recordedSound() : directLoader!;
+    hls.config.preserveManualLevelOnError = next >= 0;
     if (!on) hls.bandwidthEstimate = prefs.get().bandwidth;
     hls.loadLevel = next;
   }
@@ -363,6 +364,7 @@ function attachHls({ default: Hls, Events, ErrorTypes }: HlsModule, url: string,
     const load = prefs.get().podcast ? soundLevel(h.levels) : level;
     if (sync) sync.setLevel(load);
     else if (load >= 0) {
+      h.config.preserveManualLevelOnError = true;
       h.startLevel = load;
       h.loadLevel = load;
     }
@@ -782,7 +784,10 @@ export function goLive() {
 export function setLevel(index: number) {
   const { levels } = player.get();
   if (sync) sync.setLevel(index);
-  else if (hls) hls.nextLevel = index;
+  else if (hls) {
+    hls.config.preserveManualLevelOnError = index >= 0;
+    hls.nextLevel = index;
+  }
   player.set({ level: index });
   prefs.set({ quality: index === -1 ? 0 : (levels.find((l) => l.index === index)?.height ?? 0) });
 }

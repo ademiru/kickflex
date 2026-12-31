@@ -18,7 +18,9 @@ export const NOTES: Notes[] = [
     festive: true,
     items: [
       { icon: "gift", art: "hat", title: t("Fireworks at midnight", "Gece yarısı havai fişekler"), setup: "view",
-        text: t("Leave KickFlex running, even minimized, to see a silent New Year greeting on your desktop at local midnight. Turn off New Year decorations in Appearance to skip it.", "KickFlex açık kalsın, küçültülmüş olsa bile yerel saatle 00.00’da masaüstünde sessiz bir yılbaşı kutlaması göreceksin. İstemiyorsan Görünüm’den yılbaşı süslerini kapatabilirsin.") },
+        text: t("Leave KickFlex running, even minimized, for a big 3, 2, 1 countdown and silent desktop fireworks at local midnight. Turn off New Year decorations in Appearance to skip it.", "KickFlex küçültülmüş olsa bile son 3 saniyede masaüstünde geri sayım başlar. Saat 00.00’da sessiz havai fişekler patlar. İstemiyorsan Görünüm’den yılbaşı süslerini kapatabilirsin.") },
+      { icon: "play", title: t("See the quality playing now", "Oynayan çözünürlüğü gör"),
+        text: t("The player shows the quality on screen and remembers your manual choice through connection errors. On a slow connection, choose Auto to step down sooner when playback stalls.", "Oynatıcı ekranda gördüğün çözünürlüğü gösterir. Elle seçtiğin kalite bağlantı hatalarında korunur. İnternet yavaşsa Otomatik’i seç, yayın takılınca kalite daha hızlı düşer.") },
     ],
   },
   {

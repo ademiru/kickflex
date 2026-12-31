@@ -45,11 +45,14 @@ export class LiveSync {
   /** Tallest picture worth loading by itself; 0 for no limit. */
   private tallest = 0;
 
-  constructor(
-    private hls: Hls,
-    private video: HTMLVideoElement,
-    private opts: { mode: () => LatencyMode; steady?: () => boolean; bandwidth: number; onBandwidth: (bps: number) => void; onDead: () => void },
-  ) {
+  private hls: Hls;
+  private video: HTMLVideoElement;
+  private opts: { mode: () => LatencyMode; steady?: () => boolean; bandwidth: number; onBandwidth: (bps: number) => void; onDead: () => void };
+
+  constructor(hls: Hls, video: HTMLVideoElement, opts: LiveSync["opts"]) {
+    this.hls = hls;
+    this.video = video;
+    this.opts = opts;
     this.bandwidth = opts.bandwidth;
     video.addEventListener("waiting", this.onStall);
     this.timer = window.setInterval(() => this.tick(), TICK_MS);
@@ -107,6 +110,8 @@ export class LiveSync {
     this.extra = Math.min(MAX_EXTRA, this.extra + 0.75);
     this.calmSince = performance.now();
     this.samples = [];
+    // The normal tick skips quality decisions while the decoder is starved.
+    if (this.extra >= 1.5) this.quality(this.calmSince, 0);
   };
 
   private tick() {
@@ -129,7 +134,13 @@ export class LiveSync {
     }
     const date = this.hls.playingDate;
     this.latency = date ? Math.max(0, (Date.now() + this.offset - date.getTime()) / 1000) : null;
-    if (v.seeking || v.readyState < 3) return;
+    if (v.seeking) return;
+    if (v.readyState < 3) {
+      if (this.follow && this.playedOnce && end - v.currentTime < .4 && now - this.grewAt > 4000) {
+        this.quality(now, 0, true);
+      }
+      return;
+    }
     this.playedOnce = true;
 
     const margin = end - v.currentTime;
@@ -201,6 +212,8 @@ export class LiveSync {
 
   setLevel(index: number) {
     this.auto = index === -1;
+    // hls.js otherwise silently clears a manual choice on a playlist or fragment error.
+    this.hls.config.preserveManualLevelOnError = !this.auto;
     this.levelSince = performance.now();
     this.holdMs = 20_000;
     const level = this.auto ? this.startLevel() : index;
@@ -220,7 +233,7 @@ export class LiveSync {
     this.opts.onBandwidth(this.bandwidth);
   }
 
-  private quality(now: number, margin: number) {
+  private quality(now: number, margin: number, stalled = false) {
     if (!this.auto) return;
     const { levels, loadLevel } = this.hls;
     const here = levels[loadLevel];
@@ -228,13 +241,15 @@ export class LiveSync {
     const order = levels.map((_, i) => i).sort((a, b) => levels[a].bitrate - levels[b].bitrate);
     const at = order.indexOf(loadLevel);
     const held = now - this.levelSince;
-    const struggling = (this.extra >= 1.5 && now - this.calmSince < 5000) || (margin < 0.4 && this.bandwidth < here.bitrate);
-    if (struggling && at > 0 && held > 6000) {
+    const struggling = stalled || (this.extra >= 1.5 && now - this.calmSince < 5000) || (margin < 0.4 && this.bandwidth < here.bitrate);
+    if (struggling && at > 0 && held > 3000) {
       // Going up didn't hold: wait longer before trying again.
       if (now - this.raisedAt < 40_000) this.holdMs = Math.min(300_000, this.holdMs * 2);
       this.bandwidth = Math.min(this.bandwidth, here.bitrate);
       this.move(order[at - 1], now);
-    } else if (at < order.length - 1 && this.fits(order[at + 1]) && held > this.holdMs && now - this.calmSince > this.holdMs) {
+    } else if (!struggling && at < order.length - 1 && this.fits(order[at + 1]) && held > this.holdMs && now - this.calmSince > this.holdMs) {
+      // Live segments can arrive at encoder speed. Probe occasionally even without a fresh estimate.
+      if (this.bandwidth < levels[order[at + 1]].bitrate * 1.2 && held < 90_000) return;
       this.raisedAt = now;
       this.move(order[at + 1], now);
     }

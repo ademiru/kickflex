@@ -47,6 +47,7 @@ Yayını canlı izlerken sol üstteki **CANLI** işareti oynatıcı denetimleriy
 - Oynatıcıdaki yıldız, **Öne çıkan anlar**, siz izlerken sohbetin birden hızlandığı anları ve çoğunluğun ne yazdığını listeler. Birine tıklayınca o ana dönülür: yeniyse hemen, değilse yayıncı kayıt tutuyorsa yayının kaydında. Bu anlar zaman çizgisinde de işaretlidir.
 - Sinemada, sohbette, podcast modunda ve çoklu izlemede yayıncının adına veya resmine tıklayınca kanalı açılır.
 - Oynatıcıdaki dişli; kaliteyi, geçmiş yayınlarda hızı, canlı gecikmesini, oynatmayı duraklatan uyku zamanlayıcısını, parlaklığı, kontrastı ve çevirmeyi açar.
+- Dişli, o anda oynayan çözünürlüğü gösterir. Elle seçtiğiniz kalite bağlantı hatalarında korunur. Hız yetmezse yayın takılabilir. Yavaş bağlantılarda **Otomatik** kalite ve **Kararlı** gecikmeyi seçin.
 - Zaman çizgisinin ucundaki ok çizgiyi gizler; yerinde kalan küçük tutamaç geri getirir.
 - Okun yanındaki **Oynatıcıyı özelleştir**; çizginin yerini, görünüşünü, kalınlığını ve rengini, düğmelerin boyunu, rengini ve hangilerinin görüneceğini, camın koyuluğunu ve bulanıklığını, denetimlerin ne kadar sonra gizleneceğini değiştirir. Hazır görünümler ve geri alma vardır.
 - Aynı paneldeki **Sohbet nabzı**, canlı yayında sohbetin hareketlendiği yerde bir dalga yükseltir; biçimi ve yüksekliği seçilir. Yayın hâlâ bellekteyse bir tepeye tıklayıp o ana dönebilirsiniz. Başlangıçta kapalıdır.
@@ -155,7 +156,7 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 | **Görünüm → Tema** | Kick, OLED, Pas veya Noel. Videonun renkleri değişmez. |
 | **Uygulama ve bağlantı → Sessiz saatler** | Uygulama içi yayın bildirimlerini ve bahsetme seslerini susturur. Başlangıç ve bitiş aynıysa tüm gün sessizdir. |
 | **Görünüm → Üst çubuk** | İnce ya da önceki sürümlerdeki kalın çubuk. |
-| **Görünüm → Yılbaşı süsleri** | Süsler 10 Ocak’a kadar görünür. Yılbaşı gecesi yerel saatle 00.00’da KickFlex açıkken, küçültülmüş olsa bile ana ekranın sağ altında 8 saniyelik bir mesaj ve diğer pencerelerin üzerinde sessiz havai fişekler görünür. Hareket azaltma açıksa yalnızca mesaj çıkar. İkisini de kapatmak için bu ayarı kapatın. |
+| **Görünüm → Yılbaşı süsleri** | Süsler 10 Ocak’a kadar görünür. Yılbaşı gecesi yerel saatle 00.00’da KickFlex açıkken, küçültülmüş olsa bile önce büyük bir 3, 2, 1 geri sayımı, ardından ana ekranın sağ altında 8 saniyelik bir mesaj ve diğer pencerelerin üzerinde sessiz havai fişekler görünür. Hareket azaltma açıksa yalnızca mesaj çıkar. İkisini de kapatmak için bu ayarı kapatın. |
 | **Görünüm** | Dar kenar çubuğu; kenar çubuğunda ve ana sayfada ayrı ayrı açılıp kapanan sessiz yayın önizlemeleri. |
 | **Oynatıcı → Canlı gecikmesi** | Yayın takılıyorsa **Dengeli** veya **Kararlı** seçin. |
 | **Oynatıcı → Ortam aydınlatması** | Videonun renklerini oynatıcının çevresine yansıtır. Başlangıçta kapalıdır. |

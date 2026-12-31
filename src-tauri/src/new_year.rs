@@ -9,6 +9,12 @@ fn crossed_midnight(previous: NaiveDateTime, now: NaiveDateTime) -> bool {
         && now.num_seconds_from_midnight() < 60
 }
 
+// Allow WebView2 three seconds to start before the first digit.
+fn countdown_year(now: NaiveDateTime) -> Option<i32> {
+    ((now.month(), now.day()) == (12, 31) && now.num_seconds_from_midnight() >= 86_394)
+        .then_some(now.year() + 1)
+}
+
 // WebView2 throttles timers when minimized. Follow the local wall clock even after sleep.
 pub fn start(app: &AppHandle) {
     let app = app.clone();
@@ -16,23 +22,27 @@ pub fn start(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut celebrated = previous.year();
         loop {
-            let wait = if (previous.month(), previous.day()) == (12, 31) {
-                (86_400_000
+            let now = Local::now().naive_local();
+            let target = countdown_year(now)
+                .or_else(|| crossed_midnight(previous, now).then_some(now.year()));
+            previous = now;
+            if let Some(year) = target.filter(|year| *year > celebrated) {
+                celebrated = year;
+                if let Err(e) = show(&app).await {
+                    log::warn!("New Year greeting: {e}");
+                }
+                continue;
+            }
+            let wait = if (previous.month(), previous.day()) == (12, 31) && target.is_none() {
+                (86_400_000u64
                     - previous.time().num_seconds_from_midnight() as u64 * 1000
                     - previous.and_utc().timestamp_subsec_millis() as u64)
-                    .min(30_000)
+                    .saturating_sub(6000)
+                    .clamp(1, 30_000)
             } else {
                 30_000
             };
             tokio::time::sleep(Duration::from_millis(wait)).await;
-            let now = Local::now().naive_local();
-            if now.year() > celebrated && crossed_midnight(previous, now) {
-                celebrated = now.year();
-                if let Err(e) = show(&app).await {
-                    log::warn!("New Year greeting: {e}");
-                }
-            }
-            previous = now;
         }
     });
 }
@@ -63,7 +73,7 @@ async fn show(app: &AppHandle) -> tauri::Result<()> {
         window.show()
     })();
     if result.is_ok() {
-        tokio::time::sleep(Duration::from_secs(10)).await;
+        tokio::time::sleep(Duration::from_secs(16)).await;
     }
     let _ = window.destroy();
     result
@@ -78,6 +88,9 @@ mod tests {
         let at = |s: &str| s.parse::<NaiveDateTime>().unwrap();
         let before = at("2026-12-31T23:59:59");
         let midnight = at("2027-01-01T00:00:00");
+        assert_eq!(countdown_year(at("2026-12-31T23:59:53")), None);
+        assert_eq!(countdown_year(at("2026-12-31T23:59:54")), Some(2027));
+        assert_eq!(countdown_year(midnight), None);
         assert!(crossed_midnight(before, midnight));
         assert!(crossed_midnight(before, at("2027-01-01T00:00:59")));
         assert!(!crossed_midnight(midnight, midnight));

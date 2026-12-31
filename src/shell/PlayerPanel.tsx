@@ -60,9 +60,12 @@ export function PlayerPanel({ anchor }: { anchor: DOMRect }) {
           <Icon name="sliders" size={16} />{t("Customize player", "Oynatıcıyı özelleştir")}<Icon name="chevronRight" size={14} />
         </button>
         {!podcast && levels.length > 0 && (
-          <Group title={level === -1 && now ? `${quality} · ${now}` : quality}>
+          <Group title={now ? t(`Playing · ${now}`, `Oynatılan · ${now}`) : quality}>
             <Grid label={quality} value={level} onChange={setLevel}
               options={[[-1, t("Auto", "Otomatik")] as const, ...levels.map((l) => [l.index, l.label] as const)]} />
+            {live && level !== -1 && <button className="link" type="button" onClick={() => setLevel(-1)}>
+              {t("Buffering? Switch to Auto", "Takılıyor mu? Otomatik kaliteye geç")}
+            </button>}
           </Group>
         )}
         {!live && (

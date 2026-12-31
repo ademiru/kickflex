@@ -229,7 +229,7 @@ export function Volume() {
 /** What the picture runs at, and the way to everything that changes it. */
 export function SettingsButton() {
   const levels = usePlayer((s) => s.levels);
-  const shown = usePlayer((s) => (s.level === -1 ? s.activeLevel : s.level));
+  const shown = usePlayer((s) => s.activeLevel);
   const speed = usePlayer((s) => s.speed);
   const podcast = useStore(prefs, (s) => s.podcast);
   const label = [!podcast && levels.find((l) => l.index === shown)?.label, speed !== 1 && fmtSpeed(speed)].filter(Boolean).join(" · ");

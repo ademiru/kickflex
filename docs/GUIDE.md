@@ -47,6 +47,7 @@ The **LIVE** badge appears and fades with the player controls while playing at t
 - **Highlights**, the star on the player, lists the moments chat suddenly sped up while you were watching, with what most people wrote. Click one to go back: at once if it is recent, otherwise in the broadcast's recording, if the streamer keeps one. They also mark the timeline.
 - Click a streamer's name or picture in theater, chat, podcast mode or multi-view to open their channel.
 - The gear on the player opens quality, speed for past broadcasts, live latency, a sleep timer that pauses playback, and brightness, contrast and flipping.
+- The gear shows the resolution playing now. A manual selection stays selected through network errors and may buffer if bandwidth is too low. For a slow connection choose **Auto** and **Stable** latency.
 - The arrow at the end of the timeline hides it; the small handle left in its place brings it back.
 - **Customize player**, beside that arrow, changes the timeline's place, look, thickness and color, the size and color of the buttons and which of them show, how dark and blurred the glass is, and how soon the controls hide. It has ready-made looks and an undo.
 - **Chat pulse**, in the same panel, raises a wave over the live timeline where chat got busy; pick its shape and height. Click a peak to go back to that moment, as far as the stream is still held. Off by default.
@@ -153,7 +154,7 @@ Type in **Find a setting** to search all sections. **Reset section** can be undo
 | **Appearance → Theme** | Kick, OLED, Rust or Christmas. Video colors don't change. |
 | **App and connection → Quiet hours** | Mutes in-app live alerts and mention sounds. Equal start and end times mute the whole day. |
 | **Appearance → Top bar** | Slim, or the taller bar of earlier versions. |
-| **Appearance → New Year decorations** | Decorations stay up through January 10. Leave KickFlex running at local midnight on New Year’s Eve for an 8-second greeting in the bottom right of your primary display and silent fireworks over other windows, even when minimized. Reduced motion keeps just the greeting. Turn this setting off to skip both. |
+| **Appearance → New Year decorations** | Decorations stay up through January 10. Leave KickFlex running at local midnight on New Year’s Eve for a large 3, 2, 1 countdown, an 8-second greeting in the bottom right of your primary display and silent fireworks over other windows, even when minimized. Reduced motion keeps just the greeting. Turn this setting off to skip both. |
 | **Appearance** | Compact sidebar; muted live previews in the sidebar and on Home, each with its own switch. |
 | **Player → Live latency** | Try **Balanced** or **Stable** if playback stutters. |
 | **Player → Ambient light** | Casts the video's colors around the player. Off by default. |
