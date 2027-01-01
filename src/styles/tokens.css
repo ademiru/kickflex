@@ -50,6 +50,24 @@
 
 :root[data-topbar="tall"] { --topbar: 56px; }
 
+/* Clear: Windows blurs the desktop behind the window and the app lies on it as one dark pane.
+   Tiles are veils; --s0 and --s1 stay solid for what floats. The frame itself is in clear.css. */
+:root[data-theme="glass"] {
+  --bg: transparent;
+  --s0: #191b1f;
+  --s1: #15171a;
+  --s2: rgb(255 255 255 / 0.065);
+  --s3: rgb(255 255 255 / 0.105);
+  --s4: rgb(255 255 255 / 0.155);
+  --s5: rgb(255 255 255 / 0.22);
+  --line: rgb(255 255 255 / 0.085);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --t1: #f8f9fa;
+  --t2: #d3d6db;
+  --t3: #b0b5bd;
+  --t4: #979da7;
+}
+
 :root[data-theme="oled"] {
   --bg: #000;
   --s0: #080809;

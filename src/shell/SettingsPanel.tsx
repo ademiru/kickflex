@@ -220,8 +220,8 @@ function Chat() {
         <Toggle k="chatPinned" label={t("Pinned message", "Sabitlenmiş mesaj")} />
         <Toggle k="chatGifters" label={t("Top sub gifters", "En çok abonelik hediye edenler")} />
         <Toggle k="chatComposer" label={t("Message box", "Mesaj yazma alanı")} />
-        <Toggle k="chatDictation" label={t("Show dictation microphone", "Dikte mikrofonunu göster")}
-          hint={t("Preview speech as you talk. Recording starts only when you press the microphone.", "Konuşurken metni önizle. Kayıt yalnızca mikrofona bastığında başlar.")} />
+        <Toggle k="chatVoice" label={t("Voice typing button", "Sesle yazma düğmesi")}
+          hint={t("Opens Windows voice typing: your words appear in the message box as you speak, in your keyboard's language. Microsoft turns the speech into text online.", "Windows'un sesle yazmasını açar: konuştukça yazı mesaj kutusunda, klavyenin dilinde belirir. Sesi yazıya Microsoft çevrimiçi çevirir.")} />
       </Group>
     </>
   );
@@ -358,7 +358,7 @@ const SECTIONS: { id: SettingsTab; icon: IconName; name: string; about: string; 
   { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), about: t("Theme, language, previews", "Tema, dil, önizlemeler"), body: View, keys: ["theme", "zoom", "topbar", ...RAIL_KEYS, "livePreviews"] },
   { id: "player", icon: "play", name: t("Player", "Oynatıcı"), about: t("Latency, picture, buttons", "Gecikme, görüntü, düğmeler"), body: Player, keys: [...LOOK_KEYS, "latency", "statsOpen", "stageSize", "fit", "ambientLight"] },
   { id: "theater", icon: "theater", name: t("Theater and mini", "Sinema ve mini"), about: t("Full screen, mini player", "Tam ekran, mini oynatıcı"), body: Theater, keys: ["autoTheater", "theaterChat", "overlayOpacity", "miniOnLeave", "miniDock", "miniBox", "miniWidth"] },
-  { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), about: t("Font, spacing, side", "Yazı, aralık, konum"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatDictation"] },
+  { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), about: t("Font, spacing, side", "Yazı, aralık, konum"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatVoice"] },
   { id: "messages", icon: "list", name: t("Messages", "Mesajlar"), about: t("Flow, events, deletions", "Akış, olaylar, silinenler"), body: Messages, keys: ["chatQuiet", "chatSync", "chatActivity", "chatNotices", "chatDeleted"] },
   { id: "moderation", icon: "shield", name: t("Mods and streamers", "Mod ve yayıncı"), about: t("Frames, quick buttons", "Çerçeveler, hızlı düğmeler"), body: Moderation, keys: ["chatFrames", "modButtons", "modTimes", "streamerCards", "streamerFont", "streamerEventTime", "songLimit"] },
   { id: "filters", icon: "eyeOff", name: t("Filters", "Filtreler"), about: t("Highlight, mute, hide", "Vurgula, sustur, gizle"), body: Filters, keys: ["chatSound", "chatHideBots", "chatHideCommands"] },

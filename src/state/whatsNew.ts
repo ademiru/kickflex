@@ -16,6 +16,12 @@ export const NOTES: Notes[] = [
     version: "0.3.8",
     date: "2027-01-01",
     items: [
+      { icon: "podcast", title: t("Podcast mode, out of its box", "Podcast modu kutusundan çıktı"),
+        text: t("The sound now plays from a bar along the bottom that covers nothing. Prefer the card? It is redrawn, and one button switches between the bar, the card, the desktop and the whole page.", "Ses artık hiçbir şeyin üstünü kapatmayan alt çubuktan çalar. Kartı seviyorsan o da yenilendi. Tek düğmeyle çubuk, kart, masaüstü ve tüm sayfa arasında geçersin.") },
+      { icon: "maximize", title: t("A clear theme", "Şeffaf tema"), setup: "view",
+        text: t("The whole app turns into dark glass and your desktop shows through it, blurred. Pick Clear under Appearance.", "Bütün uygulama koyu bir cama döner, masaüstün arkasından bulanık görünür. Görünüm’den Şeffaf’ı seç.") },
+      { icon: "microphone", title: t("Words appear as you speak", "Konuştukça yazar"), setup: "chat",
+        text: t("The microphone now opens Windows voice typing, and your words land straight in the message box. No download and no 30-second limit. Microsoft now processes the audio online instead of your computer, so the button is off until you turn it on.", "Mikrofon artık Windows’un sesle yazmasını açar, söylediklerin doğrudan mesaj kutusuna düşer. İndirme ve 30 saniye sınırı yok. Sesi artık bilgisayarın değil, çevrimiçi olarak Microsoft işler. Bu yüzden düğme, sen açana kadar kapalı.") },
       { icon: "eye", title: t("Previews on demand", "İstediğinde önizle"),
         text: t("Move the pointer over a featured stream or channel cover to preview it. Switching windows stops the preview. Your stream keeps playing.", "Ana sayfadaki yayının ya da kanal kapağının üzerine gelince önizleme başlar. Başka pencereye geçtiğinde önizleme durur. İzlediğin yayın devam eder.") },
       { icon: "play", title: t("Streams open sooner", "Yayınlar daha çabuk açılır"),

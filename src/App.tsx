@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { api } from "./api/commands";
 import { ChatPanel, useChatTargetSync } from "./chat/ChatPanel";
 import { EventStrip } from "./chat/EventStrip";
 import { StreamerBar } from "./chat/StreamerBar";
@@ -18,7 +19,7 @@ import { TabStrip } from "./shell/TabStrip";
 import { initDiscord } from "./state/discord";
 import { initMemorySaver } from "./state/memorySaver";
 import { initWarm } from "./state/warm";
-import { PodcastCard } from "./shell/PodcastCard";
+import { PodcastBar, PodcastCard } from "./shell/PodcastCard";
 import { usePodcastDesk } from "./state/podcastDesk";
 import { MiniPlayer } from "./shell/Overlays";
 import { panels } from "./shell/panels";
@@ -133,6 +134,7 @@ export default function App() {
   const stage = usePref("stageSize");
   const theme = usePref("theme");
   const podcast = usePref("podcast");
+  const place = usePref("podcastPlace");
   const desk = usePodcastDesk();
   const panel = useStore(panels, (s) => !!s.open);
   const news = useStore(whatsNew, (s) => !!s.open.length);
@@ -140,6 +142,7 @@ export default function App() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
+    void api.windowClear(theme === "glass").catch(() => {});
   }, [theme]);
   // On the root, since panels outside the app measure from the bar too.
   const bar = usePref("topbar");
@@ -178,7 +181,7 @@ export default function App() {
         {streamer ? <Suspense><Deck /></Suspense> : <Island />}
         {!streamer && showChat && <ChatPanel overlay={overlay} streamer={false} />}
       </div>
-      {!cinema && !streamer && (podcast ? <PodcastCard /> : <MiniPlayer />)}
+      {!cinema && !streamer && (!podcast ? <MiniPlayer /> : place === "bar" ? <PodcastBar /> : <PodcastCard />)}
       {panel && <Suspense><PanelHost /></Suspense>}
       <MenuHost />
       <TooltipHost />

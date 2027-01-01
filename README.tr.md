@@ -51,7 +51,7 @@
 | **İzleme** | Canlı yayını **baştan** başlatın, sarın, tek tıkla canlıya dönün. Mini oynatıcıda sürdürün veya diğer programların üstünde yüzdürün. Geçmiş yayınlar kaldığınız yerden, o günkü sohbetle birlikte devam eder. |
 | **Kaydetme** | Canlı yayını kaydedin, geçmiş yayınları ve klipleri özgün kalitesinde indirin, o anki kareyi PNG olarak saklayın. |
 | **Bulma** | `Ctrl+K` kanala, kategoriye veya komuta atlar. Dile, izleyiciye, yayın süresine ya da başlığa göre filtreleyin. Küçük kanalların kendi rafı vardır. |
-| **Sohbet** | Her kanal için isim rengi ve rozet, yanıtlar, `@isim` ve `:emote` tamamlama, vurgulanan ve gizlenen kelimeler. İsteğe bağlı Türkçe ve İngilizce sesle yazma bilgisayarınızda çalışır. |
+| **Sohbet** | Her kanal için isim rengi ve rozet, yanıtlar, `@isim` ve `:emote` tamamlama, vurgulanan ve gizlenen kelimeler. İsteğe bağlı sesle yazma, konuştukça mesaj kutusuna yazar. |
 | **Moderasyon** | Tek tıkla silin, susturun, yasaklayın; yanlışsa **Geri al**. Mesajları süreli sabitleyin. Bilinen `/` komutları da çalışır. |
 | **Yayın** | Başlığı ve kategoriyi Kick'i açmadan değiştirin. Şarkı ve ödül istekleri, bağlantılar, takip, abonelik ve baskınlar tek masada. |
 | **Ödüller** | Kick seviyesi, XP, izleme serisi, sandıklar, drop'lar ve kanal puanı. Hangi sürenin sayılacağına yalnızca Kick karar verir; KickFlex gerçekten oynayan süreyi bildirir. |
@@ -91,7 +91,7 @@ Dosyalar hâlâ projenin eski adı olan RustyKick'i taşır. Sürüm sayfasında
 
 - Kick oturumunuz Windows Kimlik Bilgisi Yöneticisi'nde saklanır. Giriş çerezleri bilgisayarınızda, tarayıcınızdan ayrı bir profilde kalır. **Çıkış yap** ikisini de siler.
 - Geçmiş, aramalar ve ayarlar bilgisayarınızda kalır.
-- Sesle yazma ilk kullanımda Hugging Face’ten [Whisper base modelini](https://huggingface.co/ggerganov/whisper.cpp) indirir (60 MB). Ses cihazda işlenir, diske yazılmaz ve internete gönderilmez.
+- Sesle yazma, Windows’un kendi özelliğidir (Win+H). Sesi Windows ayarlarınıza göre Microsoft çevrimiçi işler, KickFlex’e hiç gelmez. Düğmesini siz açana kadar kapalıdır.
 - KickFlex, Kick'e ve güncellemeler için GitHub'a bağlanır. Yayıncı modunda istenen şarkıların adını YouTube, Spotify veya SoundCloud'a sorar. İsteğe bağlı güvenli DNS ayarı Cloudflare ve Google'ı kullanır.
 
 ## Güncellemeler
@@ -102,7 +102,7 @@ Yeni sürümler arka planda iner. Hemen geçmek için üst çubuktaki **Güncell
 
 [React ve TypeScript arayüzü](src/) WebView2'de çalışır; [Tauri 2 uygulaması](src-tauri/) onu Kick ile konuşan [Rust kitaplığına](crates/kick-core/) bağlar.
 
-Windows x64, Node.js 24, kararlı Rust MSVC araç zinciri, Visual Studio C++ Build Tools, Windows SDK, CMake ve libclang gerekir. `LIBCLANG_PATH` değişkenini LLVM bin klasörüne ayarlayın veya proje kökünde `pip install --target .clang.local libclang==18.1.1` çalıştırın.
+Windows x64, Node.js 24, kararlı Rust MSVC araç zinciri, Visual Studio C++ Build Tools ve Windows SDK gerekir.
 
 ```powershell
 npm ci

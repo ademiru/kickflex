@@ -4,6 +4,7 @@ import type { Theme } from "../state/themes";
 type Paint = { frame: string; page: string; tile: string; rise: string; line: string; text: string; dim: string; accent: string; live: string; sky: string; sun: string; far: string; near: string };
 const PAINT: Record<Theme, Paint> = {
   kick: { frame: "#15181c", page: "#101317", tile: "#1b1f24", rise: "#30353c", line: "#252a30", text: "#f8fafb", dim: "#59616c", accent: "#53fc18", live: "#ff4054", sky: "#23424a", sun: "#cfe8c0", far: "#1d5a4b", near: "#123a33" },
+  glass: { frame: "rgb(24 26 32 / .62)", page: "rgb(10 11 14 / .3)", tile: "rgb(255 255 255 / .1)", rise: "rgb(255 255 255 / .2)", line: "rgb(255 255 255 / .16)", text: "#f6f7f9", dim: "rgb(255 255 255 / .42)", accent: "#53fc18", live: "#ff4054", sky: "#2d4a63", sun: "#ffe2b8", far: "#3c6f78", near: "#1d3d48" },
   oled: { frame: "#080809", page: "#000", tile: "#121214", rise: "#2b2b30", line: "#202023", text: "#f5f5f6", dim: "#55555c", accent: "#f5f5f6", live: "#ff4054", sky: "#26272d", sun: "#e9e9ee", far: "#3b3d46", near: "#17181c" },
   rust: { frame: "#18110e", page: "#1c1410", tile: "#291d17", rise: "#4b3224", line: "#38271e", text: "#fff3e7", dim: "#80604e", accent: "#f1a16d", live: "#f07647", sky: "#7b3f2a", sun: "#ffd3a1", far: "#a9593a", near: "#4c2719" },
   noel: { frame: "#0f1f19", page: "#0a1713", tile: "#162b23", rise: "#2f5143", line: "#1d352b", text: "#fcf7ea", dim: "#587364", accent: "#ffce6b", live: "#e5404a", sky: "#1b3350", sun: "#fff1cf", far: "#dfe9ec", near: "#b9cdd4" },
@@ -17,6 +18,12 @@ export function ThemeArt({ theme }: { theme: Theme }) {
   const noel = theme === "noel";
   return (
     <svg className="theme-art" viewBox="0 0 208 124" aria-hidden="true">
+      {theme === "glass" && <>
+        {/* What lies behind the window, out of focus. */}
+        <filter id="ta-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11" /></filter>
+        <rect width="208" height="124" fill="#27405e" />
+        <g filter="url(#ta-blur)"><circle cx="30" cy="26" r="38" fill="#8a5a86" /><circle cx="186" cy="20" r="42" fill="#3f88a0" /><circle cx="150" cy="116" r="46" fill="#c07c56" /><circle cx="42" cy="118" r="34" fill="#2f5f8c" /></g>
+      </>}
       <rect width="208" height="124" fill={c.frame} />
       {/* The bar: the name, the search, the account. */}
       <path fill={c.text} d="M8 5h2v6H8zM11 5h2v6h-2zM14 5h2v6h-2zM17 5h2v6h-2z" />

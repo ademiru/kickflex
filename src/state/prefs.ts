@@ -33,7 +33,7 @@ const between =
 
 /** What the settings panel edits; "Varsayılana dön" restores one of these groups. */
 export const VIEW_DEFAULTS = {
-  theme: "kick" as "kick" | "oled" | "rust" | "noel",
+  theme: "kick" as "kick" | "glass" | "oled" | "rust" | "noel",
   sidebarWidth: 232,
   sidebarCompact: false,
   /** Pages at the top of the sidebar in their order; the first two shown are large. */
@@ -136,7 +136,7 @@ export const CHAT_DEFAULTS = {
   chatFriends: [] as string[],
   chatSound: false,
   chatComposer: true,
-  chatDictation: false,
+  chatVoice: false,
   /** Rewards, subs, gifts, KICKs and raids among the messages. */
   chatActivity: true,
   /** Badge types whose messages stand in their own frame. */
@@ -198,6 +198,8 @@ export const prefs = createStore({
   chatOpen: load("chatOpen", true, isBool),
   /** Sound without the picture. */
   podcast: load("podcast", false, isBool),
+  /** Podcast player: a bar along the foot of the window, or a card. Whoever had already placed the card keeps it. */
+  podcastPlace: load<"bar" | "card">("podcastPlace", load("podcastBox", null, isBox) ? "card" : "bar", oneOf("bar", "card")),
   /** Podcast card: distance from the right and bottom edges, or null for the page's corner. */
   podcastBox: load("podcastBox", null, isBox),
   volume: load("volume", 0.8, between(0, 1)),
@@ -212,7 +214,7 @@ export const prefs = createStore({
   /** Finished reward chests open by themselves. */
   autoChests: load("autoChests", true, isBool),
 
-  theme: load("theme", VIEW_DEFAULTS.theme, oneOf("kick", "oled", "rust", "noel")),
+  theme: load("theme", VIEW_DEFAULTS.theme, oneOf("kick", "glass", "oled", "rust", "noel")),
   latency: load("latency", VIEW_DEFAULTS.latency, oneOf<LatencyMode>("low", "balanced", "stable")),
   fit: load("fit", VIEW_DEFAULTS.fit, oneOf<Fit>("contain", "cover")),
   stageSize: load("stageSize", VIEW_DEFAULTS.stageSize, oneOf<StageSize>("fit", "wide")),
@@ -262,7 +264,8 @@ export const prefs = createStore({
   chatFriends: load("chatFriends", CHAT_DEFAULTS.chatFriends, strings),
   chatSound: load("chatSound", CHAT_DEFAULTS.chatSound, isBool),
   chatComposer: load("chatComposer", CHAT_DEFAULTS.chatComposer, isBool),
-  chatDictation: load("chatDictation", CHAT_DEFAULTS.chatDictation, isBool),
+  // Not the old "chatDictation": that one worked on the device, this one goes through Microsoft, so it is asked anew.
+  chatVoice: load("chatVoice", CHAT_DEFAULTS.chatVoice, isBool),
   chatActivity: load("chatActivity", CHAT_DEFAULTS.chatActivity, isBool),
   chatFrames: load("chatFrames", CHAT_DEFAULTS.chatFrames, strings),
   modButtons: load("modButtons", CHAT_DEFAULTS.modButtons, oneOf("hover", "always", "off")),

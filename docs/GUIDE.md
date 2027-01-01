@@ -43,7 +43,7 @@ The **LIVE** badge appears and fades with the player controls while playing at t
 
 - Opening a channel plays the live moment. **From the start** plays the running broadcast from its beginning if the streamer keeps recordings; **Watch live** returns.
 - Leaving a channel moves the stream to a mini player above chat, where it covers nothing. Drag it out to float anywhere; its pin button puts it back. **Settings → Theater and mini** can also place it under the sidebar, or stop playback instead.
-- **Podcast mode** (`A`, or the headphones) turns the picture off. The page keeps chat and everything else, and a small card plays the sound; drag it anywhere. The sound is the streamer's own, at full quality. Kick has no stream with sound alone, so the smallest one that carries it is downloaded; its picture is taken out before it reaches the player, and is never decoded or kept. **Float over the desktop** turns the whole window into that card, above other programs; `Esc` brings the app back. **Large view** fills the page with it.
+- **Podcast mode** (`A`, or the headphones) turns the picture off. The page keeps chat and everything else, and a bar along the bottom plays the sound without covering anything. **Change the view** on it switches to a card you drag anywhere, over the desktop or to the whole page. The sound is the streamer's own, at full quality. Kick has no stream with sound alone, so the smallest one that carries it is downloaded; its picture is taken out before it reaches the player, and is never decoded or kept. **Over the desktop** turns the whole window into the card, above other programs; `Esc` brings the app back. **Whole page** fills the page with the sound.
 - **Highlights**, the star on the player, lists the moments chat suddenly sped up while you were watching, with what most people wrote. Click one to go back: at once if it is recent, otherwise in the broadcast's recording, if the streamer keeps one. They also mark the timeline.
 - Click a streamer's name or picture in theater, chat, podcast mode or multi-view to open their channel.
 - The gear on the player opens quality, speed for past broadcasts, live latency, a sleep timer that pauses playback, and brightness, contrast and flipping.
@@ -73,7 +73,7 @@ Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear
 
 The message box grows up to five lines. `Shift+Enter` adds a line; `Enter` sends.
 
-**Voice typing.** Turn on **Settings → Chat look → Show dictation microphone**. Click the microphone and speak. The preview updates as you talk and may change as more speech is recognized. Choose `TR` or `EN` and confirm to insert the final text at the cursor. Recording stops automatically after 30 seconds. Cancel with the cross to keep your previous draft. Nothing is sent automatically. The first preview may take longer while the 60 MB Whisper model downloads. Requires microphone access and a CPU with AVX2, FMA, F16C and BMI2. Audio stays in memory on your device.
+**Voice typing.** Turn on **Settings → Chat look → Voice typing button**, press the microphone and speak. Windows voice typing opens and your words appear in the message box as you say them. Press it again to stop. Nothing is sent to chat until you press Enter. It writes in the language of your keyboard; switch with `Win+Space`. Automatic punctuation is under the gear in the Windows panel. It needs an internet connection, and Microsoft processes the audio. KickFlex never receives it.
 
 Use the magnifier in the chat header to search that pane by name or text. `Enter` and `Shift+Enter` move between results. `Esc` clears the query, then closes search.
 
@@ -151,7 +151,7 @@ Type in **Find a setting** to search all sections. **Reset section** can be undo
 | Setting | What it does |
 | --- | --- |
 | **Appearance → Language** | English or Türkçe. Applying it reloads the interface and stops playback. |
-| **Appearance → Theme** | Kick, OLED, Rust or Pine. Video colors don't change. |
+| **Appearance → Theme** | Kick, Clear, OLED, Rust or Pine. Clear shows the desktop behind the window, blurred; it turns solid if transparency effects are off in Windows. Video colors don't change. |
 | **App and connection → Quiet hours** | Mutes in-app live alerts and mention sounds. Equal start and end times mute the whole day. |
 | **Appearance → Top bar** | Slim, or the taller bar of earlier versions. |
 | **Appearance** | Compact sidebar; muted live previews in the sidebar and on Home, each with its own switch. Hover to start a preview. Switching windows stops it. |

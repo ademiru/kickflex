@@ -20,6 +20,7 @@ import "./styles/following.css";
 import "./multi/multi.css";
 import "./chat/frames.css";
 import "./styles/motion.css";
+import "./styles/clear.css";
 
 document.documentElement.lang = language;
 void initUpdates();

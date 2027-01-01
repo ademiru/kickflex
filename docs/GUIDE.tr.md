@@ -43,7 +43,7 @@ Yayını canlı izlerken sol üstteki **CANLI** işareti oynatıcı denetimleriy
 
 - Kanal açılınca canlı an oynar. **Baştan izle**, yayıncı kayıt tutuyorsa süren yayını en başından açar; **Canlı izle** ile geri dönersiniz.
 - Kanaldan ayrılınca yayın, sohbetin üstündeki mini oynatıcıda devam eder ve hiçbir şeyi kapatmaz. Sürükleyip istediğiniz yere bırakabilir, iğne düğmesiyle geri koyabilirsiniz. **Ayarlar → Sinema ve mini** bölümünden kenar çubuğunun altına alabilir veya oynatmanın durmasını seçebilirsiniz.
-- **Podcast modu** (`A` ya da kulaklık) görüntüyü kapatır. Sohbet ve sayfanın geri kalanı durur, sesi küçük bir kart çalar; kartı istediğiniz yere sürükleyin. Ses, yayıncının gönderdiği özgün kalitede çalar. Kick yalnızca ses içeren bir akış vermediği için bu sesi taşıyan en küçük akış indirilir; görüntüsü oynatıcıya ulaşmadan ayıklanır, çözülmez ve bellekte tutulmaz. **Masaüstüne al**, pencerenin tamamını bu karta dönüştürür ve diğer programların üstünde tutar; `Esc` uygulamayı geri getirir. **Büyüt**, kartı sayfanın tamamına yayar.
+- **Podcast modu** (`A` ya da kulaklık) görüntüyü kapatır. Sohbet ve sayfanın geri kalanı durur, ses pencerenin altındaki çubuktan çalar ve hiçbir şeyin üstünü kapatmaz. Çubuktaki **Görünümü değiştir** düğmesiyle istediğiniz yere sürüklenen karta, masaüstünün üstüne veya tüm sayfaya geçin. Ses, yayıncının gönderdiği özgün kalitede çalar. Kick yalnızca ses içeren bir akış vermediği için bu sesi taşıyan en küçük akış indirilir; görüntüsü oynatıcıya ulaşmadan ayıklanır, çözülmez ve bellekte tutulmaz. **Masaüstünün üstü**, pencerenin tamamını karta dönüştürür ve diğer programların üstünde tutar; `Esc` uygulamayı geri getirir. **Tüm sayfa**, sesi sayfanın tamamında gösterir.
 - Oynatıcıdaki yıldız, **Öne çıkan anlar**, siz izlerken sohbetin birden hızlandığı anları ve çoğunluğun ne yazdığını listeler. Birine tıklayınca o ana dönülür: yeniyse hemen, değilse yayıncı kayıt tutuyorsa yayının kaydında. Bu anlar zaman çizgisinde de işaretlidir.
 - Sinemada, sohbette, podcast modunda ve çoklu izlemede yayıncının adına veya resmine tıklayınca kanalı açılır.
 - Oynatıcıdaki dişli; kaliteyi, geçmiş yayınlarda hızı, canlı gecikmesini, oynatmayı duraklatan uyku zamanlayıcısını, parlaklığı, kontrastı ve çevirmeyi açar.
@@ -73,7 +73,7 @@ Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–
 
 Uzun mesajlarda kutu beş satıra kadar büyür. `Shift+Enter` yeni satır açar, `Enter` gönderir.
 
-**Sesle yaz.** Önce **Ayarlar → Sohbet görünümü → Dikte mikrofonunu göster** seçeneğini açın. Mikrofona basın, `TR` veya `EN` seçin. Konuştukça güncellenen önizleme, cümle tamamlandığında değişebilir. Onay düğmesi kaydı durdurup son metni imlece ekler. Kayıt 30 saniyede otomatik durur. Çarpıyla iptal ederseniz önceki taslağınız korunur. Mesaj kendiliğinden gönderilmez. İlk kullanımda yaklaşık 60 MB Whisper modeli indirilirken önizleme gecikebilir. Mikrofon izni ve AVX2, FMA, F16C, BMI2 destekli işlemci gerekir. Ses bilgisayarda işlenir, diske kaydedilmez ve sunucuya gönderilmez.
+**Sesle yaz.** **Ayarlar → Sohbet görünümü → Sesle yazma düğmesi**’ni açın, mikrofona basıp konuşun. Windows’un sesle yazması açılır ve söyledikleriniz anında mesaj kutusunda belirir. Durdurmak için yeniden basın. Enter’a basmadan mesaj gönderilmez. Klavyenizin dilinde yazar, dili `Win+Boşluk` ile değiştirin. Otomatik noktalama, Windows panelindeki dişlinin altındadır. İnternet gerekir ve sesi Microsoft işler. Ses KickFlex’e hiç gelmez.
 
 Sohbet başlığındaki büyüteçle o paneldeki mesajları kullanıcı adına veya metne göre arayın. `Enter` ve `Shift+Enter` sonuçlar arasında gezinir. `Esc` önce aramayı temizler, sonra kapatır.
 
@@ -153,7 +153,7 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 | Ayar | Ne yapar |
 | --- | --- |
 | **Görünüm → Dil** | English veya Türkçe. Uygulanınca arayüz yeniden yüklenir ve oynatma durur. |
-| **Görünüm → Tema** | Kick, OLED, Pas veya Çam. Videonun renkleri değişmez. |
+| **Görünüm → Tema** | Kick, Şeffaf, OLED, Pas veya Çam. Şeffaf, pencerenin arkasındaki masaüstünü bulanık gösterir; Windows’ta saydamlık efektleri kapalıysa düz renge döner. Videonun renkleri değişmez. |
 | **Uygulama ve bağlantı → Sessiz saatler** | Uygulama içi yayın bildirimlerini ve bahsetme seslerini susturur. Başlangıç ve bitiş aynıysa tüm gün sessizdir. |
 | **Görünüm → Üst çubuk** | İnce ya da önceki sürümlerdeki kalın çubuk. |
 | **Görünüm** | Dar kenar çubuğu; kenar çubuğunda ve ana sayfada ayrı ayrı açılıp kapanan sessiz yayın önizlemeleri. Önizlemeler üzerine gelince başlar, başka pencereye geçince durur. |

@@ -14,9 +14,9 @@ import { toast } from "./toasts";
 export const podcastDesk = createStore({ on: false });
 export const usePodcastDesk = () => useStore(podcastDesk, (s) => s.on);
 
-const CARD_W = 420;
+const CARD_W = 392;
 /** A recording has its timeline below; a live stream needs no line. */
-const cardHeight = () => (player.get().source?.kind === "live" ? 152 : 184);
+const cardHeight = () => (player.get().source?.kind === "live" ? 190 : 218);
 const NORMAL_MIN = new LogicalSize(1100, 680);
 const isSpot = (v: unknown): v is number[] => arrayOf(isNum)(v) && v.length === 2;
 

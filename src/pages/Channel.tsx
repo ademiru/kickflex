@@ -16,7 +16,7 @@ import { library, refreshRef, toggleBell, useVisible } from "../state/library";
 import { noteChannel } from "../state/live";
 import { readChannel } from "../state/warm";
 import { notificationsQuiet } from "../state/notifications";
-import { playClip, playFromStart, playLive, playVod, player, setPodcast, sourceTitle, usePlayer, type Source } from "../state/player";
+import { playClip, playFromStart, playLive, playVod, player, sourceTitle, usePlayer, type Source } from "../state/player";
 import { usePref } from "../state/prefs";
 import { channelContext } from "../ui/cards";
 import { navigate, scrollToTop } from "../state/router";
@@ -45,14 +45,8 @@ type WatchProps = { ch: Ch; source: Source | null; latest: Vod | null };
 
 function Stage({ ch, source, latest }: WatchProps) {
   const podcast = usePref("podcast");
-  if (source && podcast)
-    return (
-      <div className="watch-podcast">
-        <Icon name="podcast" size={18} />
-        <span>{t("Listening in podcast mode", "Podcast modunda dinliyorsun")}</span>
-        <Button icon="film" onClick={() => setPodcast(false)}>{t("Show the picture", "Görüntüyü aç")}</Button>
-      </div>
-    );
+  // The sound has a player of its own; nothing stands in for the picture.
+  if (source && podcast) return null;
   if (source) return <div className="watch-frame"><VideoSurface slot="stage" className="watch-stage" /></div>;
 
   if (ch.live)

@@ -3417,7 +3417,7 @@ button.grab-art:hover { background: var(--accent); color: var(--accent-ink); }
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: 20px;
+  bottom: calc(20px + var(--foot, 0px));
   transform: translateX(-50%);
   z-index: 90;
   display: flex;

@@ -16,7 +16,6 @@ import { refreshStanding, useChatStanding } from "./role";
 import { commandChoices, insertChoice, suggestions, type Choice } from "./completion";
 import { isFiltered, isMention } from "../state/mentions";
 import { quietRows } from "./quiet";
-import { Dictation } from "./Dictation";
 import { prefs, usePref } from "../state/prefs";
 import { enterStreamer, openStreamer, toggleChat, useCinema } from "../state/view";
 import { player } from "../state/player";
@@ -440,8 +439,7 @@ function Composer({
   const [picker, setPicker] = useState<"all" | "favorites" | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const input = useRef<HTMLTextAreaElement>(null);
-  const [dictating, setDictating] = useState(false);
-  const showMic = usePref("chatDictation");
+  const showMic = usePref("chatVoice");
   const pickerBtn = useRef<HTMLButtonElement>(null);
   const [styling, setStyling] = useState(false);
   const stylingBtn = useRef<HTMLButtonElement>(null);
@@ -449,9 +447,6 @@ function Composer({
   const channelName = useChat((s) => s.target?.name) ?? slug;
   const emotes = useQuery<EmoteSet[]>(`emotes:${slug}`, () => api.channelEmotes(slug), 10 * 60_000);
   const silenced = !!muted || !!lock;
-  useEffect(() => {
-    if (silenced || !me || !showMic) setDictating(false);
-  }, [silenced, me, showMic]);
   const [caret, setCaret] = useState(-1);
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<{ text: string; reply: ChatMessage | null } | null>(null);
@@ -462,8 +457,8 @@ function Composer({
     }
     return byName;
   }, [emotes.data]);
-  const completion = useMemo(() => !dictating && !silenced && !picker && caret >= 0
-    ? (moderator && commandChoices(text, caret, COMMANDS)) || suggestions(text, caret, text.includes("@") ? speakers(room) : [], catalog.values()) : null, [text, caret, catalog, silenced, picker, moderator, room, dictating]);
+  const completion = useMemo(() => !silenced && !picker && caret >= 0
+    ? (moderator && commandChoices(text, caret, COMMANDS)) || suggestions(text, caret, text.includes("@") ? speakers(room) : [], catalog.values()) : null, [text, caret, catalog, silenced, picker, moderator, room]);
   const selected = completion && index < completion.choices.length ? index : 0;
   const choose = (choice: Choice) => {
     if (!completion) return;
@@ -678,28 +673,6 @@ function Composer({
         ))}
       </div>}
       <div className="composer-box" data-off={silenced ? "" : undefined}>
-        {dictating && showMic && me && !silenced && <Dictation onFinish={words => {
-          setDictating(false);
-          const field = input.current;
-          if (!field) return;
-          const left = text.slice(0, field.selectionStart);
-          const right = text.slice(field.selectionEnd);
-          const insert = (/\S$/.test(left) ? " " : "") + words + (/^\S/.test(right) ? " " : "");
-          const next = left + insert + right;
-          if (words && next.length > MAX_LEN) {
-            toast(t("Dictation exceeds the message limit. Try a shorter phrase.", "Dikte mesaj sınırını aşıyor. Daha kısa konuşmayı dene."));
-          } else if (words) {
-            setText(next);
-          }
-          requestAnimationFrame(() => {
-            if (input.current !== field) return;
-            field.focus();
-            if (words && next.length <= MAX_LEN) {
-              const end = left.length + insert.length;
-              field.setSelectionRange(end, end);
-            }
-          });
-        }} />}
         {me && <IdentityButton me={me} channelId={channelId} open={styling} onToggle={() => setStyling(!styling)} buttonRef={stylingBtn} />}
         <textarea
           ref={input}
@@ -761,12 +734,13 @@ function Composer({
           variant="glyph"
           className="composer-mic"
           icon="microphone"
-          tip={t("Voice typing · on device · 30 s", "Sesle yaz · cihazda · 30 sn")}
+          tip={t("Voice typing", "Sesle yaz")}
           disabled={silenced || text.length >= MAX_LEN}
           onClick={() => {
             setPicker(null);
             setStyling(false);
-            setDictating(true);
+            input.current?.focus();
+            void api.voiceTyping().then(ok => ok || toast(t("Couldn't open voice typing. Press Win+H in the message box.", "Sesle yazma açılamadı. Mesaj kutusundayken Win+H'ye bas.")));
           }}
         />}
         <IconButton

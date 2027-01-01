@@ -1,0 +1,31 @@
+/* The Clear theme (data-theme="glass"): one tint over the blurred desktop, and nothing of the frame paints over it again. */
+[data-theme="glass"] .app:not([data-cinema]) { background: rgb(15 16 19 / 0.6); }
+[data-theme="glass"] .app:not([data-cinema]) :is(.topbar, .sidebar, .tabs, .chat) { background: transparent; }
+[data-theme="glass"] .app:not([data-cinema]) :is(.island, .body > .chat, .deck-panel > section, .deck-panel > .chat) { background: rgb(0 0 0 / 0.17); }
+[data-theme="glass"] .app[data-cinema] { --s1: #000; }
+[data-theme="glass"] .app[data-cinema] .chat { background: #15171a; }
+
+/* Cards and wells on the page are veils too. */
+[data-theme="glass"] .island :is(.rw-card, .rw-chest, .rw-history, .rw-drop, .rw-item, .cp-shelf, .search-hit, .about) { background: var(--s2); }
+[data-theme="glass"] .island .podcast { background: transparent; }
+[data-theme="glass"] .event-strip { background: var(--s2); }
+
+/* A heading gets a ground only while rows pass under it: laid on the pane all the time, it would show as a bar. */
+[data-theme="glass"] :is(.rail-head, .filterbar[data-sticky]) { background: transparent; container-type: scroll-state; }
+@container scroll-state((stuck: top) or (stuck: bottom)) {
+  [data-theme="glass"] :is(.rail-head, .filterbar[data-sticky])::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: var(--r8); background: #26282d; }
+}
+[data-theme="glass"] .rail-head::after { display: none; }
+[data-theme="glass"] .rail-edge { box-shadow: none; }
+[data-theme="glass"] .body[data-sliding="out"] > .island { box-shadow: none; }
+
+/* What floats has to hide what it covers. */
+[data-theme="glass"] :is(.toast, .tooltip, .rail-preview, .chat-completions, .chest-drop, .msg-acts:not([data-always]), .pc:not([data-desk])) { background: #26282d; }
+[data-theme="glass"] .glass { background: rgb(25 27 31 / 0.8); backdrop-filter: blur(26px) saturate(1.3); }
+
+/* Windows' "Transparency effects" switched off: the same colours on a solid ground. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="glass"] { --bg: #121316; }
+  [data-theme="glass"] .glass { background: var(--s0); backdrop-filter: none; }
+  [data-theme="glass"] :is(.rail-head, .filterbar[data-sticky]) { background: #15171a; }
+}

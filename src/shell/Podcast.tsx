@@ -14,6 +14,8 @@ export function Wave({ active }: { active: boolean }) {
     const el = canvas.current!;
     const ctx = el.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Quiet streams fill the height too: everything is measured against the loudest of the last moments.
+    let peak = 0.35;
     const draw = (level: (i: number, n: number) => number) => {
       const w = el.clientWidth, h = el.clientHeight, dpr = devicePixelRatio;
       if (!w) return;
@@ -22,21 +24,31 @@ export function Wave({ active }: { active: boolean }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = getComputedStyle(el).color;
-      const n = Math.max(12, Math.floor(w / 9));
+      const bar = h > 60 ? 5 : 3, step = bar * 2;
+      const n = Math.max(12, Math.floor(w / step)), left = (w - n * step + bar) / 2;
+      let loudest = 0;
       for (let i = 0; i < n; i++) {
         // Low voices in the middle, brighter sounds towards both ends.
-        const tall = Math.max(4, level(Math.abs(i - (n - 1) / 2) * 2, n) * h);
+        const raw = level(Math.abs(i - (n - 1) / 2) * 2, n);
+        loudest = Math.max(loudest, raw);
+        const v = Math.min(1, raw / peak);
+        const tall = Math.max(bar, v * h);
+        ctx.globalAlpha = 0.28 + 0.72 * Math.min(1, v * 1.8);
         ctx.beginPath();
-        ctx.roundRect((i * w) / n + 2, (h - tall) / 2, Math.max(3, w / n - 4), tall, 3);
+        ctx.roundRect(left + i * step, (h - tall) / 2, bar, tall, bar / 2);
         ctx.fill();
       }
+      peak = Math.max(0.35, loudest, peak * 0.985);
     };
     draw(() => 0);
+    // Resized while paused, the last line would be stretched.
+    const ro = new ResizeObserver(() => { if (!active) draw(() => 0); });
+    ro.observe(el);
     const stream = active && !still ? (video as Capturing).captureStream?.() : undefined;
-    if (!stream) return;
+    if (!stream) return () => ro.disconnect();
     const audio = new AudioContext();
     const analyser = audio.createAnalyser();
-    analyser.fftSize = 512;
+    analyser.fftSize = 1024;
     analyser.smoothingTimeConstant = 0.78;
     const data = new Uint8Array(analyser.frequencyBinCount);
     let input: MediaStreamAudioSourceNode | undefined;
@@ -59,6 +71,7 @@ export function Wave({ active }: { active: boolean }) {
       draw((i, n) => (data[Math.floor((i / n) ** 1.4 * top)] / 255) ** 1.5);
     }, 80);
     return () => {
+      ro.disconnect();
       window.clearInterval(timer);
       stream.removeEventListener("addtrack", listen);
       for (const track of stream.getTracks()) track.stop();
@@ -80,7 +93,7 @@ export function Podcast() {
     <div className="podcast">
       <div className="pod-now">
         <button type="button" className="pod-cover" aria-label={open} data-tip={open} onClick={(e) => { e.stopPropagation(); openStreamer(channel.slug); }}>
-          <Avatar src={channel.avatar} name={channel.name} size={168} />
+          <Avatar src={channel.avatar} name={channel.name} size={220} />
         </button>
         <div className="pod-text">
           <span className="pod-kind" data-live={source.kind === "live" ? "" : undefined}>{label}</span>

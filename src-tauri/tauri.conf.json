@@ -22,6 +22,8 @@
         "visible": false,
         "center": true,
         "dragDropEnabled": false,
+        "transparent": true,
+        "theme": "Dark",
         "backgroundColor": "#000000"
       }
     ],

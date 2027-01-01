@@ -164,8 +164,10 @@ export const api = {
   channelPlans: (slug: string) => call<ChannelPlans>("channel_plans", { slug }),
   /** Resolves when Kick's payment window closes: true once Kick counted the subscription or the gift. */
   subscribeOpen: (channelId: number, slug: string, gift: boolean) => call<boolean>("subscribe_open", { channelId, slug, gift, language }),
-  chatDictate: (samples: Uint8Array, lang: "tr" | "en", preview: boolean) =>
-    invoke<string>("chat_dictate", samples, { headers: { "x-language": lang, "x-preview": preview ? "1" : "0" } }),
+  /** Windows voice typing, into the focused field. False if it couldn't be opened. */
+  voiceTyping: () => invoke<boolean>("voice_typing"),
+  /** The desktop behind the window, blurred (Clear theme). */
+  windowClear: (on: boolean) => invoke<void>("window_clear", { on }),
   /** `clientRef` is a UUID that comes back with the message. */
   chatSend: (channelId: number, content: string, clientRef: string, replyTo?: string) =>
     call<null>("chat_send", { channelId, content, clientRef, replyTo: replyTo ?? null }),

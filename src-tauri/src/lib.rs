@@ -2,7 +2,7 @@ mod auth;
 mod browser;
 mod commands;
 mod discord;
-mod dictation;
+mod desktop;
 mod grabs;
 mod links;
 mod media;
@@ -127,6 +127,10 @@ pub fn run() {
             app.manage(updates::Updates::default());
             app.manage(discord::start());
             app.manage(links::from_start());
+            // The voice model of 0.3.2–0.3.7; voice typing is Windows' own now.
+            if let Ok(dir) = app.path().app_cache_dir() {
+                let _ = std::fs::remove_dir_all(dir.join("dictation"));
+            }
             if let Err(e) = browser::start() {
                 log::warn!("web links are not registered: {e}");
             }
@@ -227,7 +231,8 @@ pub fn run() {
             commands::channel_points,
             updates::update_ready,
             updates::update_now,
-            dictation::chat_dictate,
+            desktop::voice_typing,
+            desktop::window_clear,
             commands::chat_send,
             commands::moderate,
             commands::chat_identity,

@@ -51,7 +51,7 @@ You can watch and read chat without an account. KickFlex is an independent proje
 | **Watch** | Start a live stream **from the start**, seek, then return to live. Keep it in a mini player or float it above other programs. Past broadcasts resume where you left off, with the original chat in sync. |
 | **Save** | Record live streams, download past broadcasts and clips in their original quality, save a frame as a PNG. |
 | **Find** | `Ctrl+K` jumps to a channel, category or command. Filter by language, viewers, time on air or title. Smaller channels get their own shelf. |
-| **Chat** | Name color and badges per channel, replies, `@name` and `:emote` completion, highlights and hidden words. Optional voice typing in Turkish and English runs on your computer. |
+| **Chat** | Name color and badges per channel, replies, `@name` and `:emote` completion, highlights and hidden words. Optional voice typing writes straight into the message box. |
 | **Moderate** | Delete, time out or ban in one click, with **Undo**. Pin messages for a set time. The usual slash commands work. |
 | **Stream** | Change your title and category without opening Kick. Song and reward requests, shared links, follows, subs and raids share one desk. |
 | **Rewards** | Kick level, XP, watch streak, chests, drops and channel points. Kick alone decides what watch time it credits; KickFlex only reports what actually played. |
@@ -89,7 +89,7 @@ The files are still named RustyKick, the project's earlier name. `Kicik.exe` and
 
 - Your Kick session is stored in Windows Credential Manager. Sign-in cookies stay on your computer in a profile separate from your browser. **Sign out** clears both.
 - History, searches and settings stay on your computer.
-- Voice typing downloads the [Whisper base model](https://huggingface.co/ggerganov/whisper.cpp) from Hugging Face once (60 MB). Audio is processed locally, not saved or uploaded.
+- Voice typing uses Windows' own (Win+H). Microsoft processes the audio online under your Windows settings; KickFlex never receives it. It is off until you turn the button on.
 - KickFlex talks to Kick, and to GitHub for updates. In streamer mode it also asks YouTube, Spotify or SoundCloud for the names of requested songs. The optional secure DNS setting uses Cloudflare and Google.
 
 ## Updates
@@ -100,7 +100,7 @@ New versions download in the background. Click **Update** in the top bar to rest
 
 A [React and TypeScript interface](src/) runs in WebView2; a [Tauri 2 app](src-tauri/) connects it to the [Rust client library](crates/kick-core/) that talks to Kick.
 
-You need Windows x64, Node.js 24, the stable Rust MSVC toolchain, Visual Studio C++ Build Tools, the Windows SDK, CMake and libclang. Set `LIBCLANG_PATH` to your LLVM bin directory or run `pip install --target .clang.local libclang==18.1.1` from the project root.
+You need Windows x64, Node.js 24, the stable Rust MSVC toolchain, Visual Studio C++ Build Tools and the Windows SDK.
 
 ```powershell
 npm ci
