@@ -3,15 +3,8 @@ import { ChatPanel, useChatTargetSync } from "./chat/ChatPanel";
 import { EventStrip } from "./chat/EventStrip";
 import { StreamerBar } from "./chat/StreamerBar";
 import { useStore } from "./lib/store";
-import { CategoryPage, Categories } from "./pages/Categories";
-import { ChannelHome } from "./pages/ChannelHome";
-import { ChannelPage } from "./pages/Channel";
-import { Clips } from "./pages/Clips";
-import { Following } from "./pages/Following";
 import { Home } from "./pages/Home";
-import { Recent } from "./pages/Recent";
-import { Search } from "./pages/Search";
-import { initAuth } from "./state/auth";
+import { initAuth, useMe } from "./state/auth";
 import { initPresence } from "./state/presence";
 import { initXpSession } from "./state/xpSession";
 import { initChatEvents } from "./state/chat";
@@ -22,20 +15,17 @@ import { prefs, usePref } from "./state/prefs";
 import { router, setScroller, useEntry, type Route } from "./state/router";
 import { initTabClicks } from "./state/tabs";
 import { TabStrip } from "./shell/TabStrip";
-import { useHoliday } from "./holiday/holiday";
-import { Snow } from "./holiday/Snow";
 import { initDiscord } from "./state/discord";
 import { initMemorySaver } from "./state/memorySaver";
+import { initWarm } from "./state/warm";
 import { PodcastCard } from "./shell/PodcastCard";
 import { usePodcastDesk } from "./state/podcastDesk";
 import { MiniPlayer } from "./shell/Overlays";
 import { panels } from "./shell/panels";
-import { themeShown } from "./state/themes";
 import { channelEditor } from "./state/channelEditor";
 import { whatsNew } from "./state/whatsNew";
 import { player, stop } from "./state/player";
 import { useNetworkWarnings } from "./shell/NetworkSettings";
-import { ChestDrop } from "./shell/ChestDrop";
 import { useShortcuts } from "./shell/shortcuts";
 import { VideoSurface } from "./shell/VideoSurface";
 import { useRailSlide } from "./shell/railSlide";
@@ -47,6 +37,15 @@ import { ToastHost } from "./ui/Toasts";
 import { TooltipHost } from "./ui/Tooltip";
 
 // Opened now and then: they load when they are first needed.
+const Categories = lazy(() => import("./pages/Categories").then((m) => ({ default: m.Categories })));
+const CategoryPage = lazy(() => import("./pages/Categories").then((m) => ({ default: m.CategoryPage })));
+const ChannelHome = lazy(() => import("./pages/ChannelHome").then((m) => ({ default: m.ChannelHome })));
+const ChannelPage = lazy(() => import("./pages/Channel").then((m) => ({ default: m.ChannelPage })));
+const Clips = lazy(() => import("./pages/Clips").then((m) => ({ default: m.Clips })));
+const Following = lazy(() => import("./pages/Following").then((m) => ({ default: m.Following })));
+const Recent = lazy(() => import("./pages/Recent").then((m) => ({ default: m.Recent })));
+const Search = lazy(() => import("./pages/Search").then((m) => ({ default: m.Search })));
+const ChestDrop = lazy(() => import("./shell/ChestDrop").then((m) => ({ default: m.ChestDrop })));
 const Rewards = lazy(() => import("./pages/Rewards").then((m) => ({ default: m.Rewards })));
 const MultiPage = lazy(() => import("./multi/MultiPage").then((m) => ({ default: m.MultiPage })));
 const Deck = lazy(() => import("./chat/Deck").then((m) => ({ default: m.Deck })));
@@ -94,8 +93,6 @@ function Island() {
   }, [entry.route, miniOnLeave, podcast]);
   const scroller = useRef<HTMLDivElement>(null);
   const cinema = useCinema();
-  // Pages with a stream on them stay clear of it.
-  const snow = useHoliday() && entry.route.name !== "channel" && entry.route.name !== "multi";
 
   useLayoutEffect(() => {
     setScroller(scroller.current);
@@ -109,7 +106,6 @@ function Island() {
 
   return (
     <main className="island">
-      {snow && <Snow />}
       <div ref={scroller} className="island-scroll" data-hidden={cinema ? "" : undefined}>
         <div key={entry.key} className="page-fade">
           <Suspense><PageFor route={entry.route} /></Suspense>
@@ -121,6 +117,7 @@ function Island() {
 }
 
 export default function App() {
+  const me = useMe();
   const sidebarOpen = useStore(prefs, (s) => s.sidebarOpen);
   const sidebarWidth = useStore(prefs, (s) => s.sidebarWidth);
   const cinema = useCinema();
@@ -142,7 +139,7 @@ export default function App() {
   const editing = useStore(channelEditor, (s) => !!s.open);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = themeShown(theme);
+    document.documentElement.dataset.theme = theme;
   }, [theme]);
   // On the root, since panels outside the app measure from the bar too.
   const bar = usePref("topbar");
@@ -151,7 +148,7 @@ export default function App() {
   }, [bar]);
 
   useEffect(() => {
-    const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs(), initPresence(), initXpSession(), initTabClicks(), initKickLinks(), initMemorySaver(), initDiscord()];
+    const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs(), initPresence(), initXpSession(), initTabClicks(), initKickLinks(), initMemorySaver(), initDiscord(), initWarm()];
     return () => offs.forEach((off) => off());
   }, []);
 
@@ -186,7 +183,7 @@ export default function App() {
       <MenuHost />
       <TooltipHost />
       <ToastHost />
-      <ChestDrop />
+      {me && <Suspense><ChestDrop /></Suspense>}
       {editing && <Suspense><ChannelEditor /></Suspense>}
       {news && <Suspense><WhatsNewHost /></Suspense>}
     </div>

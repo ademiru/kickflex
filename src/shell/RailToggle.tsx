@@ -1,11 +1,10 @@
 import { t } from "../lib/i18n";
-import { SEASON } from "../lib/season";
 import { prefs, usePref } from "../state/prefs";
 
 /** Shows or hides the sidebar. Drawn on the logo's own grid: its height, its strokes, its light from above. */
 export function RailToggle() {
   const open = usePref("sidebarOpen");
-  const red = usePref("theme") === "noel" && SEASON;
+  const red = usePref("theme") === "noel";
   const [fill, light, shade] = red ? ["#e0313c", "#ff8078", "#8c1320"] : ["#53fc18", "#b6f51a", "#249e0a"];
   const label = open ? t("Hide sidebar", "Kenar çubuğunu gizle") : t("Show sidebar", "Kenar çubuğunu göster");
   return (

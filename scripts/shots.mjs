@@ -71,7 +71,7 @@ async function studio(language, names, PORT) {
   /** Opens one page of the app from scratch with these settings. */
   async function open(route, settings, wait) {
     const all = {
-      kickDefault: true, seenVersion: version, holiday: false, theme: "kick", sidebarCompact: false, chatOpen: true, podcast: false, zoom: 1,
+      kickDefault: true, seenVersion: version, theme: "kick", sidebarCompact: false, chatOpen: true, podcast: false, zoom: 1,
       volume: 0.8, muted: false, chatGifters: true, ...settings, updateTabs: { version, routes: [route], active: 0 },
     };
     await run(`localStorage.clear(); for (const [k, v] of Object.entries(${JSON.stringify(all)})) localStorage.setItem("kicik." + k, JSON.stringify(v));`);
@@ -93,7 +93,7 @@ async function studio(language, names, PORT) {
     home: home({}),
     oled: home({ theme: "oled" }),
     rust: home({ theme: "rust" }),
-    noel: home({ theme: "noel", holiday: true }),
+    noel: home({ theme: "noel" }),
     streamer: async (l) => {
       await open(channel, {
         language: l, streamerCards: true, chatGifters: false,

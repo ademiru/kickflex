@@ -86,7 +86,7 @@
   --glass-hover: rgb(255 182 120 / 0.12);
 }
 
-/* Christmas: a dark pine wood, candlelight for what matters. Offered only in its season. */
+/* Pine ("noel" in saved settings): a dark pine wood, candlelight for what matters. */
 :root[data-theme="noel"] {
   --bg: #07110e;
   --s0: #0f1f19;

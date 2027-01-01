@@ -207,14 +207,10 @@ fn run(inbox: &Receiver<Option<Watching>>) {
     }
 }
 
-pub struct Discord(Sender<Option<Watching>>);
+pub struct Discord(std::sync::OnceLock<Sender<Option<Watching>>>);
 
 pub fn start() -> Discord {
-    let (outbox, inbox) = channel();
-    if !APP_ID.is_empty() {
-        thread::spawn(move || run(&inbox));
-    }
-    Discord(outbox)
+    Discord(std::sync::OnceLock::new())
 }
 
 /// Whether this build can show anything on Discord.
@@ -225,7 +221,15 @@ pub fn discord_ready() -> bool {
 
 #[tauri::command]
 pub fn discord_show(discord: tauri::State<'_, Discord>, watching: Option<Watching>) {
-    let _ = discord.0.send(watching);
+    if APP_ID.is_empty() || (watching.is_none() && discord.0.get().is_none()) {
+        return;
+    }
+    let outbox = discord.0.get_or_init(|| {
+        let (outbox, inbox) = channel();
+        thread::spawn(move || run(&inbox));
+        outbox
+    });
+    let _ = outbox.send(watching);
 }
 
 #[cfg(test)]

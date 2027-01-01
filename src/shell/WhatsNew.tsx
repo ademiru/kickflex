@@ -1,7 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Snow } from "../holiday/Snow";
-import { WinterNight } from "../holiday/WinterNight";
-import { SEASON } from "../lib/season";
 import { locale, t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { closeWhatsNew, NOTES, whatsNew, type Notes } from "../state/whatsNew";
@@ -16,7 +13,6 @@ function Dialog({ fresh }: { fresh: Notes[] }) {
   const el = useRef<HTMLDialogElement>(null);
   const [at, setAt] = useState(NOTES.indexOf(fresh[0]));
   const notes = NOTES[at];
-  const wish = notes.festive && SEASON;
   useEffect(() => { el.current!.showModal(); }, []);
   return (
     <dialog
@@ -28,13 +24,7 @@ function Dialog({ fresh }: { fresh: Notes[] }) {
       // Space and the letters belong to the player otherwise.
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <article key={at} tabIndex={-1} data-wish={wish ? "" : undefined} aria-labelledby="whats-new-title">
-        {wish && (
-          <div className="ny-wish">
-            <WinterNight /><Snow per={4_200} />
-            <p><strong>{t("Happy New Year", "Mutlu yıllar")}</strong>{t("I believe this is the year you make your dreams come true.", "Bu yıl hayallerini gerçekleştireceğine inanıyorum.")}</p>
-          </div>
-        )}
+      <article key={at} tabIndex={-1} aria-labelledby="whats-new-title">
         <header>
           <h2 id="whats-new-title">{t(`What's new in ${notes.version}`, `${notes.version} ile gelenler`)}</h2>
           <time className="tnum" dateTime={notes.date}>{day(notes.date)}</time>

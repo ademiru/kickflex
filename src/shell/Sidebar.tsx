@@ -5,9 +5,6 @@ import { PanelEdge } from "../ui/PanelEdge";
 import type { FollowedLive, LiveCard } from "../api/types";
 import { useDiscoveryStreams } from "../browse/useStreams";
 import { useRewards } from "../state/rewards";
-import { Tree } from "../holiday/art";
-import { useHoliday } from "../holiday/holiday";
-import { Snow } from "../holiday/Snow";
 import { reordered } from "../lib/arrange";
 import { fmtCompact, fmtInt, uptime } from "../lib/format";
 import { locale, t } from "../lib/i18n";
@@ -134,6 +131,7 @@ function usePreview(channel: ChannelRef, stream: Stream | null | undefined, acti
     props: {
       ref: row,
       type: "button" as const,
+      "data-warm": channel.slug,
       "aria-current": active ? "page" as const : undefined,
       "aria-label": [channel.name, stream && t("Live", "Canlı"), state].filter(Boolean).join(", "),
       "data-offline": stream === null ? "" : undefined,
@@ -298,7 +296,6 @@ export function Sidebar({ leaving }: { leaving: boolean }) {
   const pinned = useStore(library, (s) => s.pinned);
   const spotlight = usePref("sidebarSpotlight");
   const slim = usePref("sidebarSlim");
-  const holiday = useHoliday();
   const canFind = usePref("sidebarFind") && !compact;
   const all = usePref("sidebarParts");
   const hidden = usePref("sidebarHidden");
@@ -417,7 +414,6 @@ export function Sidebar({ leaving }: { leaving: boolean }) {
     <div className="rail-wrap" data-leaving={leaving ? "" : undefined} inert={leaving} data-compact={compact ? "" : undefined} data-popover-anchor={editing ? "" : undefined}>
       {!compact && <PanelEdge panel="sidebar" side="left" />}
       <nav className="sidebar" lang={locale} aria-label={t("Navigation", "Gezinme")} data-slim={slim ? "" : undefined}>
-        {holiday && <Snow per={6_500} />}
         <Places />
 
         <div className="rail-scroll" ref={arrange.box} data-arranging={arrange.held ? "" : undefined}>
@@ -455,7 +451,6 @@ export function Sidebar({ leaving }: { leaving: boolean }) {
               </Fragment>
             );
           })}
-          {holiday && !find && !arrange.held && <div className="rail-tree"><Tree width={compact ? 40 : 100} /></div>}
         </div>
 
         <div className="rail-foot">

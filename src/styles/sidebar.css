@@ -97,7 +97,6 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-.rail-scroll:has(> .rail-tree) { display: flex; flex-direction: column; }
 .rail-scroll > * { flex: none; }
 .rail-scroll::-webkit-scrollbar { width: 8px; }
 .rail-scroll::-webkit-scrollbar-thumb { border-width: 2px; }

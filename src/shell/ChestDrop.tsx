@@ -5,7 +5,7 @@ import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import "../styles/chest.css";
-import { prizeLabel, rarity } from "../pages/Rewards";
+import { prizeLabel, rarity } from "../lib/prizeLabel";
 import { matchInventory, nextReveal, noteReady, openReadyChests, reveals, syncResults } from "../state/chests";
 import { chestKey, type ChestResult } from "../state/chestHistory";
 import { chestName, useRewards } from "../state/rewards";

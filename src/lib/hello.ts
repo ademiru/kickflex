@@ -1,13 +1,12 @@
 import { inRed, wordmark } from "../shell/brand";
 import { prefs } from "../state/prefs";
-import { SEASON } from "./season";
 
 const OUT_MS = 620;
 
 /** The opening: KICK and FLEX come from both sides, meet as the logo, and give way to the app. It never waits for anything. */
 export function hello() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const svg = prefs.get().theme === "noel" && SEASON ? inRed(wordmark) : wordmark;
+  const svg = prefs.get().theme === "noel" ? inRed(wordmark) : wordmark;
   const box = document.createElement("div");
   box.className = "hello";
   box.setAttribute("aria-hidden", "true");

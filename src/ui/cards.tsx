@@ -85,6 +85,7 @@ export function LiveTile({ card, now, showCategory = true, current }: { card: Li
     <button
       type="button"
       className="tile tile-live"
+      data-warm={card.slug}
       data-current={current ? "" : undefined}
       onPointerEnter={e => setHovered(e.pointerType === "mouse")}
       onPointerLeave={() => setHovered(false)}

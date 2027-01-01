@@ -7,18 +7,27 @@ import type { NoteArtName } from "../shell/NoteArt";
 import type { SettingsTab } from "../shell/panels";
 import type { IconName } from "../ui/Icon";
 
-/** `setup`: the settings section where it is turned on. `art`: its picture. `festive`: opens with the New Year wish while it is in season. */
-export type Notes = { version: string; date: string; festive?: boolean; items: { icon: IconName; title: string; text: string; setup?: SettingsTab; art?: NoteArtName }[] };
+/** `setup`: the settings section where it is turned on. `art`: its picture. */
+export type Notes = { version: string; date: string; items: { icon: IconName; title: string; text: string; setup?: SettingsTab; art?: NoteArtName }[] };
 
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 export const NOTES: Notes[] = [
   {
+    version: "0.3.8",
+    date: "2027-01-01",
+    items: [
+      { icon: "eye", title: t("Previews on demand", "İstediğinde önizle"),
+        text: t("Move the pointer over a featured stream or channel cover to preview it. Switching windows stops the preview. Your stream keeps playing.", "Ana sayfadaki yayının ya da kanal kapağının üzerine gelince önizleme başlar. Başka pencereye geçtiğinde önizleme durur. İzlediğin yayın devam eder.") },
+      { icon: "play", title: t("Streams open sooner", "Yayınlar daha çabuk açılır"),
+        text: t("Rest the pointer on a channel and KickFlex gets it ready before you click. After your computer wakes from sleep, the stream reconnects at once.", "İmleç kanalın üzerinde durunca KickFlex sen tıklamadan hazırlığa başlar. Bilgisayar uykudan uyanınca yayın hemen yeniden bağlanır.") },
+      { icon: "stats", title: t("Lighter after the New Year", "Yılbaşı bitti, KickFlex hafifledi"),
+        text: t("The snow, countdown and decorations are gone. The Christmas theme stays all year under a new name, Pine. Memory goes back to Windows sooner when you switch away.", "Kar, geri sayım ve süsler kaldırıldı. Noel teması Çam adıyla yıl boyu kalıyor. Başka pencereye geçince bellek Windows’a daha erken geri verilir.") },
+    ],
+  },
+  {
     version: "0.3.7",
     date: "2026-12-31",
-    festive: true,
     items: [
-      { icon: "gift", art: "hat", title: t("Fireworks at midnight", "Gece yarısı havai fişekler"), setup: "view",
-        text: t("Leave KickFlex running, even minimized, for a big 3, 2, 1 countdown and silent desktop fireworks at local midnight. Turn off New Year decorations in Appearance to skip it.", "KickFlex küçültülmüş olsa bile son 3 saniyede masaüstünde geri sayım başlar. Saat 00.00’da sessiz havai fişekler patlar. İstemiyorsan Görünüm’den yılbaşı süslerini kapatabilirsin.") },
       { icon: "play", title: t("See the quality playing now", "Oynayan çözünürlüğü gör"),
         text: t("The player shows the quality on screen and remembers your manual choice through connection errors. On a slow connection, choose Auto to step down sooner when playback stalls.", "Oynatıcı ekranda gördüğün çözünürlüğü gösterir. Elle seçtiğin kalite bağlantı hatalarında korunur. İnternet yavaşsa Otomatik’i seç, yayın takılınca kalite daha hızlı düşer.") },
     ],
@@ -26,10 +35,7 @@ export const NOTES: Notes[] = [
   {
     version: "0.3.6",
     date: "2026-12-31",
-    festive: true,
     items: [
-      { icon: "gift", art: "hat", title: t("KickFlex dresses up for the New Year", "KickFlex yılbaşına hazır"), setup: "view",
-        text: t("Snow behind the pages, a tree in the sidebar, a cabin counting down to midnight, and a Santa hat on every channel you open. Brush its tip with the pointer. Nothing is ever drawn over a stream. A Christmas theme is waiting in Appearance, where the decorations can also be turned off.", "Sayfaların arkasında kar, kenar çubuğunda ağaç, gece yarısına geri sayan bir kulübe ve açtığın her kanalda Noel Baba şapkası var. Ucuna fareyle dokun. Hiçbiri yayının üstüne gelmez. Noel teması da Görünüm’de, süsleri oradan kapatabilirsin.") },
       { icon: "play", art: "channel", title: t("Channel pages come alive", "Kanal sayfaları canlandı"),
         text: t("Click a channel's name to open its page. The stream plays right in the cover, and Home gathers the latest broadcast, socials, categories, past streams and clips. Everything the streamer wrote is under About.", "Kanal adına tıkla, sayfası açılsın. Yayın doğrudan kapakta oynar. Ana sayfa son yayını, sosyal hesapları, kategorileri, geçmiş yayınları ve klipleri toplar, yayıncının yazdıkları Hakkında’da durur.") },
       { icon: "camera", art: "editor", title: t("Edit your channel without opening Kick", "Kanalını Kick’e girmeden düzenle"),

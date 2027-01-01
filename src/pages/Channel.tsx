@@ -14,6 +14,7 @@ import { SubscribePanel } from "./SubscribePanel";
 import { addToMulti, openMulti, useMulti } from "../multi/state";
 import { library, refreshRef, toggleBell, useVisible } from "../state/library";
 import { noteChannel } from "../state/live";
+import { readChannel } from "../state/warm";
 import { notificationsQuiet } from "../state/notifications";
 import { playClip, playFromStart, playLive, playVod, player, setPodcast, sourceTitle, usePlayer, type Source } from "../state/player";
 import { usePref } from "../state/prefs";
@@ -26,8 +27,6 @@ import { useMe } from "../state/auth";
 import { editChannel } from "../state/channelEditor";
 import { VideoSurface } from "../shell/VideoSurface";
 import { ClipTile, LiveTile, OnAirSign, VodTile } from "../ui/cards";
-import { useHoliday } from "../holiday/holiday";
-import { SantaHat } from "../holiday/SantaHat";
 import { Avatar, Button, Carousel, ErrorState, IconButton, Img, Section, Skel, Verified, useNow } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
@@ -37,12 +36,7 @@ import { Page, TileSkeletons, useFollowing } from "./shared";
 export function useChannel(slug: string) {
   return useQuery<Ch>(
     `channel:${slug}`,
-    () =>
-      api.channelGet(slug).then((c) => {
-        noteChannel(c);
-        refreshRef(c);
-        return c;
-      }),
+    () => readChannel(slug),
     60_000,
   );
 }
@@ -320,7 +314,6 @@ export function HeaderActions({ ch, source, latest }: WatchProps) {
 
 function StreamHeader({ ch, source, latest, refresh, shelf, onShelf }: WatchProps & { refresh: () => void; shelf: boolean; onShelf: (open: boolean) => void }) {
   const now = useNow();
-  const holiday = useHoliday();
   const toChannel = () => navigate({ name: "profile", slug: ch.slug });
   const replay = source && source.kind !== "live" ? source : null;
   const live = replay ? null : ch.live;
@@ -333,7 +326,7 @@ function StreamHeader({ ch, source, latest, refresh, shelf, onShelf }: WatchProp
     <div className="watch-summary">
       <header className="watch-header">
         <div className="watch-channel">
-          <button type="button" className="watch-face" tabIndex={-1} aria-hidden="true" onClick={toChannel}><Avatar src={ch.avatar} name={ch.name} size={64} onAir={!!live}>{holiday && <SantaHat />}</Avatar></button>
+          <button type="button" className="watch-face" tabIndex={-1} aria-hidden="true" onClick={toChannel}><Avatar src={ch.avatar} name={ch.name} size={64} onAir={!!live} /></button>
           <div className="watch-info">
             <h1 data-tip={title}>{title || ch.name}</h1>
             <div className="watch-name">

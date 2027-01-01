@@ -18,6 +18,8 @@ const TICK_MS = 250;
 const WINDOW = 12; // ticks: the margin is judged by its lowest point over 3 s
 const MAX_EXTRA = 5;
 const CALM_MS = 45_000;
+/** A gap between two ticks this long (s) without playback means the computer slept. */
+const SLEPT_S = 20;
 
 export class LiveSync {
   /** Off while the user deliberately watches from behind. */
@@ -42,6 +44,8 @@ export class LiveSync {
   private holdMs = 20_000;
   private levelSince = performance.now();
   private raisedAt = -Infinity;
+  private tickedAt = Date.now();
+  private tickedTime = 0;
   /** Tallest picture worth loading by itself; 0 for no limit. */
   private tallest = 0;
 
@@ -118,6 +122,15 @@ export class LiveSync {
     const v = this.video;
     const now = performance.now();
     const end = this.edge;
+    // The computer slept: time went by, the picture didn't. The address is stale, so ask for a new one at once.
+    const away = (Date.now() - this.tickedAt) / 1000, played = v.currentTime - this.tickedTime;
+    this.tickedAt = Date.now();
+    this.tickedTime = v.currentTime;
+    if (away > SLEPT_S && !v.paused && this.playedOnce && Math.abs(played) < away / 2) {
+      this.grewAt = now;
+      this.opts.onDead();
+      return;
+    }
     if (end > this.lastEnd + 0.05 || end < this.lastEnd - 1) {
       this.grewAt = now;
       this.lastEnd = end;

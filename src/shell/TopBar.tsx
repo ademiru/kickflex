@@ -3,7 +3,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { fmtClock } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
-import { SEASON } from "../lib/season";
 import { toast } from "../state/toasts";
 import { grabs, isActive, useGrabs } from "../state/grabs";
 import { prefs, usePref } from "../state/prefs";
@@ -13,8 +12,6 @@ import { inRed, wordmark } from "./brand";
 import { RailToggle } from "./RailToggle";
 import { LiveNow } from "./topbar/LiveNow";
 import { navigate, pagesAhead, travel, useNav } from "../state/router";
-import { useHoliday } from "../holiday/holiday";
-import { Snow } from "../holiday/Snow";
 import { IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
@@ -35,12 +32,12 @@ function close() {
 
 const picture = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 const usual = picture(wordmark);
-/** FLEX in Christmas red, lit and shaded like the green. */
-const festive = picture(inRed(wordmark));
+/** FLEX in red for the Pine theme, lit and shaded like the green. */
+const red = picture(inRed(wordmark));
 
 /** The name; its second K lends its arm to the F, as in the logo. It keeps its own colors in every other theme. */
 function Wordmark() {
-  const noel = usePref("theme") === "noel" && SEASON;
+  const noel = usePref("theme") === "noel";
   return (
     <button
       className="rk-brand"
@@ -48,7 +45,7 @@ function Wordmark() {
       aria-label={t("KickFlex home", "KickFlex ana sayfa")}
       onClick={() => navigate({ name: "home" })}
     >
-      <img src={noel ? festive : usual} alt="" width={154.5} height={27} draggable={false} />
+      <img src={noel ? red : usual} alt="" width={154.5} height={27} draggable={false} />
     </button>
   );
 }
@@ -160,10 +157,8 @@ export function TopBar() {
   const nav = useNav();
   // Over an open sidebar the name takes the sidebar's width, and what follows starts with the page.
   const rail = useStore(prefs, (s) => s.sidebarOpen && !s.sidebarCompact);
-  const holiday = useHoliday();
   return (
     <header className="topbar tb" data-tauri-drag-region>
-      {holiday && <Snow per={3_600} />}
       <div className="tb-side" data-tauri-drag-region>
         <div className="tb-home" data-rail={rail ? "" : undefined} data-tauri-drag-region>
           <RailToggle />

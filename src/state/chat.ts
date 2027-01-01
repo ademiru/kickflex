@@ -150,10 +150,30 @@ function createRoom(id: number) {
 
   const paint = () => {
     gate = 0;
+    if (document.hidden) {
+      gate = window.setTimeout(() => {
+        gate = 0;
+        flush();
+      }, 2000);
+      return;
+    }
     if (!frame) frame = requestAnimationFrame(flush);
   };
+  // WebView2 can suspend animation frames indefinitely while minimized.
+  function reschedule() {
+    if (frame) cancelAnimationFrame(frame);
+    window.clearTimeout(gate);
+    frame = gate = 0;
+    if (historyDone && queue.length) paint();
+  }
   function enqueue(op: Op) {
     queue.push(op);
+    if (historyDone && document.hidden && queue.length >= MAX_ROWS) {
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(gate);
+      gate = 0;
+      return flush();
+    }
     if (frame || gate || !historyDone) return;
     const wait = flushedAt + GATHER_MS - performance.now();
     if (wait > 0) gate = window.setTimeout(paint, wait);
@@ -534,7 +554,9 @@ function createRoom(id: number) {
   }
 
   function listen() {
+    document.addEventListener("visibilitychange", reschedule);
     return [
+      () => document.removeEventListener("visibilitychange", reschedule),
       on("chat:message", (p) => {
         if (!mine(p.channelId)) return;
         heardAt = Math.max(heardAt, Date.parse(p.message.at) || 0);

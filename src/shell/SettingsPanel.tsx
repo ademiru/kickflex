@@ -20,8 +20,6 @@ import { IconButton } from "../ui/common";
 import { Chips, Field, FieldSearch, Group, Segmented, Switch, WordList } from "../ui/form";
 import { Icon, type IconName } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
-import { holidayLabel } from "../holiday/holiday";
-import { SEASON } from "../lib/season";
 import { themeNames } from "../state/themes";
 import { FontPicker } from "./FontPicker";
 import { Grabs } from "./Grabs";
@@ -84,9 +82,6 @@ function ThemePicker() {
   );
 }
 
-const Holiday = () => <Toggle k="holiday" label={holidayLabel}
-  hint={t("Decorations through January 10. At New Year’s midnight, a greeting and fireworks appear on your desktop even when minimized.", "Süsler 10 Ocak’a kadar açık kalır. Yılbaşı gecesi saat 00.00’da uygulama küçültülmüş olsa bile masaüstünde kutlama mesajı ve havai fişekler görünür.")} />;
-
 function View() {
   return (
     <>
@@ -105,11 +100,10 @@ function View() {
       </Group>
       <Group title={t("Stream previews", "Yayın önizlemeleri")}>
         <Toggle k="livePreviews" label={t("On Home and stream cards", "Ana sayfada ve yayın kartlarında")}
-          hint={t("Turn off to save data.", "Veri tasarrufu için kapat.")} />
+          hint={t("Hover to preview. Switch windows to stop the preview.", "Üzerine gelince oynar. Başka pencereye geçince durur.")} />
         <Toggle k="sidebarPreviews" label={t("On the sidebar", "Kenar çubuğunda")}
           hint={t("Point at a live channel to see its stream, muted.", "Canlı bir kanalın üzerine gelince yayını sessiz gösterir.")} />
       </Group>
-      {SEASON && <Group title={t("Season", "Mevsim")}><Holiday /></Group>}
     </>
   );
 }
@@ -328,7 +322,7 @@ function Filters() {
 
 function DiscordSettings() {
   const [ready, setReady] = useState(false);
-  useEffect(() => void discordReady.then(setReady), []);
+  useEffect(() => void discordReady().then(setReady), []);
   if (!ready) return null;
   return (
     <Group title="Discord">
@@ -361,7 +355,7 @@ function App() {
 
 /** Every section with what its reset restores. Word lists took effort to build, so Filters keeps them. */
 const SECTIONS: { id: SettingsTab; icon: IconName; name: string; about: string; body: () => ReactNode; keys: readonly Setting[] }[] = [
-  { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), about: t("Theme, language, previews", "Tema, dil, önizlemeler"), body: View, keys: ["theme", "zoom", "topbar", ...RAIL_KEYS, "livePreviews", "holiday"] },
+  { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), about: t("Theme, language, previews", "Tema, dil, önizlemeler"), body: View, keys: ["theme", "zoom", "topbar", ...RAIL_KEYS, "livePreviews"] },
   { id: "player", icon: "play", name: t("Player", "Oynatıcı"), about: t("Latency, picture, buttons", "Gecikme, görüntü, düğmeler"), body: Player, keys: [...LOOK_KEYS, "latency", "statsOpen", "stageSize", "fit", "ambientLight"] },
   { id: "theater", icon: "theater", name: t("Theater and mini", "Sinema ve mini"), about: t("Full screen, mini player", "Tam ekran, mini oynatıcı"), body: Theater, keys: ["autoTheater", "theaterChat", "overlayOpacity", "miniOnLeave", "miniDock", "miniBox", "miniWidth"] },
   { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), about: t("Font, spacing, side", "Yazı, aralık, konum"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatDictation"] },
@@ -414,7 +408,6 @@ function Hub({ go }: { go: (tab: SettingsTab) => void }) {
           </button>
         ))}
       </div>
-      {SEASON && <div className="set-group"><div><Holiday /></div></div>}
     </>
   );
 }

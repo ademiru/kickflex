@@ -21,7 +21,7 @@ export function useFrameSamples(active: boolean) {
     let last = -Infinity;
     const sample = () => {
       const time = video.currentTime;
-      if (document.hidden || video.readyState < 2 || Math.abs(time - last) < 1) return;
+      if (document.hidden || !document.hasFocus() || video.readyState < 2 || Math.abs(time - last) < 1) return;
       last = time;
       if (source.kind === "live") {
         const image = frames.length >= 60 ? frames.shift()!.image : document.createElement("canvas");
@@ -40,9 +40,12 @@ export function useFrameSamples(active: boolean) {
         surface.style.setProperty("--ambient", `rgb(${r / 32} ${g / 32} ${b / 32} / .55)`);
       }
     };
+    const release = () => { frames.length = 0; };
+    window.addEventListener("blur", release);
     sample();
     video.addEventListener("timeupdate", sample);
     return () => {
+      window.removeEventListener("blur", release);
       video.removeEventListener("timeupdate", sample);
       surface.style.removeProperty("--ambient");
       frames.length = 0;

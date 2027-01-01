@@ -1,18 +1,14 @@
-import { useHoliday } from "../holiday/holiday";
-import { SantaHat } from "../holiday/SantaHat";
 import { t } from "../lib/i18n";
 import { Icon } from "../ui/Icon";
 import { Sketch } from "./Sketch";
 import { LevelGem } from "./topbar/LevelGem";
 
-export type NoteArtName = "hat" | "channel" | "editor" | "desk" | "level" | "record" | "message" | "settings" | "bar" | "preview" | "rest";
+export type NoteArtName = "channel" | "editor" | "desk" | "level" | "record" | "message" | "settings" | "bar" | "preview" | "rest";
 
 /** What a note talks about, drawn small from the app's own parts. */
 export function NoteArt({ name }: { name: NoteArtName }) {
-  const holiday = useHoliday();
   return (
     <div className="note-art" data-art={name} aria-hidden="true">
-      {name === "hat" && <span className="na-face"><Icon name="kick" size={38} />{holiday && <SantaHat />}</span>}
       {name === "channel" && <span className="na-page"><i><Icon name="play" size={18} /></i><b /><s /><s /><s /></span>}
       {name === "editor" && <span className="na-edit"><i /><b><Icon name="camera" size={18} /></b><s /><s /></span>}
       {name === "desk" && <span className="na-desk"><i /><i data-slot="" /><i /><b><s /><s /></b></span>}
@@ -22,7 +18,7 @@ export function NoteArt({ name }: { name: NoteArtName }) {
         <span className="na-file"><Icon name="play" size={18} /><b>MP4</b></span>
       </>}
       {name === "message" && <>
-        <span className="na-said"><b>deniz</b> {t("happy new year!", "iyi seneler!")}</span>
+        <span className="na-said"><b>deniz</b> {t("have a good one!", "iyi yayınlar!")}</span>
         <span className="na-box"><Icon name="emote" size={16} /><span>{t("you too", "sana da")}</span><em><Icon name="sendUp" size={15} /></em></span>
       </>}
       {name === "settings" && <>

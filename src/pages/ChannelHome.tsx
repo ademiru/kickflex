@@ -1,8 +1,6 @@
 import { useRef, useState } from "react";
 import { api } from "../api/commands";
 import type { Channel, Vod } from "../api/types";
-import { SantaHat } from "../holiday/SantaHat";
-import { useHoliday } from "../holiday/holiday";
 import { fmtAgo, fmtClock, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery, type Query } from "../lib/query";
@@ -31,12 +29,13 @@ const PARTS: [Part, string][] = [
 
 /**
  * The stream across the top of the page. The one being watched plays on here with its sound; otherwise
- * it starts by itself without sound. A click opens it with everything around it.
+ * hovering starts a muted preview. A click opens it with everything around it.
  */
 function OnAir({ ch, live, source, onOpen }: { ch: Channel; live: NonNullable<Channel["live"]>; source: Source | null; onOpen: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const podcast = usePref("podcast");
+  const [preview, setPreview] = useState(false);
   const mine = source?.kind === "live";
   const phase = usePlayer((s) => s.phase);
   const intent = usePlayer((s) => s.intent);
@@ -47,9 +46,9 @@ function OnAir({ ch, live, source, onOpen }: { ch: Channel; live: NonNullable<Ch
   const sound = quiet ? t("Turn the sound on", "Sesi aç") : t("Mute", "Sesi kapat");
   const hold = intent ? t("Pause", "Duraklat") : t("Play", "Oynat");
   return (
-    <div ref={root} className="home-cover" data-live="">
+    <div ref={root} className="home-cover" data-live="" onPointerMove={preview ? undefined : () => setPreview(true)} onPointerLeave={() => setPreview(false)}>
       <Img src={live.thumbnail} />
-      <LivePreview slug={ch.slug} active={!ready && !podcast} ambient beside />
+      <LivePreview slug={ch.slug} active={preview && !mine && !podcast} ambient beside />
       <div ref={host} className="surface-video" data-ready={ready && !podcast ? "" : undefined} />
       <button type="button" className="home-open" aria-label={`${t("Watch live", "Yayını izle")}: ${live.title}`} onClick={onOpen} />
       <div className="home-air">
@@ -139,7 +138,6 @@ export function ChannelHome({ slug }: { slug: string }) {
   const ch = q.data;
   const videos = useQuery<Vod[]>(`videos:${slug}`, () => api.channelVideos(slug), 2 * 60_000);
   const source = usePlayer((s) => (s.source?.channel.slug === slug ? s.source : null));
-  const holiday = useHoliday();
   const now = useNow();
   const [part, setPart] = useState<Part>("home");
   if (q.error && !ch) return <Page><ErrorState error={q.error} onRetry={q.reload} /></Page>;
@@ -161,7 +159,7 @@ export function ChannelHome({ slug }: { slug: string }) {
       {ch.live ? <OnAir ch={ch} live={ch.live} source={source} onOpen={watch} />
         : <div className="home-cover" data-bare={ch.banner ?? ch.offlineImage ? undefined : ""}><Img src={ch.banner ?? ch.offlineImage ?? latest?.thumbnail ?? null} /></div>}
       <header className="home-who">
-        <Avatar src={ch.avatar} name={ch.name} size={112} onAir={!!ch.live}>{holiday && <SantaHat />}</Avatar>
+        <Avatar src={ch.avatar} name={ch.name} size={112} onAir={!!ch.live} />
         <div>
           <h1>{ch.name}{ch.verified && <Verified size={22} />}</h1>
           <p className="tnum">

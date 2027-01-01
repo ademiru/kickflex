@@ -355,8 +355,20 @@ export function PageHeader({
 export function useNow(ms = 30_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), ms);
-    return () => window.clearInterval(id);
+    let id: number | undefined;
+    const refresh = () => setNow(Date.now());
+    const sync = () => {
+      window.clearInterval(id);
+      if (document.hidden) return;
+      refresh();
+      id = window.setInterval(refresh, ms);
+    };
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", sync);
+    };
   }, [ms]);
   return now;
 }

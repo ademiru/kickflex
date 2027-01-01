@@ -150,7 +150,7 @@ export function LivePreview({ slug, active, ambient = false, beside = false, sid
     let resting = false;
     let rest: number | undefined;
     const update = () => {
-      if (inView && !document.hidden && !(ambient && (resting || (!beside && player.get().source)))) visible.add(candidate);
+      if (inView && !document.hidden && document.hasFocus() && !(ambient && (resting || (!beside && player.get().source)))) visible.add(candidate);
       else visible.delete(candidate);
       choose();
     };
@@ -160,6 +160,8 @@ export function LivePreview({ slug, active, ambient = false, beside = false, sid
     }, { threshold: 0.25 });
     observer.observe(el);
     document.addEventListener("visibilitychange", update);
+    window.addEventListener("blur", update);
+    window.addEventListener("focus", update);
     // Somebody is here: play, and rest again once they have been away for a while.
     const awake = () => {
       window.clearTimeout(rest);
@@ -188,6 +190,8 @@ export function LivePreview({ slug, active, ambient = false, beside = false, sid
       off?.();
       observer.disconnect();
       document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("blur", update);
+      window.removeEventListener("focus", update);
       if (visible.delete(candidate)) choose();
     };
   }, [enabled, active, slug, ambient, beside]);

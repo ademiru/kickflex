@@ -21,10 +21,10 @@ import { Avatar, Button, Carousel, EmptyState, ErrorState, IconButton, Img, Sect
 import { Glow } from "../ui/Glow";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
-import { NewYearScene, useHoliday } from "../holiday/holiday";
 import { Page, TileSkeletons, useFollowed } from "./shared";
 
 function Featured({ streams }: { streams: LiveCard[] }) {
+  const [preview, setPreview] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const index = Math.max(0, streams.findIndex((stream) => stream.slug === selected));
   const stream = streams[index];
@@ -38,6 +38,8 @@ function Featured({ streams }: { streams: LiveCard[] }) {
   return (
     <section
       className="featured-stream"
+      onPointerMove={preview ? undefined : () => setPreview(true)}
+      onPointerLeave={() => setPreview(false)}
       aria-label={t("Featured streams", "Öne çıkan yayınlar")}
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || streams.length < 2) return;
@@ -64,6 +66,7 @@ function Featured({ streams }: { streams: LiveCard[] }) {
         </div>
         <Button
           className="featured-watch"
+          data-warm={stream.slug}
           variant="primary"
           icon="play"
           aria-label={t(`Watch ${stream.name} live`, `${stream.name} yayınını izle`)}
@@ -75,7 +78,7 @@ function Featured({ streams }: { streams: LiveCard[] }) {
       </div>
       <div className="featured-screen" key={stream.slug}>
         <Img src={stream.thumbnail} fallback={<Avatar src={stream.avatar} name={stream.name} size={128} />} />
-        <LivePreview slug={stream.slug} active ambient />
+        <LivePreview slug={stream.slug} active={preview} ambient />
       </div>
       {streams.length > 1 && (
         <div className="featured-list" role="group" aria-label={t("Choose stream", "Yayın seç")}>
@@ -365,7 +368,6 @@ function Broadcasts({ title, items, loading }: { title: string; items: ResumeIte
 
 export function Home() {
   const [order, setOrder] = useState(restoreOrder);
-  const holiday = useHoliday();
   const streams = useDiscoveryStreams();
   const { featured, popular } = useMemo(() => splitStreams(streams.items ?? []), [streams.items]);
   const shown = useMemo(() => featured.concat(popular), [featured, popular]);
@@ -408,7 +410,6 @@ export function Home() {
   return (
     <Page wide>
       <div className="discovery">
-        {holiday && <NewYearScene />}
         <StreamLanguages langs={streams.langs} order={order} reorder={next => {
           setOrder(next);
           save("homeOrder", next);

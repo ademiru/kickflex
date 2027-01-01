@@ -44,7 +44,7 @@ export function LiveNow() {
           </header>
           <div className="live-now-grid">
             {live.map((c) => (
-              <button key={c.slug} type="button" aria-current={c.slug === here ? "page" : undefined} onClick={() => go(c.slug)}>
+              <button key={c.slug} type="button" data-warm={c.slug} aria-current={c.slug === here ? "page" : undefined} onClick={() => go(c.slug)}>
                 <span className="live-now-pic">
                   <Img src={c.live.thumbnail} />
                   <span className="tnum"><Icon name="eye" size={13} />{fmtCompact(c.live.viewers)}</span>

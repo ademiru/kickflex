@@ -21,7 +21,6 @@ const TR = {
   p5: "Yayıncı modu sohbeti, takipleri, abonelikleri, şarkı isteklerini ve moderasyonu tek masada toplar. Panelleri istediğin gibi diz.",
   get: "İndir",
   newH: "0.3.6 ile gelenler",
-  newYear: "KickFlex yılbaşına hazır", newYearP: "Kar, ağaç, gece yarısına geri sayan bir kulübe ve ucuna dokununca sallanan bir Noel Baba şapkası. Gece yarısı masaüstünde sessiz havai fişekler patlar.",
   newRec: "Doğrudan açılan kayıtlar", newRecP: "Kaliteyi ve ne zaman duracağını seç, düğmeye basmadan önceki 20 saniyeyi de al. Dosya normal bir MP4 olur.",
   newEdit: "Kanalını uygulamadan düzenle", newEditP: "Profil fotoğrafı, banner, yayın yok ekranı, biyografi, sosyal hesaplar ve Hakkında panelleri Kick açılmadan değişir.",
   newDesk: "Elinle taşıdığın masa", newDeskP: "Yayıncı panelini başlığından tut. Diğerleri kayarak yer açar ve nereye ineceğini gösterir.",
@@ -67,11 +66,8 @@ const CAPTIONS = {
   profile: ["A channel's own page. The stream plays right in the cover.", "Kanalın kendi sayfası. Yayın doğrudan kapakta oynar."],
   streamer: ["Chat in large cards, the stream and chat's numbers on one desk.", "Büyük kartlarla sohbet, yayın görüntüsü ve sohbetin sayıları tek masada."],
 };
-/** The app's own seasons: decorations and the Christmas theme from mid-December to 10 January. */
-const FESTIVE = ((at) => (at.getMonth() === 11 ? at.getDate() >= 15 : at.getMonth() === 0 && at.getDate() <= 10))(new Date());
 /** The themes, each with its ground and its accent. */
-const PAINTS = [["home", "Kick", "Kick", "#14191d", "#53fc18"], ["oled", "OLED", "OLED", "#000000", "#f5f5f6"], ["rust", "Rust", "Pas", "#291d17", "#f1a16d"], ["noel", "Christmas", "Noel", "#162b23", "#ffce6b"]]
-  .filter(([id]) => FESTIVE || id !== "noel");
+const PAINTS = [["home", "Kick", "Kick", "#14191d", "#53fc18"], ["oled", "OLED", "OLED", "#000000", "#f5f5f6"], ["rust", "Rust", "Pas", "#291d17", "#f1a16d"], ["noel", "Pine", "Çam", "#162b23", "#ffce6b"]];
 const EN = { title: document.title };
 for (const el of $$("[data-t]")) EN[el.dataset.t] = el.textContent;
 for (const el of $$("[data-t-label]")) EN[el.dataset.tLabel] = el.getAttribute("aria-label");
@@ -84,7 +80,6 @@ let language = [asked, stored].find((l) => l === "tr" || l === "en") ?? (navigat
 // ---------------------------------------------------------------- the room
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const room = new Scene($("#room")), floor = new Scene($("#floor"));
-room.festive = floor.festive = FESTIVE;
 const pictures = $$("[data-picture]").map((canvas) => new Picture(canvas));
 const story = $(".story"), steps = $$(".steps article"), blocks = $(".blocks");
 let step = 0, petted = false;

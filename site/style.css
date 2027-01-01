@@ -118,7 +118,7 @@ kbd[data-down] { padding-block: 6px 0; color: var(--ink); }
 kbd[data-down]::before { top: 6px; background: var(--green); box-shadow: inset 0 3px 0 var(--light), inset 0 -3px 0 var(--moss); }
 
 /* What is new, each with its own small picture. */
-.news { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 56px; margin-top: 32px; }
+.news { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 56px; margin-top: 32px; }
 .news canvas { display: block; width: 100%; width: round(down, 100%, 72px); image-rendering: pixelated; }
 .news h3 { margin-top: 18px; color: var(--white); font-weight: 600; font-size: 21px; line-height: 1.35; }
 .news p { margin-top: 4px; max-width: 56ch; }

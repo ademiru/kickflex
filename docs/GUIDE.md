@@ -151,11 +151,10 @@ Type in **Find a setting** to search all sections. **Reset section** can be undo
 | Setting | What it does |
 | --- | --- |
 | **Appearance → Language** | English or Türkçe. Applying it reloads the interface and stops playback. |
-| **Appearance → Theme** | Kick, OLED, Rust or Christmas. Video colors don't change. |
+| **Appearance → Theme** | Kick, OLED, Rust or Pine. Video colors don't change. |
 | **App and connection → Quiet hours** | Mutes in-app live alerts and mention sounds. Equal start and end times mute the whole day. |
 | **Appearance → Top bar** | Slim, or the taller bar of earlier versions. |
-| **Appearance → New Year decorations** | Decorations stay up through January 10. Leave KickFlex running at local midnight on New Year’s Eve for a large 3, 2, 1 countdown, an 8-second greeting in the bottom right of your primary display and silent fireworks over other windows, even when minimized. Reduced motion keeps just the greeting. Turn this setting off to skip both. |
-| **Appearance** | Compact sidebar; muted live previews in the sidebar and on Home, each with its own switch. |
+| **Appearance** | Compact sidebar; muted live previews in the sidebar and on Home, each with its own switch. Hover to start a preview. Switching windows stops it. |
 | **Player → Live latency** | Try **Balanced** or **Stable** if playback stutters. |
 | **Player → Ambient light** | Casts the video's colors around the player. Off by default. |
 | **App and connection → Connection** | Compares system DNS with secure DNS. |

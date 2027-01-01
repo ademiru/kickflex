@@ -6,7 +6,7 @@ import { prefs } from "./prefs";
 /** Discord takes a handful of changes in twenty seconds; hopping between channels sends only the last. */
 const SETTLE_MS = 2_000;
 
-export const discordReady = invoke<boolean>("discord_ready").catch(() => false);
+export const discordReady = () => invoke<boolean>("discord_ready").catch(() => false);
 
 /** Shows the stream being watched on the viewer's Discord profile while they want that. */
 export function initDiscord(): () => void {
@@ -30,15 +30,23 @@ export function initDiscord(): () => void {
     sent = next;
     void invoke("discord_show", { watching }).catch(() => {});
   };
-  const later = () => {
-    // Turned off, it goes at once.
-    if (!prefs.get().discord) send();
-    else timer ??= window.setTimeout(send, SETTLE_MS);
+  let unsubscribe: (() => void) | undefined;
+  const later = () => { timer ??= window.setTimeout(send, SETTLE_MS); };
+  const sync = () => {
+    if (prefs.get().discord && !unsubscribe) {
+      unsubscribe = player.subscribe(later);
+      later();
+    } else if (!prefs.get().discord && unsubscribe) {
+      unsubscribe();
+      unsubscribe = undefined;
+      send();
+    }
   };
-  const offs = [player.subscribe(later), prefs.subscribe(later)];
-  later();
+  const off = prefs.subscribe(sync);
+  sync();
   return () => {
     window.clearTimeout(timer);
-    offs.forEach((off) => off());
+    unsubscribe?.();
+    off();
   };
 }

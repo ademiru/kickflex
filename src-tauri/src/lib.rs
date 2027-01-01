@@ -7,7 +7,6 @@ mod grabs;
 mod links;
 mod media;
 mod network;
-mod new_year;
 mod relay;
 mod updates;
 
@@ -96,7 +95,6 @@ pub fn run() {
         )
         .setup(|app| {
             network::start(app.handle());
-            new_year::start(app.handle());
             let kick = Arc::new(Kick::new()?);
             kick.set_relay(relay::start(app.handle()));
             let handle = app.handle().clone();

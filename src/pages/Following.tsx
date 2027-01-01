@@ -17,7 +17,7 @@ import { KeptNotice, Page, TileSkeletons, useFollowed } from "./shared";
 /** One followed channel on air per line, for people who pick by name rather than picture. */
 function LiveRow({ card, now, current }: { card: LiveTileData; now: number; current: boolean }) {
   return (
-    <button type="button" className="live-row" data-current={current ? "" : undefined} onClick={() => watchLive(card.slug)} onContextMenu={channelContext(card)}>
+    <button type="button" className="live-row" data-warm={card.slug} data-current={current ? "" : undefined} onClick={() => watchLive(card.slug)} onContextMenu={channelContext(card)}>
       <Avatar src={card.avatar} name={card.name} size={36} />
       <span className="live-row-name">
         <strong>{card.name}</strong>

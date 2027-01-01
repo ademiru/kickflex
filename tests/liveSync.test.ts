@@ -69,3 +69,21 @@ test("a prolonged stall lowers auto quality without overriding manual selection"
     assert.equal(hls.loadLevel, choice === -1 ? 1 : 2);
   }
 });
+
+test("waking from sleep reconnects at once, a slow timer alone does not", (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  t.mock.method(Date, "now", () => now);
+  for (const [played, asked] of [[0, 1], [60, 0]]) {
+    const { sync, video, tick } = fixture(8_000_000);
+    let dead = 0;
+    (sync as any).opts.onDead = () => { dead++; };
+    now += 250;
+    tick();
+    now += 60_000;
+    video.currentTime += played;
+    video.buffered.end = () => video.currentTime + 3;
+    tick();
+    assert.equal(dead, asked);
+  }
+});

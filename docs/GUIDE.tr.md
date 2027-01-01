@@ -153,11 +153,10 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 | Ayar | Ne yapar |
 | --- | --- |
 | **Görünüm → Dil** | English veya Türkçe. Uygulanınca arayüz yeniden yüklenir ve oynatma durur. |
-| **Görünüm → Tema** | Kick, OLED, Pas veya Noel. Videonun renkleri değişmez. |
+| **Görünüm → Tema** | Kick, OLED, Pas veya Çam. Videonun renkleri değişmez. |
 | **Uygulama ve bağlantı → Sessiz saatler** | Uygulama içi yayın bildirimlerini ve bahsetme seslerini susturur. Başlangıç ve bitiş aynıysa tüm gün sessizdir. |
 | **Görünüm → Üst çubuk** | İnce ya da önceki sürümlerdeki kalın çubuk. |
-| **Görünüm → Yılbaşı süsleri** | Süsler 10 Ocak’a kadar görünür. Yılbaşı gecesi yerel saatle 00.00’da KickFlex açıkken, küçültülmüş olsa bile önce büyük bir 3, 2, 1 geri sayımı, ardından ana ekranın sağ altında 8 saniyelik bir mesaj ve diğer pencerelerin üzerinde sessiz havai fişekler görünür. Hareket azaltma açıksa yalnızca mesaj çıkar. İkisini de kapatmak için bu ayarı kapatın. |
-| **Görünüm** | Dar kenar çubuğu; kenar çubuğunda ve ana sayfada ayrı ayrı açılıp kapanan sessiz yayın önizlemeleri. |
+| **Görünüm** | Dar kenar çubuğu; kenar çubuğunda ve ana sayfada ayrı ayrı açılıp kapanan sessiz yayın önizlemeleri. Önizlemeler üzerine gelince başlar, başka pencereye geçince durur. |
 | **Oynatıcı → Canlı gecikmesi** | Yayın takılıyorsa **Dengeli** veya **Kararlı** seçin. |
 | **Oynatıcı → Ortam aydınlatması** | Videonun renklerini oynatıcının çevresine yansıtır. Başlangıçta kapalıdır. |
 | **Uygulama ve bağlantı → Bağlantı** | Sistem DNS'i ile güvenli DNS'i karşılaştırır. |

@@ -55,8 +55,6 @@ export const VIEW_DEFAULTS = {
   recordLead: true,
   /** Height of the bar at the top. */
   topbar: "slim" as "slim" | "tall",
-  /** New Year decorations; they only show in season. */
-  holiday: true,
   /** Moving pictures on Home and on stream cards. */
   livePreviews: true,
   /** The card with a moving picture beside a hovered sidebar channel. */
@@ -177,7 +175,6 @@ export const prefs = createStore({
   recordLimit: load("recordLimit", VIEW_DEFAULTS.recordLimit, isNum),
   recordLead: load("recordLead", VIEW_DEFAULTS.recordLead, isBool),
   topbar: load("topbar", VIEW_DEFAULTS.topbar, oneOf("slim", "tall")),
-  holiday: load("holiday", VIEW_DEFAULTS.holiday, isBool),
   livePreviews: load("livePreviews", VIEW_DEFAULTS.livePreviews, isBool),
   // One switch used to cover both; whoever turned it off keeps both off.
   sidebarPreviews: load("sidebarPreviews", load("livePreviews", VIEW_DEFAULTS.sidebarPreviews, isBool), isBool),
