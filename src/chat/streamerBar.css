@@ -1,0 +1,79 @@
+/* Streamer mode's bar: who is on air, what the session brought in, the desk's own controls. */
+.streamer-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; padding-left: 14px; }
+.topbar.streamer-bar { border-bottom: 0; }
+.streamer-end { display: flex; align-items: center; justify-content: flex-end; align-self: stretch; gap: 6px; }
+.streamer-end .btn { height: 36px; padding: 0 13px; border-color: transparent; border-radius: var(--r8); background: var(--s2); }
+.streamer-end .btn:is(:hover, [aria-expanded="true"]) { background: var(--s3); }
+.streamer-end .wincontrols { margin-left: 4px; }
+
+.onair { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.onair > .avatar { flex: none; }
+.onair-who { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; max-width: 460px; height: 44px; padding: 0 8px; margin-left: -4px; border-radius: var(--r8); line-height: 1.35; }
+button.onair-who:is(:hover, [aria-expanded="true"]) { background: var(--s2); }
+.onair-who > span { min-width: 0; }
+.onair-who > .icon { flex: none; color: var(--t3); }
+.onair-who:hover > .icon { color: var(--t1); }
+.onair-who :is(strong, .onair-about) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onair-who strong { color: var(--t1); font: 700 15px/1.3 var(--font-display); }
+.onair-about { color: var(--t3); font-size: 12.5px; }
+
+.onair-sign { flex: none; display: flex; align-items: center; height: 36px; border-radius: var(--r8); background: var(--s2); color: var(--t1); font-size: 14px; font-weight: 650; white-space: nowrap; }
+.onair-sign > * { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; }
+.onair-sign > span { padding-left: 8px; }
+.onair-sign i { padding: 0 6px; border-radius: var(--r4); background: var(--live); color: #fff; font: 700 11px/20px var(--font); }
+.onair-sign button { border-radius: inherit; color: inherit; }
+.onair-sign button .icon { color: var(--t3); }
+.onair-sign button:hover { background: var(--s3); }
+.onair-sign button:hover .icon { color: var(--t1); }
+.veiled { filter: blur(5px); user-select: none; }
+
+.onair-broken { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 11px; border-radius: var(--r8); background: color-mix(in srgb, var(--live) 16%, var(--s2)); color: var(--t1); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
+/* Each count with the picture its events carry; a count still at zero stays in the dark. */
+.ses { display: flex; align-items: center; gap: 2px; }
+.ses-stat { position: relative; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 12px 0 7px; border-radius: var(--r8); white-space: nowrap; }
+.ses-stat:is(:hover, [aria-expanded="true"]) { background: var(--s2); }
+.ses-stat > span:not(.event-sprite, .ses-pulse) { display: grid; line-height: 1.2; }
+.ses-stat b { color: var(--t1); font: 700 17px/1.15 var(--font-display); }
+.ses-stat small { color: var(--t3); font-size: 11.5px; }
+[data-zero] .event-sprite { filter: grayscale(1); opacity: 0.42; }
+.ses-stat[data-zero] b { color: var(--t3); }
+.ses-stat em { position: absolute; left: 22px; top: 2px; color: var(--ink); font: 14px/1 "KickFlex Pixel", monospace; pointer-events: none; opacity: 0; animation: gain 1.8s var(--ease-out); }
+@keyframes gain { 0% { opacity: 0; transform: translateY(10px); } 14%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-5px); } }
+.ses-chat { margin-left: 8px; padding-left: 10px; }
+.ses-chat > .icon { color: var(--t3); }
+.ses-pulse { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+.ses-pulse i { width: 3px; border-radius: 1px; background: var(--s5); }
+.ses-pulse i[data-now] { background: var(--accent); }
+@media (max-width: 1480px) { .ses-stat { padding-right: 8px; gap: 4px; } .ses-stat:not(.ses-chat) small { display: none; } .ses-chat { gap: 7px; } }
+@media (max-width: 1280px) { .streamer-bar { gap: 10px; } .streamer-end .btn span, .onair-broken span, .ses-pulse, .ses-chat > .icon, .onair-who > .icon { display: none; } .streamer-end .btn { padding: 0 10px; } .ses-chat { margin-left: 0; } .onair-sign > * { padding: 0 9px; } }
+
+/* ---------------------------------------------------------------- the session in full */
+
+.popover.session { width: 388px; }
+.session header { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 16px 10px; color: var(--t3); font-size: 13px; }
+.ses-audience { padding: 0 16px 14px; }
+.ses-audience h3 { display: flex; align-items: center; justify-content: space-between; margin: 0; color: var(--t2); font-size: 13px; font-weight: 650; }
+.ses-audience dl { display: flex; gap: 28px; margin: 2px 0 0; }
+.ses-audience dt { color: var(--t3); font-size: 12px; }
+.ses-audience dd { margin: 0; color: var(--t1); font: 700 19px/1.3 var(--font-display); }
+.ses-audience dl > :not(:first-child) dd { color: var(--t2); }
+.ses-audience p { margin: 8px 0 0; color: var(--t3); font-size: 12.5px; }
+.ses-graph { display: block; width: 100%; height: 64px; margin-top: 8px; }
+.ses-graph polygon { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ses-graph polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ses-loot { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 12px 10px; border-top: 1px solid var(--line); list-style: none; }
+.ses-loot li { display: grid; justify-items: center; color: var(--t3); font-size: 12px; }
+.ses-loot b { margin-top: 2px; color: var(--t1); font: 700 17px/1.3 var(--font-display); }
+.ses-loot [data-zero] b { color: var(--t3); }
+.ses-facts { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 12px 16px; border-top: 1px solid var(--line); list-style: none; color: var(--t3); font-size: 12.5px; }
+.ses-facts li { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ses-facts .icon { flex: none; }
+.ses-facts b { color: var(--t1); }
+.session .goal-edit { border-top: 1px solid var(--line); }
+.session footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--t3); font-size: 12.5px; line-height: 1.4; }
+.session footer p { margin: 0; }
+.session footer .btn { flex: none; }
+.session footer .btn[data-confirm] { color: var(--live); }
+
+@media (prefers-reduced-motion: reduce) { .ses-stat em { animation-timing-function: steps(1); } }

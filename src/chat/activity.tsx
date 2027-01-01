@@ -2,13 +2,6 @@ import type { ReactNode } from "react";
 import type { Activity } from "../api/types";
 import { fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
-import type { IconName } from "../ui/Icon";
-
-type Kind = Exclude<Activity["kind"], "reward">;
-
-export const ACTIVITY_ICON: Record<Kind, IconName> = {
-  follow: "heartFill", sub: "star", resub: "star", gift: "gift", kicks: "kick", raid: "users",
-};
 
 /** The sentence after the name. */
 export function activityText(a: Activity): ReactNode {

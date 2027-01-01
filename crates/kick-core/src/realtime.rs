@@ -1,7 +1,7 @@
 //! Kick's realtime chat feed: one shared Centrifugo connection for every joined chat.
 //!
 //! Protocol (Centrifugo's JSON protocol): connect with a JWT from
-//! `web.kick.com/api/v1/realtime/auth/connection`, subscribe five feeds per chat, answer the
+//! `web.kick.com/api/v1/realtime/auth/connection`, subscribe six feeds per chat, answer the
 //! server's `{}` pings, refresh the token before it lapses, reconnect with backoff.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -23,6 +23,7 @@ use tokio_tungstenite::tungstenite::{self, Message};
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 use crate::channel::{map_chat_modes_v2, map_chat_settings};
+use crate::crew::{Poll, Prediction, map_poll, map_prediction};
 use crate::chat::map_message;
 use crate::client::Kick;
 use crate::error::{ApiError, ErrorKind, Result};
@@ -140,6 +141,9 @@ pub enum RealtimeEvent {
     Status { channel_id: u64, state: ChatState },
     Live { channel_id: u64, live: bool },
     Host { channel_id: u64, slug: String, name: String },
+    /// A poll opened or moved on; `None` when it was taken down.
+    Poll { channel_id: u64, poll: Option<Poll> },
+    Prediction { channel_id: u64, prediction: Prediction },
 }
 
 impl RealtimeEvent {
@@ -158,6 +162,8 @@ impl RealtimeEvent {
             Self::Status { .. } => "chat:status",
             Self::Live { .. } => "channel:live",
             Self::Host { .. } => "channel:host",
+            Self::Poll { .. } => "channel:poll",
+            Self::Prediction { .. } => "channel:prediction",
         }
     }
 
@@ -188,6 +194,8 @@ impl RealtimeEvent {
             Self::Host { channel_id, slug, name } => {
                 json!({ "channelId": channel_id, "target": { "slug": slug, "name": name } })
             }
+            Self::Poll { channel_id, poll } => json!({ "channelId": channel_id, "poll": poll }),
+            Self::Prediction { channel_id, prediction } => json!({ "channelId": channel_id, "prediction": prediction }),
         }
     }
 }
@@ -264,14 +272,18 @@ fn new_client_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-/// The five feeds kick.com's page joins for one chat.
-fn feeds(channel_id: u64, chatroom_id: u64) -> [String; 5] {
+/// Predictions have a feed of their own. The chat does without it when Kick refuses.
+const PREDICTIONS: &str = "predictions-channel-";
+
+/// The feeds kick.com's page joins for one chat.
+fn feeds(channel_id: u64, chatroom_id: u64) -> [String; 6] {
     [
         format!("chatrooms.{chatroom_id}.v2"),
         format!("chatrooms.{chatroom_id}"),
         format!("chatroom_{chatroom_id}"),
         format!("channel.{channel_id}"),
         format!("channel_{channel_id}"),
+        format!("{PREDICTIONS}{channel_id}"),
     ]
 }
 
@@ -879,7 +891,7 @@ impl Driver {
                     return Ok(());
                 }
                 // 2500–2999: the server asks us to subscribe again. Do it once; a second ask reconnects.
-                if (2500..=2999).contains(&code) {
+                if (2500..=2999).contains(&code) && !(feed.starts_with(PREDICTIONS) && conn.resubscribed.contains(&feed)) {
                     if !conn.resubscribed.insert(feed.clone()) {
                         return Err(Failure::Retry);
                     }
@@ -901,7 +913,7 @@ impl Driver {
             Pending::Subscribe { feed } => {
                 let Some(&channel_id) = conn.feeds.get(&feed) else { return Ok(()) };
                 if let Some(error) = error {
-                    if is_retryable(error) && !feed.starts_with("private-") {
+                    if is_retryable(error) && !feed.starts_with("private-") && !feed.starts_with(PREDICTIONS) {
                         return Err(Failure::Retry);
                     }
                     // A refused feed (e.g. 103 permission denied) leaves the others running.
@@ -1092,6 +1104,11 @@ fn read_publication(channel_id: u64, feed: &str, envelope: &Value, remember: imp
                 slug,
             })
         }
+        "PollUpdateEvent" => map_poll(at(&data, "/poll")).map(|poll| RealtimeEvent::Poll { channel_id, poll: Some(poll) }),
+        "PollDeleteEvent" => Some(RealtimeEvent::Poll { channel_id, poll: None }),
+        "PredictionCreated" | "PredictionUpdated" => {
+            map_prediction(at(&data, "/prediction")).map(|prediction| RealtimeEvent::Prediction { channel_id, prediction })
+        }
         other => map_activity(other, feed, &data).map(|activity| RealtimeEvent::Activity { channel_id, activity }),
     };
     event.into_iter().collect()
@@ -1162,6 +1179,17 @@ mod tests {
         assert_eq!(seen("chatrooms.1", "App\\Events\\StreamHostedEvent", &raid)[0].payload()["activity"]["amount"], 120);
         let kicks = json!({"sender":{"username":"Ada"},"gift":{"name":"Hell Yeah","amount":500},"message":"gg"});
         assert_eq!(seen("channel_7", "KicksGifted", &kicks)[0].payload()["activity"]["title"], "Hell Yeah");
+    }
+
+    #[test]
+    fn polls_and_predictions_move_on_live() {
+        let poll = json!({"poll": {"title": "Map?", "duration": 60, "remaining": 9, "result_display_duration": 15, "options": [{"id": 0, "label": "Dust", "votes": 3}]}});
+        let got = map_publication(7, "chatrooms.1.v2", &publication("App\\Events\\PollUpdateEvent", poll));
+        assert_eq!((got[0].name(), &got[0].payload()["poll"]["options"][0]["votes"]), ("channel:poll", &json!(3)));
+        let gone = map_publication(7, "chatrooms.1.v2", &publication("App\\Events\\PollDeleteEvent", json!([])));
+        assert_eq!(gone[0].payload(), json!({"channelId": 7, "poll": null}));
+        let p = json!({"prediction": {"id": "p", "title": "Win?", "state": "LOCKED", "duration": 60, "created_at": "2027-01-01T10:00:00Z", "outcomes": []}});
+        assert_eq!(map_publication(7, "predictions-channel-7", &publication("PredictionUpdated", p))[0].payload()["prediction"]["state"], "locked");
     }
 
     #[test]

@@ -1,5 +1,6 @@
 //! The commands of `docs/CONTRACT.md`. All async: none blocks the main thread.
 
+use kick_core::crew::{Appeal, BanRow, ChannelGoal, ManagedReward, Poll, Prediction, StreamHealth};
 use kick_core::rewards::{ChannelReward, Challenge, DropCampaign, InventoryItem, Reveal, Streak};
 use kick_core::types::*;
 use kick_core::{ApiError, RealtimeEvent};
@@ -52,6 +53,36 @@ pub async fn vod_chat(state: State<'_, AppState>, channel_id: u64, start_ms: i64
 #[tauri::command]
 pub async fn channel_clips(state: State<'_, AppState>, slug: String, sort: String, time: String) -> Res<Vec<Clip>> {
     state.kick.channel_clips(&slug, &sort, &time).await
+}
+
+#[tauri::command]
+pub async fn clips_page(state: State<'_, AppState>, slug: String, sort: String, cursor: Option<String>) -> Res<Page<Clip>> {
+    state.kick.clips_page(&slug, &sort, cursor).await
+}
+
+#[tauri::command]
+pub async fn clip_delete(app: AppHandle, state: State<'_, AppState>, id: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.clip_delete(&id).await).await
+}
+
+#[tauri::command]
+pub async fn vod_set(app: AppHandle, state: State<'_, AppState>, channel_id: u64, id: String, title: Option<String>, access: Option<String>) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.vod_set(channel_id, &id, title.as_deref(), access.as_deref()).await).await
+}
+
+#[tauri::command]
+pub async fn vod_delete(app: AppHandle, state: State<'_, AppState>, channel_id: u64, id: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.vod_delete(channel_id, &id).await).await
+}
+
+#[tauri::command]
+pub async fn vod_pin(app: AppHandle, state: State<'_, AppState>, channel_id: u64, id: String, on: bool) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.vod_pin(channel_id, &id, on).await).await
+}
+
+#[tauri::command]
+pub async fn vod_pin_room(app: AppHandle, state: State<'_, AppState>, channel_id: u64) -> Res<PinRoom> {
+    auth::check_unauthorized(&app, state.kick.vod_pin_room(channel_id).await).await
 }
 
 #[tauri::command]
@@ -284,6 +315,106 @@ pub async fn redemptions(app: AppHandle, state: State<'_, AppState>, slug: Strin
 #[tauri::command]
 pub async fn redemptions_decide(app: AppHandle, state: State<'_, AppState>, slug: String, ids: Vec<String>, accept: bool) -> Res<Vec<String>> {
     auth::check_unauthorized(&app, state.kick.decide_redemptions(&slug, &ids, accept).await).await
+}
+
+#[tauri::command]
+pub async fn poll(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<Option<Poll>> {
+    auth::check_unauthorized(&app, state.kick.poll(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn poll_start(app: AppHandle, state: State<'_, AppState>, slug: String, title: String, options: Vec<String>, seconds: u64) -> Res<Option<Poll>> {
+    auth::check_unauthorized(&app, state.kick.poll_start(&slug, &title, &options, seconds).await).await
+}
+
+#[tauri::command]
+pub async fn poll_end(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.poll_end(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn prediction(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<Option<Prediction>> {
+    auth::check_unauthorized(&app, state.kick.prediction(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn prediction_start(app: AppHandle, state: State<'_, AppState>, slug: String, title: String, outcomes: Vec<String>, seconds: u64) -> Res<Option<Prediction>> {
+    auth::check_unauthorized(&app, state.kick.prediction_start(&slug, &title, &outcomes, seconds).await).await
+}
+
+#[tauri::command]
+pub async fn prediction_settle(app: AppHandle, state: State<'_, AppState>, slug: String, id: String, to: String, winner: Option<String>) -> Res<Option<Prediction>> {
+    auth::check_unauthorized(&app, state.kick.prediction_settle(&slug, &id, &to, winner.as_deref()).await).await
+}
+
+#[tauri::command]
+pub async fn raid(app: AppHandle, state: State<'_, AppState>, slug: String, target: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.raid(&slug, &target).await).await
+}
+
+#[tauri::command]
+pub async fn rewards_managed(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<Vec<ManagedReward>> {
+    auth::check_unauthorized(&app, state.kick.rewards_managed(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn reward_pause(app: AppHandle, state: State<'_, AppState>, slug: String, id: String, paused: bool) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.reward_pause(&slug, &id, paused).await).await
+}
+
+#[tauri::command]
+pub async fn bans(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<Vec<BanRow>> {
+    auth::check_unauthorized(&app, state.kick.bans(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn appeals(app: AppHandle, state: State<'_, AppState>, channel_id: u64) -> Res<Vec<Appeal>> {
+    auth::check_unauthorized(&app, state.kick.appeals(channel_id).await).await
+}
+
+#[tauri::command]
+pub async fn appeal_settle(app: AppHandle, state: State<'_, AppState>, channel_id: u64, id: String, approve: bool) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.appeal_settle(channel_id, &id, approve).await).await
+}
+
+#[tauri::command]
+pub async fn banned_words(app: AppHandle, state: State<'_, AppState>, channel_id: u64) -> Res<Vec<String>> {
+    auth::check_unauthorized(&app, state.kick.banned_words(channel_id).await).await
+}
+
+#[tauri::command]
+pub async fn banned_word_set(app: AppHandle, state: State<'_, AppState>, channel_id: u64, word: String, on: bool) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.banned_word_set(channel_id, &word, on).await).await
+}
+
+#[tauri::command]
+pub async fn role_people(app: AppHandle, state: State<'_, AppState>, slug: String, role: String) -> Res<Vec<String>> {
+    auth::check_unauthorized(&app, state.kick.role_people(&slug, &role).await).await
+}
+
+#[tauri::command]
+pub async fn role_set(app: AppHandle, state: State<'_, AppState>, slug: String, role: String, username: String, on: bool) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.role_set(&slug, &role, &username, on).await).await
+}
+
+#[tauri::command]
+pub async fn goals(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<Vec<ChannelGoal>> {
+    auth::check_unauthorized(&app, state.kick.goals(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn goal_start(app: AppHandle, state: State<'_, AppState>, slug: String, kind: String, target: u64, days: Option<u64>) -> Res<Vec<ChannelGoal>> {
+    auth::check_unauthorized(&app, state.kick.goal_start(&slug, &kind, target, days).await).await
+}
+
+#[tauri::command]
+pub async fn goal_end(app: AppHandle, state: State<'_, AppState>, slug: String, id: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.goal_end(&slug, &id).await).await
+}
+
+#[tauri::command]
+pub async fn stream_health(app: AppHandle, state: State<'_, AppState>, channel_id: u64) -> Res<Option<StreamHealth>> {
+    auth::check_unauthorized(&app, state.kick.stream_health(channel_id).await).await
 }
 
 #[tauri::command]

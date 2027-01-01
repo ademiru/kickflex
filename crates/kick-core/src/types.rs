@@ -56,6 +56,8 @@ pub struct Channel {
     pub socials: Vec<Social>,
     /// Kick affiliate: the channel can earn from subscriptions.
     pub affiliate: bool,
+    /// Viewers can subscribe, so broadcasts can be kept to subscribers.
+    pub subscriptions: bool,
     /// What the channel streamed lately, newest first.
     pub recent_categories: Vec<Category>,
     pub avatar: Option<String>,
@@ -104,6 +106,29 @@ pub struct Vod {
     pub views: u64,
     pub category: Option<Category>,
     pub thumbnail: Option<String>,
+    pub access: VodAccess,
+    pub pinned: bool,
+    /// When Kick deletes it by itself.
+    pub expires_at: Option<String>,
+}
+
+/// Who may watch a broadcast.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum VodAccess {
+    Public,
+    Subscribers,
+    Private,
+}
+
+/// How many more broadcasts fit at the top of the channel; `None` without a limit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PinRoom {
+    pub left: Option<u64>,
+    pub most: Option<u64>,
+    /// Kick deletes an unpinned broadcast that is past its days after this long.
+    pub grace_minutes: Option<u64>,
 }
 
 /// What a music site calls a link.

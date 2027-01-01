@@ -1,5 +1,5 @@
 /** The panels of streamer mode, side by side in columns. Every size is a share of 100. */
-export const PANELS = ["chat", "songs", "rewards", "links", "events", "video", "mod", "log", "people", "stats"] as const;
+export const PANELS = ["chat", "control", "songs", "rewards", "links", "events", "video", "mod", "log", "people", "stats"] as const;
 export type PanelId = (typeof PANELS)[number];
 export type Side = "left" | "right" | "top" | "bottom";
 export type Column = { w: number; panels: { id: PanelId; h: number }[] };
@@ -8,9 +8,10 @@ export type Rect = { x: number; y: number; w: number; h: number };
 
 const column = (w: number, ...panels: [PanelId, number][]): Column => ({ w, panels: panels.map(([id, h]) => ({ id, h })) });
 export const PRESETS = {
-  streamer: [column(28, ["songs", 60], ["links", 40]), column(72, ["chat", 100])],
-  full: [column(29, ["songs", 40], ["rewards", 34], ["links", 26]), column(43, ["chat", 100]), column(28, ["video", 34], ["events", 66])],
-  moderator: [column(32, ["video", 42], ["events", 58]), column(38, ["chat", 100]), column(30, ["mod", 55], ["log", 45])],
+  streamer: [column(26, ["control", 100]), column(46, ["chat", 100]), column(28, ["songs", 60], ["links", 40])],
+  full: [column(25, ["control", 64], ["rewards", 36]), column(40, ["chat", 100]), column(35, ["video", 36], ["songs", 34], ["events", 30])],
+  /** Moderators watch what they moderate: the stream is the largest thing on their desk. */
+  moderator: [column(25, ["control", 100]), column(47, ["video", 56], ["log", 44]), column(28, ["chat", 100])],
   chat: [column(100, ["chat", 100])],
 } satisfies Record<string, Deck>;
 
@@ -27,6 +28,25 @@ export function isDeck(v: unknown): v is Deck {
   }));
   return ok && seen.has("chat");
 }
+
+/** A layout someone saved under a name of their own. */
+export type SavedDeck = { name: string; deck: Deck };
+export const DECK_NAME_MAX = 24;
+export const DECKS_MAX = 12;
+export const isSavedDecks = (v: unknown): v is SavedDeck[] =>
+  Array.isArray(v) && v.length <= DECKS_MAX && v.every((s: SavedDeck) => s && typeof s.name === "string" && !!s.name && isDeck(s.deck)) && new Set(v.map((s: SavedDeck) => s.name)).size === v.length;
+
+/** Saves the layout; a name already in use gets it instead of the old one. Null when the name is empty or the list is full. */
+export function saveDeck(list: SavedDeck[], name: string, deck: Deck): SavedDeck[] | null {
+  const clean = name.trim().replace(/\s+/g, " ").slice(0, DECK_NAME_MAX).trim();
+  if (!clean) return null;
+  if (list.some((s) => s.name === clean)) return list.map((s) => (s.name === clean ? { name: clean, deck } : s));
+  return list.length < DECKS_MAX ? [...list, { name: clean, deck }] : null;
+}
+
+/** Same panels in the same places, within what the eye can tell. */
+export const sameDeck = (a: Deck, b: Deck) => plan(a) === plan(b)
+  && a.every((c, i) => Math.abs(c.w - b[i].w) < 0.5 && c.panels.every((p, k) => Math.abs(p.h - b[i].panels[k].h) < 0.5));
 
 /** Drops empty columns and fills the space. */
 function fill(deck: Deck): Deck {

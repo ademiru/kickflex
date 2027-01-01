@@ -30,6 +30,7 @@ function Panel({ me, anchor, onClose }: { me: Me; anchor: HTMLElement; onClose: 
       </header>
       <div className="acct-tiles">
         {tile("tv", t("My channel", "Kanalım"), () => navigate({ name: "channel", slug: me.slug }))}
+        {tile("film", t("My videos", "Videolarım"), () => navigate({ name: "profile", slug: me.slug, part: "videos" }))}
         {tile("sliders", t("Edit channel", "Düzenle"), () => editChannel())}
         {tile("chat", t("Streamer mode", "Yayıncı modu"), () => enterStreamer(me.slug))}
       </div>

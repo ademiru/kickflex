@@ -5,13 +5,13 @@
 }
 
 /* prizes.svg: seven 34 × 28 cells. Only the visible cell moves. */
-.event-card[data-kind=kicks]  { --ink: #bdff39; --cell: 0; }
-.event-card[data-kind=resub]  { --ink: #ffcb44; --cell: 1; }
-.event-card[data-kind=gift]   { --ink: #d790ff; --cell: 2; }
-.event-card[data-kind=sub]    { --ink: #4ff4d1; --cell: 3; }
-.event-card[data-kind=raid]   { --ink: #6ecaff; --cell: 4; }
-.event-card[data-kind=reward] { --ink: #ffa874; --cell: 5; }
-.event-card[data-kind=follow] { --ink: #ff729b; --cell: 6; }
+:is(.event-card[data-kind=kicks], [data-loot=kicks])  { --ink: #bdff39; --cell: 0; }
+:is(.event-card[data-kind=resub], [data-loot=resub])  { --ink: #ffcb44; --cell: 1; }
+:is(.event-card[data-kind=gift], [data-loot=gift])   { --ink: #d790ff; --cell: 2; }
+:is(.event-card[data-kind=sub], [data-loot=sub])    { --ink: #4ff4d1; --cell: 3; }
+:is(.event-card[data-kind=raid], [data-loot=raid])   { --ink: #6ecaff; --cell: 4; }
+:is(.event-card[data-kind=reward], [data-loot=reward]) { --ink: #ffa874; --cell: 5; }
+:is(.event-card[data-kind=follow], [data-loot=follow]) { --ink: #ff729b; --cell: 6; }
 
 .event-card {
   --steps: polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));
@@ -60,7 +60,11 @@
 .msg.msg-activity { padding: 2px 8px; }
 .chat[data-cards] .chat-content > .msg.msg-activity { padding: 0; }
 .event-panel .event-row { padding: 3px 0; }
+/* On the streamer's bar and strip: the same picture, smaller and without its sparks. */
+[data-loot] > .event-sprite { flex: none; width: 34px; height: 28px; }
+[data-loot] > .event-sprite::before, [data-loot] > .event-sprite::after { content: none; }
 @media (prefers-reduced-motion: no-preference) {
+  [data-loot] > .event-sprite[data-fresh] { animation: prize-in 360ms ease-out; }
   .chat-list .event-sprite { animation: prize-in 360ms ease-out; }
   .chat-list [data-kind=kicks] .event-sprite { animation-name: coin-in; }
   .chat-list [data-kind=raid] .event-sprite { animation-name: raid-in; }

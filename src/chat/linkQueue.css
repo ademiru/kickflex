@@ -2,43 +2,6 @@
   --topbar: 56px;
 }
 
-/* ---------------------------------------------------------------- streamer mode's bar */
-
-.streamer-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; padding-left: 14px; }
-.streamer-end { display: flex; align-items: center; justify-content: flex-end; align-self: stretch; gap: 8px; }
-.streamer-end .btn { height: 36px; padding: 0 14px; border-radius: var(--r8); }
-.streamer-end .wincontrols { margin-left: 4px; }
-
-.onair { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.onair > div { min-width: 0; line-height: 1.35; }
-.onair strong { display: block; color: var(--t1); font: 700 15px/1.3 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.onair-facts { display: flex; align-items: center; gap: 10px; color: var(--t2); font-size: 12.5px; white-space: nowrap; }
-.onair-facts span { display: inline-flex; align-items: center; gap: 4px; }
-.onair-facts i { padding: 0 5px; border-radius: var(--r4); background: var(--live); color: #fff; font: 700 10.5px/15px var(--font); }
-.onair-broken { flex: none; display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: var(--r6); background: color-mix(in srgb, var(--live) 16%, var(--s2)); color: var(--t1); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-
-.ses { display: flex; align-items: center; height: 40px; padding: 0 4px; border-radius: var(--r8); background: var(--s2); }
-.ses:is(:hover, [aria-expanded="true"]) { background: var(--s3); }
-.ses-stat { display: flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--t3); font-size: 13px; white-space: nowrap; }
-.ses-stat .icon { color: var(--event, var(--t2)); }
-.ses-stat b { color: var(--t1); font-size: 15px; font-weight: 700; animation: count-in var(--med, 150ms) var(--ease); }
-.ses-stat[data-zero] :is(b, .icon) { color: var(--t4); }
-@keyframes count-in { from { opacity: 0; transform: translateY(5px); } }
-@media (max-width: 1480px) { .ses-stat > span { display: none; } .ses-stat { padding: 0 10px; } }
-@media (max-width: 1240px) { .streamer-bar { gap: 12px; } .streamer-end .btn[aria-keyshortcuts] span { display: none; } }
-@media (prefers-reduced-motion: reduce) { .ses-stat b { animation: none; } }
-
-.popover.session { width: 340px; }
-.session header { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 16px 6px; color: var(--t3); font-size: 13px; }
-.session dl { margin: 0; padding: 0 16px 8px; }
-.session dl > div { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
-.session dt { display: flex; align-items: center; gap: 10px; color: var(--t2); }
-.session dt .icon { color: var(--event, var(--t3)); }
-.session dd { margin: 0; color: var(--t1); font-size: 15px; font-weight: 700; }
-.session footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--t3); font-size: 12.5px; line-height: 1.4; }
-.session footer .btn { flex: none; }
-.session footer .btn[data-confirm] { color: var(--live); }
-
 .app[data-streamer] .chat-head { padding-inline: 16px; gap: 6px; }
 .app[data-streamer] .chat-head > .ibtn { width: 32px; background: var(--s2); }
 .app[data-streamer] .chat-head > .ibtn[data-active] { background: var(--accent-soft); }

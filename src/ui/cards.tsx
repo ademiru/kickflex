@@ -135,23 +135,31 @@ export function CategoryTile({ category }: { category: Category }) {
   );
 }
 
+type More = (from: HTMLElement) => void;
+const MoreButton = ({ onMore, title }: { onMore: More; title: string }) => (
+  <button type="button" className="tile-more" aria-haspopup="menu" aria-label={t(`Manage ${title}`, `${title}: yönet`)} onClick={(e) => onMore(e.currentTarget)}><Icon name="more" size={17} /></button>
+);
+
 export function VodTile({
   vod,
   channel,
   current,
   progress,
   onPlay,
+  onMore,
 }: {
   vod: Vod;
   channel?: ChannelRef;
   current?: boolean;
   progress?: number | null;
   onPlay: () => void;
+  onMore?: More;
 }) {
   const title = vod.title || t("Untitled broadcast", "Adsız yayın");
   const length = vod.durationMs / 1000;
   const duration = progress == null ? fmtClock(length) : fmtClock(length * (1 - progress));
-  return (
+  const marks = [vod.access === "private" && t("Private", "Gizli"), vod.access === "subscribers" && t("Subscribers", "Aboneler"), vod.pinned && t("Pinned", "Sabit")].filter(Boolean).join(" · ");
+  const tile = (
     <button
       type="button"
       className="tile tile-vod"
@@ -160,7 +168,7 @@ export function VodTile({
       onContextMenu={channel && channelContext(channel)}
     >
       <Thumb src={vod.thumbnail} ratio="video">
-        {Number.isFinite(Date.parse(vod.startedAt)) && <span className="stream-date">{fmtDate(vod.startedAt)}</span>}
+        {Number.isFinite(Date.parse(vod.startedAt)) && <span className="stream-date">{fmtDate(vod.startedAt)}{marks && ` · ${marks}`}</span>}
         <span className="thumb-play">
           <Icon name={current ? "volume" : "play"} size={20} />
         </span>
@@ -189,17 +197,20 @@ export function VodTile({
       </span>
     </button>
   );
+  return onMore ? <div className="clip-card">{tile}<MoreButton onMore={onMore} title={title} /></div> : tile;
 }
 
 export function ClipTile({
   clip,
   current,
   onPlay,
+  onMore,
   showChannel,
 }: {
   clip: Clip;
   current?: boolean;
   onPlay: () => void;
+  onMore?: More;
   showChannel?: string;
 }) {
   return (
@@ -220,6 +231,7 @@ export function ClipTile({
         </span>
       </button>
       <ClipDownload clip={clip} />
+      {onMore && <MoreButton onMore={onMore} title={clip.title} />}
     </div>
   );
 }

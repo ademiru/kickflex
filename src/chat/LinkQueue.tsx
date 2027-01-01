@@ -62,6 +62,13 @@ const Row = memo(function Row({ ask, n, room, slug, next }: { ask: Ask; n: numbe
   );
 });
 
+/** The song at the head of the queue. */
+export function NextSong({ room, slug }: { room: Room; slug: string }) {
+  const entries = useStore(room.links, (s) => s.entries);
+  const next = useMemo(() => gather(entries.filter((e) => e.song && !e.opened))[0], [entries]);
+  return next && <ol className="ctl-list"><Row ask={next} n={1} next room={room} slug={slug} /></ol>;
+}
+
 export function ClearQueue({ room, song }: { room: Room; song: boolean }) {
   const [confirm, setConfirm] = useState(false);
   const some = useStore(room.links, (s) => s.entries.some((e) => song ? e.song : e.url !== null));

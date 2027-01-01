@@ -13,6 +13,28 @@ export type Notes = { version: string; date: string; items: { icon: IconName; ti
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 export const NOTES: Notes[] = [
   {
+    version: "0.3.9",
+    date: "2027-01-01",
+    items: [
+      { icon: "sliders", title: t("Run the stream from one panel", "Yayını tek panelden yönet"),
+        text: t("Controls keeps everything one press away: title, chat rules, a shield against bots, rewards, bans, goals, blocked words and, on your own channel, raids and your team. Moderators get everything Kick allows them.", "Kumanda her şeyi tek basış uzağına koyar: başlık, sohbet kuralları, botlara karşı kalkan, ödüller, yasaklılar, hedefler, yasak kelimeler; kendi kanalında raid ve ekibin de. Moderatörler Kick'in izin verdiği her şeyi görür.") },
+      { icon: "film", title: t("Your broadcasts and clips", "Yayınların ve kliplerin"),
+        text: t("All in one place: My videos in the account menu, or Videos in streamer mode. Hide a broadcast, keep it to subscribers, rename, pin, download or delete it.", "Hepsi tek yerde: hesap menüsünde Videolarım, yayıncı modunda Videolar. Yayınını gizle, yalnız abonelere aç, adını değiştir, sabitle, indir veya sil.") },
+      { icon: "stats", title: t("Polls and predictions in one sentence", "Tek cümleyle anket ve tahmin"),
+        text: t("Write “What shall we play? CS2, Valorant” and press Start. Votes fill in live. If chat is already writing the same answers, they are offered as options.", "“Ne oynayalım? CS2, Valorant” yaz, Başlat'a bas. Oylar canlı dolar. Sohbet zaten aynı cevapları yazıyorsa sana seçenek olarak önerilir.") },
+      { icon: "multi", title: t("Templates, and your own", "Hazır ve kendi şablonların"),
+        text: t("The Moderator template puts the stream large in the middle with the chat beside it. Arrange the panels as you like and save them under a name of your own in Panels.", "Moderatör şablonu yayını ortada büyük, sohbeti yanında açar. Panelleri istediğin gibi diz, Paneller'den kendi adınla kaydet.") },
+      { icon: "broadcast", title: t("A new top for streamer mode", "Yayıncı modunun üstü baştan çizildi"),
+        text: t("Your title and category stand next to your name. Follows, subs, gifts, KICKs and raids have their own pictures; click one to see who. Chat's last minutes show as small bars.", "Başlığın ve kategorin adının yanında. Takip, abone, hediye, KICKs ve baskınların kendi resmi var, tıklayınca kimden geldiği açılır. Sohbetin son dakikaları küçük çubuklarla görünür.") },
+      { icon: "eyeOff", title: t("Hide your viewer count", "İzleyici sayını gizle"), setup: "moderation",
+        text: t("Click the count to blur it, click again to bring it back. Other digits lie under the blur, so it can't be read from your stream either.", "Sayıya tıkla, bulanıklaşsın; yeniden tıkla, geri gelsin. Altında başka rakamlar durur, yayından bakan da okuyamaz.") },
+      { icon: "bell", title: t("Events that stay", "Kaçmayan etkinlikler"),
+        text: t("The newest lights up at the left. When the line is full it moves by itself so you see every one; hold the pointer on it to stop it.", "En yenisi solda parlar. Sıra dolunca kendi kendine akar, hepsini görürsün; üstüne gelince durur.") },
+      { icon: "stats", title: t("A goal for the session", "Oturum hedefi"),
+        text: t("Set a follow, sub or KICKs goal and watch it fill. The session panel also graphs your viewers with their peak and average.", "Takip, abone veya KICKs hedefi koy, doldukça izle. Oturum panelinde izleyici grafiği, en yüksek ve ortalama sayı da var.") },
+    ],
+  },
+  {
     version: "0.3.8",
     date: "2027-01-01",
     items: [

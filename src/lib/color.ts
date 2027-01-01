@@ -46,3 +46,11 @@ export function nameColor(color: string | null, username: string): string {
   cache.set(key, out);
   return out;
 }
+
+/** Black or white, whichever reads better on a color someone else picked. */
+export function inkOn(hex: string | null): string | undefined {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex?.trim() ?? "");
+  if (!m) return undefined;
+  const [r, g, b] = m.slice(1).map((x) => (parseInt(x, 16) / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#0b0d10" : "#fff";
+}

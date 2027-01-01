@@ -8,7 +8,6 @@
 /* Cards and wells on the page are veils too. */
 [data-theme="glass"] .island :is(.rw-card, .rw-chest, .rw-history, .rw-drop, .rw-item, .cp-shelf, .search-hit, .about) { background: var(--s2); }
 [data-theme="glass"] .island .podcast { background: transparent; }
-[data-theme="glass"] .event-strip { background: var(--s2); }
 
 /* A heading gets a ground only while rows pass under it: laid on the pane all the time, it would show as a bar. */
 [data-theme="glass"] :is(.rail-head, .filterbar[data-sticky]) { background: transparent; container-type: scroll-state; }

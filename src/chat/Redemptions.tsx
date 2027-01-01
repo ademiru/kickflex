@@ -27,6 +27,20 @@ export function RedemptionCount({ slug }: { slug: string }) {
   return !!items?.length && <span className="panel-count tnum">{fmtInt(items.length)}{data?.more && "+"}</span>;
 }
 
+/** The oldest few, answered without opening the list. */
+export function WaitingRewards({ slug, onAll }: { slug: string; onAll: () => void }) {
+  const { items, data } = useWaiting(slug);
+  const n = items?.length ?? 0;
+  return (
+    <>
+      {n > 0 && <ul className="ctl-list">{items!.slice(0, 3).map((r) => <Row key={r.id} r={r} slug={slug} />)}</ul>}
+      <button type="button" className="ctl-all" onClick={onAll}>
+        <Icon name="gift" size={16} /><span>{n ? t(`${fmtInt(n)}${data?.more ? "+" : ""} reward ${n === 1 ? "request" : "requests"}`, `${fmtInt(n)}${data?.more ? "+" : ""} ödül talebi`) : t("No reward requests", "Ödül talebi yok")}</span><Icon name="chevronRight" size={13} />
+      </button>
+    </>
+  );
+}
+
 function Row({ r, slug }: { r: Redemption; slug: string }) {
   const busy = useStore(decided, (s) => s.busy.has(r.id));
   return (

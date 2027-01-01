@@ -31,6 +31,8 @@ function setMe(me: Me | null) {
     invalidate("followed");
     invalidate("emotes:");
     invalidate("channel:");
+    // Your own list now holds what only you may see.
+    invalidate("videos:");
   }
 }
 

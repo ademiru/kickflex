@@ -17,6 +17,8 @@ import type {
   ChannelUser,
   ChatIdentity,
   ClipSort,
+  PinRoom,
+  VodAccess,
   ClipSource,
   ClipTime,
   Clip,
@@ -31,7 +33,15 @@ import type {
   PanelDraft,
   PicturePlace,
   Profile,
+  Appeal,
+  BanRow,
+  ChannelGoal,
+  ManagedReward,
+  Poll,
+  Prediction,
   RedemptionList,
+  StreamHealth,
+  TeamRole,
   SearchResult,
   StreamInfo,
   Vod,
@@ -120,6 +130,12 @@ export const api = {
   vodChat: (channelId: number, startMs: number) => call<ChatMessage[]>("vod_chat", { channelId, startMs }),
   channelClips: (slug: string, sort: ClipSort, time: ClipTime) =>
     call<Clip[]>("channel_clips", { slug, sort, time }),
+  clipsPage: (slug: string, sort: ClipSort, cursor: string | null = null) => call<Page<Clip>>("clips_page", { slug, sort, cursor }),
+  deleteClip: (id: string) => call<null>("clip_delete", { id }),
+  setVod: (channelId: number, id: string, change: { title?: string; access?: VodAccess }) => call<null>("vod_set", { channelId, id, ...change }),
+  deleteVod: (channelId: number, id: string) => call<null>("vod_delete", { channelId, id }),
+  pinVod: (channelId: number, id: string, on: boolean) => call<null>("vod_pin", { channelId, id, on }),
+  pinRoom: (channelId: number) => call<PinRoom>("vod_pin_room", { channelId }),
   clipSource: (id: string) => call<ClipSource>("clip_source", { id }),
   clipGet: (id: string) => call<Clip>("clip_get", { id }),
   /** `id` as in the broadcast's kick.com address. */
@@ -192,6 +208,33 @@ export const api = {
   redemptions: (slug: string) => call<RedemptionList>("redemptions", { slug }),
   /** Rejecting gives the points back. Returns the ids Kick could not settle. */
   decideRedemptions: (slug: string, ids: string[], accept: boolean) => call<string[]>("redemptions_decide", { slug, ids, accept }),
+  /** `null`: none is running. */
+  poll: (slug: string) => call<Poll | null>("poll", { slug }),
+  startPoll: (slug: string, title: string, options: string[], seconds: number) => call<Poll | null>("poll_start", { slug, title, options, seconds }),
+  /** Takes it off the chat, result and all. */
+  endPoll: (slug: string) => call<null>("poll_end", { slug }),
+  /** The running one or the last. */
+  prediction: (slug: string) => call<Prediction | null>("prediction", { slug }),
+  startPrediction: (slug: string, title: string, outcomes: string[], seconds: number) =>
+    call<Prediction | null>("prediction_start", { slug, title, outcomes, seconds }),
+  /** `cancelled` gives every point back; `resolved` needs the winning outcome. */
+  settlePrediction: (slug: string, id: string, to: "locked" | "resolved" | "cancelled", winner: string | null = null) =>
+    call<Prediction | null>("prediction_settle", { slug, id, to, winner }),
+  raid: (slug: string, target: string) => call<null>("raid", { slug, target }),
+  managedRewards: (slug: string) => call<ManagedReward[]>("rewards_managed", { slug }),
+  pauseReward: (slug: string, id: string, paused: boolean) => call<null>("reward_pause", { slug, id, paused }),
+  bans: (slug: string) => call<BanRow[]>("bans", { slug }),
+  appeals: (channelId: number) => call<Appeal[]>("appeals", { channelId }),
+  settleAppeal: (channelId: number, id: string, approve: boolean) => call<null>("appeal_settle", { channelId, id, approve }),
+  bannedWords: (channelId: number) => call<string[]>("banned_words", { channelId }),
+  setBannedWord: (channelId: number, word: string, on: boolean) => call<null>("banned_word_set", { channelId, word, on }),
+  rolePeople: (slug: string, role: TeamRole) => call<string[]>("role_people", { slug, role }),
+  setRole: (slug: string, role: TeamRole, username: string, on: boolean) => call<null>("role_set", { slug, role, username, on }),
+  goals: (slug: string) => call<ChannelGoal[]>("goals", { slug }),
+  /** `days: null` counts the channel's total; a number counts what comes in until then. */
+  startGoal: (slug: string, kind: string, target: number, days: number | null) => call<ChannelGoal[]>("goal_start", { slug, kind, target, days }),
+  endGoal: (slug: string, id: string) => call<null>("goal_end", { slug, id }),
+  streamHealth: (channelId: number) => call<StreamHealth | null>("stream_health", { channelId }),
   subscriberCount: (slug: string) => call<number>("subscriber_count", { slug }),
   adStatus: () => call<AdStatus>("ad_status", {}),
   adBreak: (slug: string, seconds: number) => call<null>("ad_break", { slug, id: crypto.randomUUID(), seconds }),

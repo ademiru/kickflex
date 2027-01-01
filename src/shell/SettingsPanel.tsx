@@ -272,6 +272,8 @@ function Moderation() {
         )}
       </Group>
       <Group title={t("Streamer mode", "Yayıncı modu")}>
+        <Toggle k="streamerHideViewers" label={t("Hide the viewer count", "İzleyici sayısını gizle")}
+          hint={t("Blurs it in streamer mode, so neither you nor anyone watching your screen can read it. The count itself opens it again.", "Yayıncı modunda bulanıklaştırır; ne sen ne de ekranını görenler okuyabilir. Sayıya tıklayınca yeniden açılır.")} />
         <Toggle k="streamerCards" label={t("Message cards", "Kutucuklu mesajlar")}
           hint={t("Separate messages and align names for reading at a distance. Regular chat stays unchanged.", "Uzaktan okumak için mesajları ayırır ve isimleri hizalar. Normal sohbet değişmez.")} />
         <Slide k="streamerFont" label={t("Card text size", "Kutucuk yazı boyutu")} min={14} max={30} />
@@ -360,7 +362,7 @@ const SECTIONS: { id: SettingsTab; icon: IconName; name: string; about: string; 
   { id: "theater", icon: "theater", name: t("Theater and mini", "Sinema ve mini"), about: t("Full screen, mini player", "Tam ekran, mini oynatıcı"), body: Theater, keys: ["autoTheater", "theaterChat", "overlayOpacity", "miniOnLeave", "miniDock", "miniBox", "miniWidth"] },
   { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), about: t("Font, spacing, side", "Yazı, aralık, konum"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatVoice"] },
   { id: "messages", icon: "list", name: t("Messages", "Mesajlar"), about: t("Flow, events, deletions", "Akış, olaylar, silinenler"), body: Messages, keys: ["chatQuiet", "chatSync", "chatActivity", "chatNotices", "chatDeleted"] },
-  { id: "moderation", icon: "shield", name: t("Mods and streamers", "Mod ve yayıncı"), about: t("Frames, quick buttons", "Çerçeveler, hızlı düğmeler"), body: Moderation, keys: ["chatFrames", "modButtons", "modTimes", "streamerCards", "streamerFont", "streamerEventTime", "songLimit"] },
+  { id: "moderation", icon: "shield", name: t("Mods and streamers", "Mod ve yayıncı"), about: t("Frames, quick buttons", "Çerçeveler, hızlı düğmeler"), body: Moderation, keys: ["chatFrames", "modButtons", "modTimes", "streamerCards", "streamerFont", "streamerEventTime", "streamerHideViewers", "songLimit"] },
   { id: "filters", icon: "eyeOff", name: t("Filters", "Filtreler"), about: t("Highlight, mute, hide", "Vurgula, sustur, gizle"), body: Filters, keys: ["chatSound", "chatHideBots", "chatHideCommands"] },
   { id: "app", icon: "globe", name: t("App and connection", "Uygulama ve bağlantı"), about: t("Links, network, alerts", "Bağlantı, ağ, bildirim"), body: App, keys: ["kickLinksHere", "discord"] },
 ];

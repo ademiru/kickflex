@@ -48,6 +48,7 @@ export type Channel = {
   bio: string;
   socials: Social[];
   affiliate: boolean;
+  subscriptions: boolean;
   recentCategories: Category[];
   avatar: string | null;
   banner: string | null;
@@ -85,7 +86,14 @@ export type Vod = {
   views: number;
   category: Category | null;
   thumbnail: string | null;
+  access?: VodAccess;
+  pinned?: boolean;
+  /** When Kick deletes it by itself. */
+  expiresAt?: string | null;
 };
+export type VodAccess = "public" | "subscribers" | "private";
+/** `null`: no limit. */
+export type PinRoom = { left: number | null; most: number | null; graceMinutes: number | null };
 
 export type VodSource = { id: string; playbackUrl: string; durationMs: number };
 
@@ -210,6 +218,24 @@ export type StreamInfo = { title: string; category: Category | null; language: s
 /** A channel-point request waiting for the streamer. */
 export type Redemption = { id: string; reward: string; username: string; color: string | null; text: string | null; at: string };
 export type RedemptionList = { items: Redemption[]; more: boolean };
+/** Times are ISO. After `goneAt` Kick no longer shows the result. */
+export type Poll = { title: string; options: { id: number; label: string; votes: number }[]; seconds: number; endsAt: string; goneAt: string };
+export type Outcome = { id: string; title: string; points: number; voters: number | null; rate: number | null };
+export type Prediction = {
+  id: string; title: string; state: "open" | "locked" | "resolved" | "cancelled"; outcomes: Outcome[];
+  seconds: number; endsAt: string; winner: string | null;
+};
+export type ManagedReward = { id: string; title: string; cost: number; color: string | null; enabled: boolean; paused: boolean };
+/** `until: null` is for good. */
+export type BanRow = { username: string; by: string | null; reason: string | null; at: string | null; until: string | null };
+/** A banned viewer asking to come back. */
+export type Appeal = { id: string; username: string; text: string | null; at: string | null };
+export type TeamRole = "moderator" | "vip" | "og";
+export type ChannelGoal = { id: string; kind: string; now: number; target: number; ends: string | null };
+export type StreamHealth = {
+  state: "offline" | "healthy" | "misconfigured" | "starving" | "error";
+  kbps: number | null; fps: number | null; resolution: string | null; encoder: string | null; wrong: string[];
+};
 export type AdStatus = { optedIn: boolean; blocked: boolean; remaining: number; max: number; periodSeconds: number };
 
 export type EmoteRef = { id: number; name: string; src: string };
@@ -337,6 +363,8 @@ export type EventMap = {
   "chat:status": { channelId: number; state: ChatStatus };
   "channel:live": { channelId: number; live: boolean };
   "channel:host": { channelId: number; target: { slug: string; name: string } };
+  "channel:poll": { channelId: number; poll: Poll | null };
+  "channel:prediction": { channelId: number; prediction: Prediction };
   "auth:changed": Me | null;
   /** An address from outside waits in `link_take`. */
   "link:open": null;

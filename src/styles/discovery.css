@@ -459,6 +459,19 @@
 
 .clip-download:is([data-state="running"], [data-state="done"]) { color: #53fc18; }
 
+/* What its owner can do with it, in the same corner. */
+.clip-card > .tile { width: 100%; }
+.tile-more { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgb(255 255 255 / 16%); border-radius: var(--r8); background: var(--glass-video); backdrop-filter: blur(10px); color: white; }
+.tile-more:is(:hover, :focus-visible, [aria-expanded="true"]) { background: #fff; color: #0b0d10; }
+.clip-card:has(.tile-more) .clip-download { right: 46px; }
+.clip-all { display: grid; justify-items: start; gap: 18px; }
+.clip-all > .grid { width: 100%; }
+.clip-all > .btn { justify-self: center; }
+.own-rename.popover { width: 340px; padding: 10px; }
+.own-rename form { display: flex; gap: 8px; }
+.own-rename input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 0; border-radius: var(--r8); background: var(--s3); color: var(--t1); font: 500 14px var(--font); }
+.own-rename .btn { height: 36px; }
+
 .stream-duration {
   position: absolute;
   right: 8px;

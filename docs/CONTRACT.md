@@ -44,7 +44,7 @@ type Channel = {
 };
 type LiveCard = { slug: string; name: string; avatar: string | null; title: string; category: Category | null; language: string | null; viewers: number; viewersHidden: boolean /* the streamer hides the count: never show it */; mature: boolean; startedAt: string; thumbnail: string | null };
 type Page<T> = { items: T[]; nextCursor: string | null };
-type Vod = { id: string /* uuid */; title: string; startedAt: string; durationMs: number; views: number; category: Category | null; thumbnail: string | null };
+type Vod = { id: string /* uuid */; title: string; startedAt: string; durationMs: number; views: number; category: Category | null; thumbnail: string | null; access: "public" | "subscribers" | "private"; pinned: boolean; expiresAt: string | null };
 type VodSource = { id: string; playbackUrl: string; durationMs: number };
 type Clip = { id: string; title: string; durationS: number; views: number; createdAt: string; creator: string; category: Category | null; thumbnail: string | null; channelSlug: string };
 type ClipSource = { id: string; videoUrl: string }; // HLS playlist (.m3u8), like live and VOD
@@ -72,10 +72,15 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `channel_get` | `{ slug }` | `Channel` |
 | `live_playback` | `{ slug }` | `string`: the live stream's playlist address, for muted previews. One request that skips the shared read queue, and the channel's own address when Kick refuses it; `notFound` when nothing is playing |
 | `link_title` | `{ url }` | `{ title, author: string \| null }` from YouTube, Spotify or SoundCloud oEmbed. Only those three fixed pages are asked; `notFound` for any other link |
-| `channel_videos` | `{ slug }` | `Vod[]` (newest first; finished broadcasts only) |
+| `channel_videos` | `{ slug }` | `Vod[]` (newest first; finished broadcasts only). Signed in, your own private ones are in it |
+| `vod_set` | `{ channelId, id, title?, access? }` | `null`. Own channel only |
+| `vod_delete` | `{ channelId, id }` | `null`. Own channel only, for good |
+| `vod_pin` / `vod_pin_room` | `{ channelId, id, on }` / `{ channelId }` | `null` / `{ left, most, graceMinutes }`; `left: null` without a limit. Kick deletes an unpinned broadcast past its days after `graceMinutes` |
 | `live_recording` | `{ channelId }` | `Vod`: the running broadcast from its start, `notFound` when the streamer keeps no recording. Its playlist is a snapshot, so the player asks for it again at the end |
 | `vod_source` | `{ channelId, id }` | `VodSource`. Kick serves a VOD's playlist per channel, so the channel id is required |
 | `channel_clips` | `{ slug, sort: "view" \| "date", time: "day" \| "week" \| "month" \| "all" }` | `Clip[]` |
+| `clips_page` | `{ slug, sort: "view" \| "date", cursor? }` | `{ items: Clip[], nextCursor }`, every clip a page at a time |
+| `clip_delete` | `{ id }` | `null`. For the channel's owner and moderators |
 | `clip_source` | `{ id }` | `ClipSource` |
 | `clip_get` | `{ id }` | `Clip`, for a clip known only by its address |
 | `vod_get` | `{ slug, id }` | `Vod` for the id in a kick.com address. Older broadcasts have another id there than `vod_source` takes; the start time joins the two. `notFound` once Kick no longer lists it |
@@ -146,6 +151,33 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `chat_clear` | `{ slug }` | `null`: empties the chat for everyone (`/clear`); Kick checks the role. Never retried |
 | `chat_mode` | `{ channelId, mode: "slow" \| "followers" \| "subscribers" \| "emotes", on: boolean, value: number \| null }` | `ChatModes` as Kick reports them after the change. `value` is 1–120 seconds for slow, 0–10,080 minutes followed for followers, otherwise `null` |
 
+#### Running a channel
+
+Kick checks the role on every one of these; `403` comes back as `unauthorized` or `blocked`. None that changes something is ever retried.
+
+| Command | Arguments | Returns |
+|---|---|---|
+| `poll` | `{ slug }` | `Poll \| null`: the running poll, or its result until `goneAt` |
+| `poll_start` | `{ slug, title /* 2–64 */, options /* 2–6 of 2–64 */, seconds: 30 \| 60 \| 120 \| 180 \| 240 \| 300 }` | `Poll \| null` |
+| `poll_end` | `{ slug }` | `null`: takes the poll down |
+| `prediction` | `{ slug }` | `Prediction \| null`: the latest one |
+| `prediction_start` | `{ slug, title /* ≤ 40 */, outcomes /* 2 of ≤ 15 */, seconds: 60 \| 300 \| 600 \| 1800 }` | `Prediction \| null` |
+| `prediction_settle` | `{ slug, id, to: "locked" \| "resolved" \| "cancelled", winner: string \| null }` | `Prediction \| null`. `resolved` needs the winning outcome; `cancelled` returns the points |
+| `raid` | `{ slug, target }` | `null`. Own channel only, at least 5 viewers |
+| `rewards_managed` | `{ slug }` | `ManagedReward[]`, also those switched off |
+| `reward_pause` | `{ slug, id, paused }` | `null` |
+| `bans` | `{ slug }` | `BanRow[]`; `until: null` is for good |
+| `appeals` | `{ channelId }` | `Appeal[]`: banned viewers asking to come back |
+| `appeal_settle` | `{ channelId, id, approve }` | `null` |
+| `banned_words` | `{ channelId }` | `string[]` |
+| `banned_word_set` | `{ channelId, word, on }` | `null` |
+| `role_people` | `{ slug, role: "moderator" \| "vip" \| "og" }` | `string[]` of usernames |
+| `role_set` | `{ slug, role, username, on }` | `null` |
+| `goals` | `{ slug }` | `ChannelGoal[]` |
+| `goal_start` | `{ slug, kind: "followers" \| "subscriptions" \| "kicks", target, days: number \| null }` | `ChannelGoal[]`. Without `days` it counts the channel's total |
+| `goal_end` | `{ slug, id }` | `null` |
+| `stream_health` | `{ channelId }` | `StreamHealth \| null`: how Kick receives the stream |
+
 ### Realtime chat
 
 | Command | Arguments | Returns |
@@ -168,6 +200,8 @@ All realtime payloads carry `channelId`.
 | `chat:activity` | `{ channelId, activity: { kind: "follow" \| "reward" \| "sub" \| "resub" \| "gift" \| "kicks" \| "raid", user, title, text, amount, names } }`: follows, redeemed rewards, new, renewed (`amount` is months) and gifted subs, KICKs and raids. `follow` comes from `private-channel_{id}`, which Kick opens only to the channel's owner and moderators |
 | `chat:pinned` | `{ channelId, message: ChatMessage \| null, finishAt: string \| null }` |
 | `chat:modes` | `{ channelId, chatModes: ChatModes }` |
+| `channel:poll` | `{ channelId, poll: Poll \| null }`: every vote; `null` when it is taken down |
+| `channel:prediction` | `{ channelId, prediction: Prediction }`. From `predictions-channel-{id}`; the chat works without that feed |
 | `chat:status` | `{ channelId, state: "connecting" \| "connected" \| "reconnecting" \| "offline" }` |
 | `channel:live` | `{ channelId, live: boolean }` |
 | `channel:host` | `{ channelId, target: { slug, name } }`. The watched channel is hosting another channel |

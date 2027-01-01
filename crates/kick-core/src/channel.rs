@@ -20,6 +20,70 @@ pub(crate) fn check_segment<'a>(what: &str, value: &'a str) -> Result<&'a str> {
     Ok(value)
 }
 
+const CLIP_PAGES: usize = 6;
+const CLIPS_ENOUGH: usize = 12;
+
+fn vod_url(channel_id: u64, id: &str) -> Result<String> {
+    Ok(format!("{WEB}/api/v1/channels/{channel_id}/videos/{}", check_segment("video id", id)?))
+}
+
+fn vod_body(title: Option<&str>, access: Option<&str>) -> Result<Value> {
+    let mut body = serde_json::Map::new();
+    if let Some(title) = title {
+        let title = title.trim();
+        if title.is_empty() || title.chars().count() > 100 {
+            return Err(ApiError::invalid("a title has 1 to 100 characters"));
+        }
+        body.insert("title".into(), title.into());
+    }
+    if let Some(access) = access {
+        let status = match access {
+            "public" => "public",
+            "subscribers" => "sub_only",
+            "private" => "private",
+            _ => return Err(ApiError::invalid("access must be public, subscribers or private")),
+        };
+        body.insert("status".into(), status.into());
+    }
+    if body.is_empty() {
+        return Err(ApiError::invalid("nothing to change"));
+    }
+    Ok(body.into())
+}
+
+fn map_access(v: &Value) -> VodAccess {
+    match str_at(v, "/status").as_deref() {
+        Some("private") => VodAccess::Private,
+        Some("subscriber_only" | "sub_only") => VodAccess::Subscribers,
+        _ => VodAccess::Public,
+    }
+}
+
+fn map_pin_room(v: &Value) -> PinRoom {
+    let limited = !bool_at(v, "/is_unlimited_pinned_allowance");
+    PinRoom {
+        left: u64_at(v, "/remaining_pinned_allowance").filter(|_| limited),
+        most: u64_at(v, "/max_pinned_allowance").filter(|_| limited),
+        grace_minutes: u64_at(v, "/unpin_grace_period_minutes"),
+    }
+}
+
+/// Text on most answers, an object on some; Kick takes either back as text.
+fn clip_cursor(v: &Value) -> Option<String> {
+    match at(v, "/nextCursor") {
+        Value::String(s) if !s.is_empty() => Some(s.clone()),
+        object @ Value::Object(_) => Some(object.to_string()),
+        _ => None,
+    }
+}
+
+/// A cursor for the clips made before `ms`: clip ids are ULIDs.
+fn clip_cursor_at(ms: i64) -> String {
+    const DIGITS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    let time: String = (0..10).rev().map(|i| DIGITS[(ms >> (5 * i) & 31) as usize] as char).collect();
+    serde_json::json!({ "view": 0, "id": format!("clip_{time}{}", "0".repeat(16)) }).to_string()
+}
+
 impl Kick {
     pub async fn channel_get(&self, slug: &str) -> Result<Channel> {
         let slug = check_segment("slug", slug)?;
@@ -83,11 +147,26 @@ impl Kick {
     async fn video_lists(&self, slug: &str) -> Result<(Value, Value)> {
         let slug = check_segment("slug", slug)?;
         let list = self.http.get(&format!("{KICK}/api/v2/channels/{slug}/videos"), &[], None).await?;
-        let Some(channel_id) = list.as_array().and_then(|items| items.iter().find_map(|v| u64_at(v, "/channel_id"))) else {
-            return Ok((Value::Null, list));
+        let listed = list.as_array().and_then(|items| items.iter().find_map(|v| u64_at(v, "/channel_id")));
+        let channel_id = match listed {
+            Some(id) => id,
+            // Your own may all be private, and only the signed-in list has those.
+            None if self.session().is_some() => self.channel_id(slug).await?,
+            None => return Ok((Value::Null, list)),
         };
-        let web = self.http.get(&format!("{WEB}/api/v1/channels/{channel_id}/videos"), &[], None).await?;
+        let web = self.get_as_me(&format!("{WEB}/api/v1/channels/{channel_id}/videos")).await?;
         Ok((web, list))
+    }
+
+    /// With your session, so Kick shows what only you may see; without it when Kick refuses the session.
+    async fn get_as_me(&self, url: &str) -> Result<Value> {
+        if let Some(token) = self.session() {
+            match self.http.get(url, &[], Some(&token)).await {
+                Err(e) if matches!(e.kind, ErrorKind::Unauthorized | ErrorKind::Blocked) => {}
+                answer => return answer,
+            }
+        }
+        self.http.get(url, &[], None).await
     }
 
     /// The running broadcast's recording so far. Not found when the streamer keeps none.
@@ -104,8 +183,97 @@ impl Kick {
     /// A finished broadcast's recording.
     pub async fn vod_source(&self, channel_id: u64, id: &str) -> Result<VodSource> {
         let id = check_segment("video id", id)?;
-        let v = self.http.get(&format!("{WEB}/api/v1/channels/{channel_id}/videos/{id}"), &[], None).await?;
+        let v = self.get_as_me(&format!("{WEB}/api/v1/channels/{channel_id}/videos/{id}")).await?;
         map_vod_source(at(&v, "/data"))
+    }
+
+    /// Changes who may watch a broadcast of yours, its title, or both.
+    pub async fn vod_set(&self, channel_id: u64, id: &str, title: Option<&str>, access: Option<&str>) -> Result<()> {
+        let url = vod_url(channel_id, id)?;
+        let body = vod_body(title, access)?;
+        self.crew_write(Method::PATCH, &url, Some(body)).await.map(drop)
+    }
+
+    pub async fn vod_delete(&self, channel_id: u64, id: &str) -> Result<()> {
+        self.crew_write(Method::DELETE, &vod_url(channel_id, id)?, None).await.map(drop)
+    }
+
+    pub async fn vod_pin(&self, channel_id: u64, id: &str, on: bool) -> Result<()> {
+        let method = if on { Method::POST } else { Method::DELETE };
+        self.crew_write(method, &format!("{}/pinned", vod_url(channel_id, id)?), None).await.map(drop)
+    }
+
+    pub async fn vod_pin_room(&self, channel_id: u64) -> Result<PinRoom> {
+        let token = self.require_session()?;
+        let v = self.http.get(&format!("{WEB}/api/v1/channels/{channel_id}/videos/pinned/settings"), &[], Some(&token)).await?;
+        Ok(map_pin_room(at(&v, "/data")))
+    }
+
+    /// For the channel's owner and moderators.
+    pub async fn clip_delete(&self, id: &str) -> Result<()> {
+        let id = check_segment("clip id", id)?;
+        self.crew_write(Method::DELETE, &format!("{WEB}/api/v1/clips/{id}"), None).await.map(drop)
+    }
+
+    /// All of a channel's clips, a page at a time. Kick drops hidden ones after cutting the page, so by date
+    /// whole pages come back empty: weeks of them at the start, which are jumped over, and some later on.
+    pub async fn clips_page(&self, slug: &str, sort: &str, cursor: Option<String>) -> Result<Page<Clip>> {
+        let slug = check_segment("slug", slug)?;
+        if !matches!(sort, "view" | "date") {
+            return Err(ApiError::invalid("sort must be view or date"));
+        }
+        if cursor.as_ref().is_some_and(|c| c.len() > 300) {
+            return Err(ApiError::invalid("invalid cursor"));
+        }
+        let url = format!("{KICK}/api/v2/channels/{slug}/clips");
+        let bearer = self.session();
+        let mut page = Page { items: Vec::new(), next_cursor: cursor };
+        let mut jumped = page.next_cursor.is_some() || sort == "view";
+        for _ in 0..CLIP_PAGES {
+            let mut query = vec![("sort", sort.to_owned()), ("time", "all".to_owned())];
+            query.extend(page.next_cursor.take().map(|c| ("cursor", c)));
+            let v = match self.http.get(&url, &query, bearer.as_deref()).await {
+                Ok(v) => v,
+                Err(e) if page.items.is_empty() => return Err(e),
+                // What was read so far stands.
+                Err(_) => break,
+            };
+            page.items.extend(at(&v, "/clips").as_array().into_iter().flatten().filter_map(map_clip));
+            page.next_cursor = clip_cursor(&v);
+            if page.items.is_empty() && page.next_cursor.is_some() && !jumped {
+                jumped = true;
+                match self.newest_clips(&url, bearer.as_deref()).await {
+                    Some(found) => page = found,
+                    None => break,
+                }
+            }
+            if page.items.len() >= CLIPS_ENOUGH || page.next_cursor.is_none() {
+                break;
+            }
+        }
+        Ok(page)
+    }
+
+    /// The newest clips Kick does show. Its cursor is a clip's id, which begins with the time, so any time will do:
+    /// the newest of the watched ones tells about where to look, and a few times after it are tried at once.
+    async fn newest_clips(&self, url: &str, bearer: Option<&str>) -> Option<Page<Clip>> {
+        let clips = |v: &Value| at(v, "/clips").as_array().into_iter().flatten().filter_map(map_clip).collect::<Vec<_>>();
+        let mut newest = None;
+        for time in ["month", "all"] {
+            let query = [("sort", "view".to_owned()), ("time", time.to_owned())];
+            let v = self.http.get(url, &query, bearer).await.ok()?;
+            newest = clips(&v).iter().filter_map(|c| parse_time(&c.created_at)).max();
+            if newest.is_some() {
+                break;
+            }
+        }
+        let from = newest?;
+        let read = |hours: i64| async move {
+            let query = [("sort", "date".to_owned()), ("time", "all".to_owned()), ("cursor", clip_cursor_at(from.timestamp_millis() + hours * 3_600_000 + 1000))];
+            self.http.get(url, &query, bearer).await.ok()
+        };
+        let (a, b, c, d) = tokio::join!(read(72), read(36), read(12), read(0));
+        [a, b, c, d].into_iter().flatten().map(|v| Page { items: clips(&v), next_cursor: clip_cursor(&v) }).find(|p| !p.items.is_empty())
     }
 
     pub async fn channel_clips(&self, slug: &str, sort: &str, time: &str) -> Result<Vec<Clip>> {
@@ -378,6 +546,7 @@ pub(crate) fn map_channel(v: &Value, settings: Option<&Value>, following: Option
         bio: str_at(v, "/user/bio").map(|b| tidy_text(&b)).unwrap_or_default(),
         socials: socials_of(at(v, "/user")),
         affiliate: bool_at(v, "/is_affiliate"),
+        subscriptions: bool_at(v, "/subscription_enabled"),
         recent_categories: at(v, "/recent_categories").as_array().into_iter().flatten().filter_map(category_ref_of).take(6).collect(),
         avatar: image_at(v, "/user/profile_pic").or_else(|| image_at(v, "/user/profilepic")),
         banner: image_at(v, "/banner_image"),
@@ -468,6 +637,9 @@ fn map_videos_where(web: &Value, v2: &Value, live: bool) -> Vec<Vod> {
                 views: u64_at(detail, "/video/views").or_else(|| u64_at(detail, "/views")).unwrap_or(0),
                 category,
                 thumbnail: image_at(v, "/thumbnail"),
+                access: map_access(v),
+                pinned: bool_at(v, "/is_pinned"),
+                expires_at: time_at(v, "/original_expires_at"),
             };
             Some((started.timestamp_millis(), vod))
         })
@@ -702,6 +874,44 @@ mod tests {
             {"id": "old", "title": "Done", "is_live": false, "duration": 60, "start_time": "2026-12-21T14:46:58Z"}]});
         let ids = |live| map_videos_where(&web, &Value::Null, live).into_iter().map(|v| v.id).collect::<Vec<_>>();
         assert_eq!((ids(true), ids(false)), (vec!["now".to_owned()], vec!["old".to_owned()]));
+    }
+
+    #[test]
+    fn a_broadcast_tells_who_may_watch_it() {
+        let web = json!({"data": [
+            {"id": "a", "status": "private", "is_pinned": true, "start_time": "2026-12-22T14:46:58Z", "original_expires_at": "2027-01-21T14:46:58Z"},
+            {"id": "b", "status": "subscriber_only", "start_time": "2026-12-21T14:46:58Z"},
+            {"id": "c", "status": "sub_only", "start_time": "2026-12-20T14:46:58Z"},
+            {"id": "d", "start_time": "2026-12-19T14:46:58Z"}]});
+        // v2 has none of them: all may be private.
+        let vods = map_videos(&web, &json!([]));
+        assert_eq!(vods.iter().map(|v| v.access).collect::<Vec<_>>(), [VodAccess::Private, VodAccess::Subscribers, VodAccess::Subscribers, VodAccess::Public]);
+        assert!(vods[0].pinned && !vods[1].pinned && vods[0].expires_at.is_some() && vods[1].expires_at.is_none());
+    }
+
+    #[test]
+    fn a_broadcast_changes_only_in_ways_kick_knows() {
+        assert_eq!(vod_body(None, Some("private")).unwrap(), json!({"status": "private"}));
+        assert_eq!(vod_body(Some(" Gece "), Some("subscribers")).unwrap(), json!({"title": "Gece", "status": "sub_only"}));
+        assert!(vod_body(Some(&"ş".repeat(100)), None).is_ok());
+        for (title, access) in [(None, None), (Some("  "), None), (None, Some("hidden"))] {
+            assert!(vod_body(title, access).is_err());
+        }
+        assert!(vod_body(Some(&"ş".repeat(101)), None).is_err());
+        assert!(vod_url(7, "../me").is_err());
+    }
+
+    #[test]
+    fn pins_and_clip_pages_have_an_end() {
+        let room = |v| { let r = map_pin_room(&v); (r.left, r.most) };
+        assert_eq!(room(json!({"remaining_pinned_allowance": 0, "max_pinned_allowance": 3})), (Some(0), Some(3)));
+        assert_eq!(room(json!({"is_unlimited_pinned_allowance": true, "remaining_pinned_allowance": 0})), (None, None));
+        assert_eq!(clip_cursor(&json!({"nextCursor": "{\"view\":0}"})).as_deref(), Some("{\"view\":0}"));
+        assert_eq!(clip_cursor(&json!({"nextCursor": {"view": 0}})).as_deref(), Some("{\"view\":0}"));
+        assert!(clip_cursor(&json!({"nextCursor": null})).is_none());
+        // clip_01M7QZ864DK0K76T3Q16X01S9B was made at 18:38:41.
+        let at = |s| clip_cursor_at(parse_time(s).unwrap().timestamp_millis());
+        assert!(at("2026-11-18T18:38:00Z").contains("clip_01M7QZ") && at("2026-11-18T18:38:00Z") < at("2026-11-18T18:39:00Z"));
     }
 
     #[test]

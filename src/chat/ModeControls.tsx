@@ -7,32 +7,41 @@ import { Segmented, Switch } from "../ui/form";
 
 type Mode = Parameters<typeof api.chatMode>[1];
 
-const SLOW = [3, 5, 10, 30, 60];
-const FOLLOW = [0, 10, 60, 1440, 10080];
-const followLabel = (m: number) =>
+export const SLOW = [3, 5, 10, 30, 60];
+export const FOLLOW = [0, 10, 60, 1440, 10080];
+export const followLabel = (m: number) =>
   m === 0 ? t("Any", "Hepsi") : m % 1440 === 0 ? t(`${m / 1440} d`, `${m / 1440} gün`) : m % 60 === 0 ? t(`${m / 60} h`, `${m / 60} sa`) : t(`${m} min`, `${m} dk`);
 /** Keeps a length set elsewhere (like 7 s) visible among the presets. */
-const withCurrent = (presets: number[], now: number | null) =>
+export const withCurrent = (presets: number[], now: number | null) =>
   now === null || presets.includes(now) ? presets : [...presets, now].sort((a, b) => a - b);
 
-/** Moderators' switches. They follow what Kick reports, never a guess. */
-export function ModeControls() {
-  const channelId = useChat((s) => s.target?.channelId);
-  const modes = useChat((s) => s.modes);
+/** Changes the chat's rules one at a time. They follow what Kick reports, never a guess. */
+export function useModeChange(channelId: number | undefined) {
   const [busy, setBusy] = useState(false);
-  if (!channelId || !modes) return null;
-
-  const change = async (mode: Mode, on: boolean, value: number | null = null) => {
-    if (busy) return;
+  /** False if Kick refused one; those before it stand. */
+  const run = async (steps: readonly { mode: Mode; on: boolean; value: number | null }[]) => {
+    if (busy || !channelId) return false;
     setBusy(true);
     try {
-      applyModes(channelId, await api.chatMode(channelId, mode, on, value));
+      for (const { mode, on, value } of steps) applyModes(channelId, await api.chatMode(channelId, mode, on, value));
+      return true;
     } catch (e) {
       handleSessionError(e, t("Couldn't change the chat mode", "Sohbet modu değiştirilemedi"));
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  const change = (mode: Mode, on: boolean, value: number | null = null) => run([{ mode, on, value }]);
+  return { busy, change, run };
+}
+
+/** Moderators' switches. */
+export function ModeControls() {
+  const channelId = useChat((s) => s.target?.channelId);
+  const modes = useChat((s) => s.modes);
+  const { busy, change } = useModeChange(channelId);
+  if (!channelId || !modes) return null;
   const row = (label: string, on: boolean, toggle: (on: boolean) => void) => (
     <div className="mode-row">
       <span>{label}</span>

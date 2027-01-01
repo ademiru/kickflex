@@ -7,14 +7,17 @@ import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { VideoSurface } from "../shell/VideoSurface";
 import { RoomContext, useRooms, type Room } from "../state/chat";
-import { carry, setDeck, sizeDeck, slide, startCarry, togglePanel, useDeck } from "../state/deck";
-import { even, has, PANELS, PRESETS, rects, resize, type Deck as Layout, type PanelId, type Rect } from "../state/deckLayout";
+import { applyTemplate, autoDeck, carry, dropDeck, keepDeck, renameDeck, setDeck, sizeDeck, slide, startCarry, togglePanel, useDeck, watch } from "../state/deck";
+import { DECK_NAME_MAX, DECKS_MAX, even, has, PANELS, PRESETS, rects, resize, sameDeck, type Deck as Layout, type PanelId, type Rect } from "../state/deckLayout";
 import { playLive, setPodcast, usePlayer } from "../state/player";
 import { prefs, usePref } from "../state/prefs";
 import { Button, IconButton } from "../ui/common";
 import { Switch } from "../ui/form";
 import { Icon, type IconName } from "../ui/Icon";
+import { openMenu } from "../ui/Menu";
 import { Popover } from "../ui/Popover";
+import { useStanding } from "./role";
+import { ControlPanel } from "./ControlPanel";
 import { ChatPanel } from "./ChatPanel";
 import { Log, Moderation, People, Stats } from "./ChatTools";
 import { EventsPanel } from "./EventStrip";
@@ -26,6 +29,7 @@ import "./deck.css";
 
 const INFO: Record<PanelId, { name: string; icon: IconName; about: string }> = {
   chat: { name: t("Chat", "Sohbet"), icon: "chat", about: t("Always open", "Her zaman açık") },
+  control: { name: t("Controls", "Kumanda"), icon: "sliders", about: t("Polls, chat rules, rewards, bans, goals and raids", "Anket, sohbet kuralları, ödüller, yasaklar, hedefler ve raid") },
   songs: { name: t("Song requests", "Şarkı istekleri"), icon: "music", about: t("Music links, !sr and song rewards", "Müzik bağlantıları, !istek ve şarkı ödülleri") },
   rewards: { name: t("Reward requests", "Ödül talepleri"), icon: "gift", about: t("Accept or reject channel-point rewards", "Kanal puanı ödüllerini onayla ya da reddet") },
   links: { name: t("Links", "Bağlantılar"), icon: "link", about: t("Every link shared in chat", "Sohbette paylaşılan tüm bağlantılar") },
@@ -39,8 +43,8 @@ const INFO: Record<PanelId, { name: string; icon: IconName; about: string }> = {
 
 const LAYOUTS: { name: string; deck: Layout }[] = [
   { name: t("Streamer", "Yayıncı"), deck: PRESETS.streamer },
-  { name: t("Full desk", "Tam masa"), deck: PRESETS.full },
   { name: t("Moderator", "Moderatör"), deck: PRESETS.moderator },
+  { name: t("Full desk", "Tam masa"), deck: PRESETS.full },
   { name: t("Chat only", "Yalnız sohbet"), deck: PRESETS.chat },
 ];
 
@@ -49,9 +53,64 @@ function Miniature({ deck }: { deck: Layout }) {
   return (
     <span className="deck-mini" aria-hidden="true">
       {deck.map((c, i) => (
-        <span key={i} style={{ flexGrow: c.w }}>{c.panels.map((p) => <i key={p.id} data-chat={p.id === "chat" ? "" : undefined} style={{ flexGrow: p.h }} />)}</span>
+        <span key={i} style={{ flexGrow: c.w }}>{c.panels.map((p) => <i key={p.id} data-panel={p.id === "chat" || p.id === "video" ? p.id : undefined} style={{ flexGrow: p.h }} />)}</span>
       ))}
     </span>
+  );
+}
+
+function NameDeck({ start, label, onName, onClose }: { start: string; label: string; onName: (name: string) => boolean; onClose: () => void }) {
+  const [name, setName] = useState(start);
+  const [wrong, setWrong] = useState(false);
+  return (
+    <form className="deck-name" onSubmit={(e) => {
+      e.preventDefault();
+      if (onName(name)) onClose();
+      else setWrong(true);
+    }}>
+      <input autoFocus value={name} maxLength={DECK_NAME_MAX} placeholder={t("Template name", "Şablon adı")} aria-label={t("Template name", "Şablon adı")} aria-invalid={wrong} spellCheck={false} autoComplete="off"
+        onFocus={(e) => e.currentTarget.select()} onChange={(e) => { setName(e.target.value); setWrong(false); }}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+        }} />
+      <Button type="submit" variant="primary" disabled={!name.trim()}>{label}</Button>
+      <Button onClick={onClose}>{t("Cancel", "Vazgeç")}</Button>
+      {wrong && <p role="alert">{t("This name is already in use.", "Bu ad zaten kullanılıyor.")}</p>}
+    </form>
+  );
+}
+
+/** Ready layouts and your own, the one in use marked. */
+function Templates() {
+  const deck = useDeck();
+  const own = usePref("decks");
+  const [naming, setNaming] = useState<{ rename: string | null } | null>(null);
+  const mine = own.some((l) => sameDeck(l.deck, deck));
+  const tile = (l: { name: string; deck: Layout }, on: boolean) => (
+    <button type="button" aria-pressed={on} onClick={() => applyTemplate(l.deck)}><Miniature deck={l.deck} /><span>{l.name}</span></button>
+  );
+  return (
+    <>
+      <h3>{t("Templates", "Şablonlar")}</h3>
+      <ul className="deck-layouts">
+        {LAYOUTS.map((l) => <li key={l.name}>{tile(l, !mine && sameDeck(l.deck, deck))}</li>)}
+        {own.map((l) => (
+          <li key={`own:${l.name}`}>{tile(l, sameDeck(l.deck, deck))}
+            <IconButton variant="glyph" icon="more" tip={t(`Options for ${l.name}`, `${l.name} seçenekleri`)} onClick={(e) => openMenu(e.currentTarget, [
+              { label: t("Save the current layout here", "Şu anki düzeni buna kaydet"), icon: "check", disabled: sameDeck(l.deck, deck), onSelect: () => void keepDeck(l.name) },
+              { label: t("Rename", "Yeniden adlandır"), icon: "pencil", onSelect: () => setNaming({ rename: l.name }) },
+              { label: t("Delete", "Sil"), icon: "trash", danger: true, onSelect: () => dropDeck(l.name) },
+            ])} />
+          </li>
+        ))}
+      </ul>
+      {naming ? <NameDeck key={naming.rename} start={naming.rename ?? ""} label={t("Save", "Kaydet")} onClose={() => setNaming(null)}
+        onName={(name) => naming.rename !== null ? renameDeck(naming.rename, name) : !prefs.get().decks.some((d) => d.name === name.trim()) && keepDeck(name)} />
+        : own.length < DECKS_MAX && <button type="button" className="deck-save" onClick={() => setNaming({ rename: null })}><Icon name="plus" size={16} />{t("Save this layout as my template", "Bu düzeni şablonum olarak kaydet")}</button>}
+    </>
   );
 }
 
@@ -59,12 +118,9 @@ function PanelPicker({ anchor, onClose }: { anchor: HTMLElement; onClose: () => 
   const deck = useDeck();
   return (
     <Popover anchor={anchor} onClose={onClose} side="bottom" className="deck-picker" label={t("Panels", "Paneller")}>
-      <div className="deck-layouts">
-        {LAYOUTS.map((l) => (
-          <button key={l.name} type="button" onClick={() => setDeck(l.deck)}><Miniature deck={l.deck} />{l.name}</button>
-        ))}
-      </div>
-      <ul>
+      <Templates />
+      <h3>{t("Panels", "Paneller")}</h3>
+      <ul className="deck-panels">
         {PANELS.filter((id) => id !== "chat").map((id) => (
           <li key={id}>
             <Icon name={INFO[id].icon} size={16} />
@@ -80,13 +136,15 @@ function PanelPicker({ anchor, onClose }: { anchor: HTMLElement; onClose: () => 
 
 /** Which panels are open; sits in streamer mode's bar. */
 export function PanelsButton() {
+  const deck = useDeck();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   return (
     <>
-      <button ref={button} type="button" className="btn btn-secondary" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="multi" size={15} />{t("Panels", "Paneller")}
+      <Button icon="sliders" aria-pressed={has(deck, "control")} onClick={() => togglePanel("control")}><span>{INFO.control.name}</span></Button>
+      <button ref={button} type="button" className="btn btn-secondary" aria-label={t("Panels", "Paneller")} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="multi" size={15} /><span>{t("Panels", "Paneller")}</span>
       </button>
       {open && button.current && <PanelPicker anchor={button.current} onClose={close} />}
     </>
@@ -97,6 +155,11 @@ function Video({ slug }: { slug: string }) {
   const { data: ch } = useQuery<Channel>(`channel:${slug}`, () => api.channelGet(slug), 60_000);
   const playing = usePlayer((s) => s.source?.channel.slug === slug);
   const podcast = usePref("podcast");
+  useEffect(() => {
+    if (!ch || !watch.due) return;
+    watch.due = false;
+    if (ch.live && !playing) playLive(ch);
+  }, [ch, playing]);
   if (playing && podcast) return <div className="deck-idle"><Button icon="film" onClick={() => setPodcast(false)}>{t("Show the picture", "Görüntüyü aç")}</Button></div>;
   if (playing) return <VideoSurface slot="stage" className="deck-video" />;
   return (
@@ -114,6 +177,7 @@ function Count({ room, song }: { room: Room; song: boolean }) {
 
 function Body({ id, slug, room }: { id: Exclude<PanelId, "chat">; slug: string; room: Room }): ReactNode {
   switch (id) {
+    case "control": return <ControlPanel room={room} slug={slug} />;
     case "songs": return <RequestList room={room} slug={slug} song />;
     case "rewards": return <Redemptions slug={slug} />;
     case "links": return <RequestList room={room} slug={slug} song={false} />;
@@ -245,6 +309,10 @@ export function Deck() {
   useSlide(area, [...panels].map(([id, r]) => `${id}:${r.x}:${r.y}:${r.w}:${r.h}`).join());
   // From here on this channel's queue and events are kept on disk.
   useEffect(() => room.keep(), [room, slug]);
+  const channelId = useStore(room.chat, (s) => s.target?.channelId);
+  const standing = useStanding(channelId && slug ? { id: channelId, slug } : null).data;
+  const role = standing?.broadcaster ? "streamer" : standing?.moderator ? "moderator" : null;
+  useEffect(() => { if (role) autoDeck(role); }, [role]);
   return (
     <RoomContext.Provider value={room}>
       <main ref={area} className="deck">

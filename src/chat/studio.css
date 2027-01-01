@@ -27,9 +27,6 @@
 
 /* ---------------------------------------------------------------- stream info */
 
-.onair-edit { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: var(--r8); background: var(--s2); color: var(--t2); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.onair-edit:is(:hover, [aria-expanded="true"]) { background: var(--s3); color: var(--t1); }
-@media (max-width: 1300px) { .onair-edit { width: 36px; padding: 0; justify-content: center; } .onair-edit span { display: none; } }
 
 .popover.stream-info { width: 380px; max-height: calc(100vh - 72px); }
 .stream-info > header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 6px 16px; }

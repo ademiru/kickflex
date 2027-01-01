@@ -2,7 +2,8 @@ import { version } from "../../package.json";
 import { arranged } from "../lib/arrange";
 import { createStore, useStore } from "../lib/store";
 import { arrayOf, isBool, isNum, isStr, load, persist, save } from "../lib/storage";
-import { isDeck, PRESETS, type Deck } from "./deckLayout";
+import { isDeck, isSavedDecks, PRESETS, type Deck, type SavedDeck } from "./deckLayout";
+import { isGoal, type Goal } from "./audience";
 import type { LatencyMode } from "../player/liveSync";
 
 export type PinSort = "added" | "live" | "name" | "manual";
@@ -116,8 +117,9 @@ export const CHAT_DEFAULTS = {
   chatStripes: false,
   streamerCards: false,
   streamerFont: 18,
-  /** Seconds an event floats across the streamer strip. */
+  /** Seconds a new event stays lit in the streamer strip. */
   streamerEventTime: 20,
+  streamerHideViewers: false,
   songLimit: 0,
   chatDeleted: "label" as DeletedStyle,
   chatNotices: true,
@@ -245,7 +247,12 @@ export const prefs = createStore({
   streamerFont: load("streamerFont", CHAT_DEFAULTS.streamerFont, between(14, 30)),
   /** Panels of streamer mode and where they are. */
   deck: load<Deck>("deck", PRESETS.streamer, isDeck),
+  /** The layout follows your role in the channel until you arrange one yourself. Whoever already did keeps theirs. */
+  deckAuto: load("deckAuto", localStorage.getItem("kicik.deck") === null, isBool),
+  decks: load<SavedDeck[]>("decks", [], isSavedDecks),
   streamerEventTime: load("streamerEventTime", CHAT_DEFAULTS.streamerEventTime, between(5, 60)),
+  streamerHideViewers: load("streamerHideViewers", CHAT_DEFAULTS.streamerHideViewers, isBool),
+  streamerGoal: load<Goal | null>("streamerGoal", null, isGoal),
   /** Songs one viewer may have waiting in streamer mode; 0 is no limit. */
   songLimit: load("songLimit", CHAT_DEFAULTS.songLimit, between(0, 10)),
   chatDeleted: load("chatDeleted", CHAT_DEFAULTS.chatDeleted, oneOf<DeletedStyle>("label", "dim", "hide")),

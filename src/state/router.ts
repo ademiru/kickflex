@@ -16,7 +16,9 @@ export type Route =
   /** Watching it. */
   | { name: "channel"; slug: string }
   /** Its own page: cover, about, broadcasts and clips. */
-  | { name: "profile"; slug: string };
+  | { name: "profile"; slug: string; part?: Part };
+
+export type Part = "home" | "about" | "videos" | "clips";
 
 type Entry = { route: Route; key: number; scroll: number };
 /** A tab keeps its own pages, as in a browser. */

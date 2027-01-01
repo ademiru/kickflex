@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { api } from "../api/commands";
-import type { Channel, Vod } from "../api/types";
+import type { Channel, Clip, Vod } from "../api/types";
 import { fmtAgo, fmtClock, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery, type Query } from "../lib/query";
@@ -10,16 +10,16 @@ import { library } from "../state/library";
 import { useSlot } from "../shell/VideoSurface";
 import { playClip, playLive, playVod, toggleMute, togglePlay, usePlayer, type Source } from "../state/player";
 import { prefs, usePref } from "../state/prefs";
-import { navigate } from "../state/router";
+import { navigate, type Part } from "../state/router";
 import { VodTile } from "../ui/cards";
 import { Avatar, Carousel, ErrorState, Img, Skel, useNow, Verified } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { LivePreview } from "../ui/LivePreview";
 import { Clips, HeaderActions, Similar, useChannel, Videos } from "./Channel";
+import { ClipGrid } from "./ClipGrid";
 import { ChannelAbout, SOCIAL } from "./ChannelAbout";
 import { Page } from "./shared";
 
-type Part = "home" | "about" | "videos" | "clips";
 const PARTS: [Part, string][] = [
   ["home", t("Home", "Ana sayfa")],
   ["about", t("About", "Hakkında")],
@@ -133,13 +133,13 @@ function Hub({ ch, videos, onPlay, onPart }: { ch: Channel; videos: Query<Vod[]>
 }
 
 /** The channel itself, as on Kick: its cover, who it is, what it has. A stream that is playing goes on beside it. */
-export function ChannelHome({ slug }: { slug: string }) {
+export function ChannelHome({ slug, open = "home" }: { slug: string; open?: Part }) {
   const q = useChannel(slug);
   const ch = q.data;
   const videos = useQuery<Vod[]>(`videos:${slug}`, () => api.channelVideos(slug), 2 * 60_000);
   const source = usePlayer((s) => (s.source?.channel.slug === slug ? s.source : null));
   const now = useNow();
-  const [part, setPart] = useState<Part>("home");
+  const [part, setPart] = useState<Part>(open);
   if (q.error && !ch) return <Page><ErrorState error={q.error} onRetry={q.reload} /></Page>;
   if (!ch) {
     return (
@@ -154,6 +154,7 @@ export function ChannelHome({ slug }: { slug: string }) {
   const watch = () => navigate({ name: "channel", slug });
   const all = part === "home";
   const play = (v: Vod) => { void playVod(ch, v); watch(); };
+  const clip = (c: Clip) => { void playClip(ch, c); watch(); };
   return (
     <article className="page home-page">
       {ch.live ? <OnAir ch={ch} live={ch.live} source={source} onOpen={watch} />
@@ -175,8 +176,9 @@ export function ChannelHome({ slug }: { slug: string }) {
       <div className="home-body" key={part}>
         {all && <Hub ch={ch} videos={videos} onPlay={play} onPart={setPart} />}
         {part === "about" && <ChannelAbout ch={ch} bare />}
-        {part === "videos" && <Videos videos={videos} onPlay={play} />}
-        {(all || part === "clips") && <Clips ch={ch} onPlay={(c) => { void playClip(ch, c); watch(); }} />}
+        {part === "videos" && <Videos ch={ch} videos={videos} onPlay={play} whole />}
+        {all && <Clips ch={ch} onPlay={clip} />}
+        {part === "clips" && <ClipGrid ch={ch} onPlay={clip} />}
         {all && <Similar ch={ch} categorySlug={ch.live?.category?.slug ?? ch.recentCategories[0]?.slug ?? null} />}
         {part === "videos" && videos.data?.length === 0 && <p className="home-none">{t("No past broadcasts.", "Geçmiş yayın yok.")}</p>}
       </div>

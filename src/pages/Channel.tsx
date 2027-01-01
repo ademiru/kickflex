@@ -30,6 +30,7 @@ import { ClipTile, LiveTile, OnAirSign, VodTile } from "../ui/cards";
 import { Avatar, Button, Carousel, ErrorState, IconButton, Img, Section, Skel, Verified, useNow } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
+import { useVodMenu } from "../ui/OwnMore";
 import { ChannelAbout } from "./ChannelAbout";
 import { Page, TileSkeletons, useFollowing } from "./shared";
 
@@ -75,8 +76,16 @@ function Stage({ ch, source, latest }: WatchProps) {
   );
 }
 
-export function Videos({ videos, onPlay }: { videos: Query<Vod[]>; onPlay: (v: Vod) => void }) {
-  const [all, setAll] = useState(false);
+/** Your own, with everything Kick lets you do to it. */
+function OwnVod({ ch, vod, ...tile }: { ch: Ch; vod: Vod } & Omit<Parameters<typeof VodTile>[0], "vod" | "onMore">) {
+  const menu = useVodMenu(ch, vod);
+  return <><VodTile vod={vod} {...tile} onMore={(from) => openMenu(from, menu.items(from), { align: "end" })} />{menu.box}</>;
+}
+
+/** `whole`: a page of its own, so nothing is held back. */
+export function Videos({ ch, videos, onPlay, whole }: { ch: Ch; videos: Query<Vod[]>; onPlay: (v: Vod) => void; whole?: boolean }) {
+  const own = useMe()?.slug === ch.slug;
+  const [all, setAll] = useState(!!whole);
   const current = usePlayer((s) => (s.source?.kind === "vod" ? s.source.vod.id : null));
   const progress = useStore(library, (s) => s.progress);
   if (videos.data && videos.data.length === 0) return null;
@@ -86,7 +95,7 @@ export function Videos({ videos, onPlay }: { videos: Query<Vod[]>; onPlay: (v: V
     <Section
       title={t("Past broadcasts", "Geçmiş yayınlar")}
       right={
-        list.length > 8 && (
+        !whole && list.length > 8 && (
           <Button variant="quiet" onClick={() => setAll(!all)}>
             {all ? t("Show less", "Daha az göster") : t(`Show all (${list.length})`, `Tümünü göster (${list.length})`)}
           </Button>
@@ -99,15 +108,8 @@ export function Videos({ videos, onPlay }: { videos: Query<Vod[]>; onPlay: (v: V
         <div className="grid grid-video">
           {videos.loading ? <TileSkeletons n={4} /> : shown.map((v) => {
             const p = progress[v.id];
-            return (
-              <VodTile
-                key={v.id}
-                vod={v}
-                current={current === v.id}
-                progress={p && p.t > 10 && p.t < p.d - 30 ? p.t / p.d : null}
-                onPlay={() => onPlay(v)}
-              />
-            );
+            const tile = { vod: v, current: current === v.id, progress: p && p.t > 10 && p.t < p.d - 30 ? p.t / p.d : null, onPlay: () => onPlay(v) };
+            return own ? <OwnVod key={v.id} ch={ch} {...tile} /> : <VodTile key={v.id} {...tile} />;
           })}
         </div>
       )}
@@ -434,7 +436,7 @@ export function ChannelPage({ slug }: { slug: string }) {
       <div className="watch-library">
         {me && shelf === slug && <RewardsShelf channel={ch} onClose={() => setShelf(null)} />}
         <ChannelAbout ch={ch} />
-        <Videos videos={videos} onPlay={(v) => { void playVod(ch, v); scrollToTop(); }} />
+        <Videos ch={ch} videos={videos} onPlay={(v) => { void playVod(ch, v); scrollToTop(); }} />
         <Clips ch={ch} onPlay={(c) => { void playClip(ch, c); scrollToTop(); }} />
         <Similar ch={ch} categorySlug={categorySlug} />
       </div>

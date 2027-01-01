@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { api } from "../api/commands";
-import { fmtInt } from "../lib/format";
+import { fmtInt, fmtSpan } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { openUser } from "../shell/panels";
@@ -8,21 +8,20 @@ import { signIn, useMe } from "../state/auth";
 import { useRooms, type Room } from "../state/chat";
 import type { StreamEvent } from "../state/chatEvents";
 import { prefs, usePref } from "../state/prefs";
-import { EmptyState } from "../ui/common";
+import { EmptyState, useNow } from "../ui/common";
 import { Segmented } from "../ui/form";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
-import { ACTIVITY_ICON, activityText, someone, withoutEmoteCodes } from "./activity";
+import { activityText, someone, withoutEmoteCodes } from "./activity";
 import { useStanding } from "./role";
 import "./eventStrip.css";
 import { EventCard } from "./EventCard";
+import { GoalMeter } from "./StreamGoal";
 
-const hm = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 const hms = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const title = t("Channel events", "Kanal etkinlikleri");
-/** A flood of gifts must not pile up; the panel has them all. */
-const MAX_AFLOAT = 30;
-const GAP = 40;
+/** More than the widest window holds; the list has them all. */
+const MAX_SHOWN = 24;
 const COUNT_EVERY = 20_000;
 
 type Kind = StreamEvent["a"]["kind"];
@@ -33,6 +32,9 @@ const FILTERS: { label: string; kinds: Kind[] | null }[] = [
   { label: "KICKs", kinds: ["kicks"] },
   { label: t("Raids", "Baskın"), kinds: ["raid"] },
 ];
+
+/** Where each kind is in FILTERS. */
+export const FILTER = { follows: 1, subs: 2, kicks: 3, raids: 4 };
 
 const isCount = ({ a }: StreamEvent) => a.kind === "follow" && !a.user;
 const countText = ({ a }: StreamEvent) => {
@@ -68,91 +70,144 @@ function useFollowerCount(room: Room) {
       window.clearTimeout(timer);
     };
   }, [room, slug, staff]);
-  return staff;
 }
 
-/** Everything afloat keeps its distance, so a queue waiting off the edge speeds all of them up. */
-function pace(lane: Element) {
-  const last = lane.lastElementChild;
-  const behind = last ? (last.getBoundingClientRect().right - lane.getBoundingClientRect().left) / lane.clientWidth : 1;
-  for (const a of lane.getAnimations({ subtree: true })) a.playbackRate = Math.min(3, Math.max(1, behind));
-}
+/** The event's picture, the same one its card carries. */
+export const Sprite = ({ fresh }: { fresh?: boolean }) => <span className="event-sprite" data-fresh={fresh ? "" : undefined} aria-hidden="true" />;
 
-/** Appears at the right edge, drifts to the left and is gone after the chosen time. */
-function Floating({ event, onDone }: { event: StreamEvent; onDone: (id: string) => void }) {
-  const ref = useRef<HTMLSpanElement>(null);
+/** The newest comes in at the left and the rest make room for it. */
+function useArrival(lane: RefObject<HTMLDivElement | null>, newest: string | undefined) {
+  const was = useRef(newest);
   useLayoutEffect(() => {
-    const el = ref.current!;
-    const lane = el.parentElement!;
-    const time = prefs.get().streamerEventTime * 1000;
-    const width = el.offsetWidth;
-    const before = el.previousElementSibling;
-    const tail = before ? before.getBoundingClientRect().right - lane.getBoundingClientRect().left + GAP : 0;
-    const from = Math.max(lane.clientWidth - width, tail);
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const drift = el.animate(
-      still ? [{ opacity: 1 }, { opacity: 1 }] : [{ transform: `translateX(${from}px)` }, { transform: `translateX(${-width}px)` }],
-      { duration: still ? time : (time * (from + width)) / Math.max(1, lane.clientWidth), fill: "both" },
-    );
-    drift.onfinish = () => onDone(event.id);
-    if (!still) pace(lane);
-    if (lane.matches(":hover")) drift.pause();
-    return () => drift.cancel();
-  }, [event, onDone]);
-  return <span ref={ref} className="event-item" data-kind={event.a.kind}><Told event={event} /></span>;
+    if (was.current === newest) return;
+    was.current = newest;
+    const first = lane.current?.firstElementChild?.firstElementChild as HTMLElement | null | undefined;
+    if (!newest || !first || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    lane.current!.animate([{ transform: `translateX(${-first.offsetWidth - 6}px)` }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+  }, [lane, newest]);
 }
 
-function Told({ event: e }: { event: StreamEvent }) {
+/** Pixels a second: slow enough to read a name in passing. */
+const FLOW = 36;
+/** The newest stand still this long before the rest are brought past. */
+const REST = 6000;
+const FLOW_GAP = 28;
+
+/**
+ * When more happened than fits, the line moves by itself until every event has passed, and begins again at the newest.
+ * It waits under the pointer and while it has the focus; the wheel moves it by hand. True while it is too long.
+ */
+function useFlow(peek: RefObject<HTMLDivElement | null>, lane: RefObject<HTMLDivElement | null>, newest: string | undefined) {
+  const [long, setLong] = useState(false);
+  const [width, setWidth] = useState(0);
+  const started = useRef<{ newest: string | undefined; move: Animation } | null>(null);
+  useLayoutEffect(() => {
+    const box = peek.current;
+    const line = lane.current?.firstElementChild as HTMLElement | null | undefined;
+    if (!box || !line) return setLong(false);
+    const measure = () => {
+      setWidth(line.offsetWidth);
+      setLong(line.offsetWidth > box.clientWidth);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(box);
+    watch.observe(line);
+    return () => watch.disconnect();
+  }, [peek, lane, newest === undefined]);
+  useLayoutEffect(() => {
+    const box = peek.current;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!long || !box || !lane.current || still) return;
+    const way = width + FLOW_GAP;
+    const time = (way / FLOW) * 1000;
+    const options = { duration: time, delay: REST, iterations: Infinity };
+    const move = lane.current.animate([{ transform: "none" }, { transform: `translateX(${-way}px)` }], options);
+    const fade = box.animate([{ "--gone": "0px" }, { "--gone": "24px" }] as Keyframe[], { duration: 400, delay: REST, fill: "both" });
+    // Only its length changed: it goes on from where it was.
+    const was = started.current;
+    if (was && was.newest === newest) move.currentTime = fade.currentTime = was.move.currentTime;
+    started.current = { newest, move };
+    const hold = () => box.matches(":hover, :focus-within") ? (move.pause(), fade.pause()) : (move.play(), fade.play());
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const at = Math.max(0, Number(move.currentTime ?? 0) - REST) + ((e.deltaY + e.deltaX) / FLOW) * 1000;
+      move.currentTime = REST + (((at % time) + time) % time);
+      fade.currentTime = REST + 400;
+    };
+    hold();
+    const events = ["pointerenter", "pointerleave", "focusin", "focusout"];
+    // The focus has moved on only after focusout.
+    const later = () => queueMicrotask(hold);
+    events.forEach((name) => box.addEventListener(name, later));
+    box.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      events.forEach((name) => box.removeEventListener(name, later));
+      box.removeEventListener("wheel", wheel);
+      const at = move.currentTime;
+      move.cancel();
+      fade.cancel();
+      // Kept for the next one: a cancelled animation forgets its time.
+      started.current = { newest, move: { currentTime: at } as Animation };
+    };
+  }, [peek, lane, long, width, newest]);
+  return long;
+}
+
+/** One event. It stays lit for the chosen time, then rests until newer ones push it out. */
+function Chip({ event: e, now, slug, onList, again }: { event: StreamEvent; now: number; slug: string; onList: () => void; again?: boolean }) {
+  const { user } = e.a;
+  const age = (Date.now() - e.at) / 1000;
   return (
-    <>
-      <Icon name={ACTIVITY_ICON[e.a.kind]} size={14} />
-      {isCount(e) ? <b>{countText(e)}</b> : <><b>{e.a.user ?? someone}</b> <span>{activityText(e.a)}</span></>}
-    </>
+    <button type="button" className="event-chip" tabIndex={again ? -1 : undefined} data-loot={e.a.kind} style={{ "--age": `${-Math.max(0, age)}s` } as CSSProperties} data-tip={hms.format(e.at)} data-tip-side="bottom"
+      onClick={(ev) => user ? openUser(ev.currentTarget, user, slug) : onList()}>
+      <Sprite fresh={age < 3 && !again} />
+      {isCount(e) ? <b>{countText(e)}</b> : <><b dir="auto">{user ?? someone}</b><span>{activityText(e.a)}</span></>}
+      <time className="tnum">{now - e.at < 60_000 ? t("now", "şimdi") : fmtSpan(now - e.at)}</time>
+    </button>
   );
 }
 
 export function EventStrip() {
   const [room] = useRooms();
   const entries = useStore(room.events, (s) => s.entries);
-  const bar = useRef<HTMLButtonElement>(null);
+  const slug = useStore(room.chat, (s) => s.target?.slug) ?? "";
+  const seconds = usePref("streamerEventTime");
+  const now = useNow();
+  useFollowerCount(room);
+  const list = useRef<HTMLButtonElement>(null);
+  const lane = useRef<HTMLDivElement>(null);
+  const peek = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const staff = useFollowerCount(room);
-  const [afloat, setAfloat] = useState<StreamEvent[]>([]);
-  const lane = useRef<HTMLSpanElement>(null);
-  const slug = useStore(room.chat, (s) => s.target?.slug);
-  useEffect(() => {
-    setAfloat([]);
-    return room.onEvent((e) => setAfloat((list) => list.length < MAX_AFLOAT ? [...list, e] : list));
-  }, [room, slug]);
-  const sunk = useCallback((id: string) => setAfloat((list) => list.filter((e) => e.id !== id)), []);
-  useLayoutEffect(() => {
-    if (lane.current) pace(lane.current);
-  }, [afloat]);
-  const hold = (paused: boolean) => lane.current?.getAnimations({ subtree: true }).forEach((a) => paused ? a.pause() : a.play());
-  const last = entries[0];
+  // A merged rise in followers keeps its id but is news again.
+  const key = (e: StreamEvent) => `${e.id}:${e.at}`;
+  const newest = entries[0] && key(entries[0]);
+  const long = useFlow(peek, lane, newest);
+  useArrival(lane, newest);
+  const line = (again: boolean) => entries.slice(0, MAX_SHOWN).map((e) => <Chip key={key(e)} event={e} now={now} slug={slug} again={again} onList={() => setOpen(true)} />);
   return (
-    <>
-      <button ref={bar} type="button" className="event-strip" aria-haspopup="dialog" aria-expanded={open}
-        aria-label={`${title} · ${entries.length}`} onClick={() => setOpen(!open)}
-        onPointerEnter={() => hold(true)} onPointerLeave={() => hold(false)}>
-        <Icon name="bell" size={16} />
-        <span className="event-peek">
-          <span ref={lane} className="event-lane">{afloat.map((e) => <Floating key={e.id} event={e} onDone={sunk} />)}</span>
-          {!afloat.length && (last ? (
-            <span className="event-last" data-kind={last.a.kind}>{t("Latest", "Son")} <Told event={last} /><time className="tnum">{hm.format(last.at)}</time></span>
-          ) : (
-            <span className="event-none">{t("New follows, subs, gifts, KICKs and raids appear here", "Yeni takip, abonelik, hediye, KICKs ve baskınlar burada görünür")}</span>
-          ))}
-        </span>
-        <Icon name="chevronDown" size={13} />
-      </button>
-      {open && bar.current && (
-        <Popover anchor={bar.current} onClose={close} side="bottom" className="event-pop" label={title}>
-          <EventList entries={entries} slug={slug ?? ""} staff={staff} />
-        </Popover>
-      )}
-    </>
+    <section className="event-strip" aria-label={title} style={{ "--lit": `${seconds}s` } as CSSProperties}>
+      <button ref={list} type="button" className="event-all" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title} · ${entries.length}`}
+        data-tip={title} data-tip-side="bottom" onClick={() => setOpen(!open)}><Icon name="bell" size={16} />{entries.length > 0 && <b className="tnum">{entries.length}</b>}</button>
+      <div ref={peek} className="event-peek" data-long={long ? "" : undefined}>
+        {entries.length ? <div ref={lane} className="event-lane"><div>{line(false)}</div>{long && <div aria-hidden="true">{line(true)}</div>}</div>
+          : <p>{t("Nothing yet. Follows, subs, gifts, KICKs and raids line up here.", "Henüz bir şey yok. Takip, abonelik, hediye, KICKs ve baskınlar buraya dizilir.")}</p>}
+      </div>
+      <GoalMeter room={room} />
+      {open && list.current && <EventsPopover room={room} anchor={list.current} onClose={close} />}
+    </section>
+  );
+}
+
+/** The list of events, opened on one kind of them if asked. */
+export function EventsPopover({ room, filter, anchor, onClose }: { room: Room; filter?: number; anchor: HTMLElement; onClose: () => void }) {
+  const entries = useStore(room.events, (s) => s.entries);
+  const slug = useStore(room.chat, (s) => s.target?.slug) ?? "";
+  return (
+    <Popover anchor={anchor} onClose={onClose} side="bottom" className="event-pop" label={title}>
+      <EventList entries={entries} slug={slug} staff={useStaff(room)} filter={filter} />
+    </Popover>
   );
 }
 
@@ -174,8 +229,8 @@ const EventRow = memo(function EventRow({ event, slug }: { event: StreamEvent; s
   );
 });
 
-function EventList({ entries, slug, staff }: { entries: readonly StreamEvent[]; slug: string; staff: boolean }) {
-  const [filter, setFilter] = useState(0);
+function EventList({ entries, slug, staff, filter: first = 0 }: { entries: readonly StreamEvent[]; slug: string; staff: boolean; filter?: number }) {
+  const [filter, setFilter] = useState(first);
   const me = useMe();
   const seconds = usePref("streamerEventTime");
   const { kinds } = FILTERS[filter];
@@ -197,8 +252,8 @@ function EventList({ entries, slug, staff }: { entries: readonly StreamEvent[]; 
             {!me && <button type="button" className="link" onClick={() => void signIn()}>{t("Sign in", "Giriş yap")}</button>}</p>
         )}
         <div>
-          <span>{t("Time in the strip", "Şeritte kalma süresi")}</span>
-          <Segmented label={t("Time in the strip", "Şeritte kalma süresi")} value={seconds}
+          <span>{t("New events stay lit", "Yeni etkinlik vurgusu")}</span>
+          <Segmented label={t("New events stay lit", "Yeni etkinlik vurgusu")} value={seconds}
             options={[10, 20, 40].map((n) => [n, t(`${n}s`, `${n} sn`)] as const)} onChange={(streamerEventTime) => prefs.set({ streamerEventTime })} />
         </div>
       </footer>

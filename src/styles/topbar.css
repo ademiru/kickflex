@@ -270,11 +270,11 @@
 .lvl-panel footer span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lvl-panel footer span[data-on] { color: var(--t1); }
 
-.popover.acct { width: 332px; padding: 0 12px 10px; border-radius: 16px; }
+.popover.acct { width: 352px; padding: 0 12px 10px; border-radius: 16px; }
 .acct header { display: flex; align-items: center; gap: 13px; padding: 16px 4px 16px; }
 .acct header > div { flex: 1; min-width: 0; }
 .acct header p { color: var(--t3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-.acct-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.acct-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .acct-tiles button { display: grid; justify-items: center; align-content: center; gap: 8px; height: 76px; border-radius: 12px; background: var(--s2); color: var(--t1); font-size: 12.5px; font-weight: 600; transition: background-color var(--fast) var(--ease); }
 .acct-tiles .icon { color: var(--t2); }
 .acct-tiles button:is(:hover, :focus-visible) { background: var(--s4); }

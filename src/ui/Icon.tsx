@@ -84,6 +84,9 @@ const desktopIcons = {
   at: <><circle cx="8" cy="8" r="2.6" />{S("M10.6 5.4v3.3a1.85 1.85 0 0 0 3.7 0V8A6.3 6.3 0 1 0 11.6 13.2")}</>,
   pencil: S("M9.7 3.6 12.4 6.3M3 13l.6-2.9 7.1-7.1a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L5.9 12.4z"),
   sendUp: S("M8 13V3.2M3.9 7.2 8 3.1l4.1 4.1"),
+  raid: S("M2.5 8h9.6M8.2 3.9 12.3 8l-4.1 4.1"),
+  target: <><circle cx="8" cy="8" r="5.75" /><circle cx="8" cy="8" r="2.4" /></>,
+  words: S("M2.8 4.2h10.4M2.8 8h5M2.8 11.8h3.6M10 9.2l3.6 3.6M13.6 9.2 10 12.8"),
   broadcast: <><circle cx="8" cy="8" r="1.65" fill="currentColor" stroke="none" />{S("M4.9 5a4.3 4.3 0 0 0 0 6m6.2-6a4.3 4.3 0 0 1 0 6M3 3a7.1 7.1 0 0 0 0 10M13 3a7.1 7.1 0 0 1 0 10")}</>,
   grip: (
     <g fill="currentColor" stroke="none">

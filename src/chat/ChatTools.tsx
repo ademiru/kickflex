@@ -185,9 +185,11 @@ export function Stats({ slug }: { slug: string }) {
   const { log, logVersion } = useRoom();
   useStore(logVersion, (s) => s.v);
   const now = useNow(1000);
+  // The share of viewers would give the hidden count away.
+  const hideViewers = usePref("streamerHideViewers");
   const viewers = usePlayer((s) => (s.source?.kind === "live" && s.source.channel.slug === slug ? s.source.live.viewers : 0));
   const active = [...log.people.values()].filter((p) => now - p.last < ACTIVE_MS).length;
-  const share = viewers ? percent.format(active / viewers) : null;
+  const share = viewers && !hideViewers ? percent.format(active / viewers) : null;
   const duration = fmtSpan(Math.max(60_000, now - log.since));
   const lastMinute = log.entries.filter((e) => now - Date.parse(e.m.at) < 60_000).length;
   const bars = log.minutes.slice(-30);

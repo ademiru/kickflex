@@ -8,6 +8,7 @@ mod browse;
 mod channel;
 mod chat;
 mod client;
+pub mod crew;
 mod error;
 mod http;
 mod identity;

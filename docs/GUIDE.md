@@ -110,15 +110,40 @@ Open it from the channel page, or from the account menu for your own channel. Pr
 
 Changes go straight to your Kick channel.
 
-**Panels.** Choose from song requests, reward requests, links, channel events, the stream, moderation, message search, people and chat stats. **Panels** has four ready layouts. Take a panel by its header: it shrinks into your hand and the others slide aside to show where it will land; `Esc` puts it back. With the handle focused, `Shift`+arrow keys move it too. Drag the gaps between panels to resize, or double-click one to make both sides equal. The layout is remembered.
+**Panels.** Choose from song requests, reward requests, links, channel events, the stream, moderation, message search, people and chat stats. **Panels** has four ready templates: Streamer, Moderator (a large stream with the chat beside it), Full desk and Chat only. Until you arrange a layout yourself, your own channel opens with Streamer and a channel you moderate with Moderator. **Save this layout as my template** keeps up to 12 of your own; the ⋯ menu on one updates, renames or deletes it. Take a panel by its header: it shrinks into your hand and the others slide aside to show where it will land; `Esc` puts it back. With the handle focused, `Shift`+arrow keys move it too. Drag the gaps between panels to resize, or double-click one to make both sides equal. The layout is remembered.
+
+**Controls.** One panel for the broadcaster and the moderators. The strip of icons on its left always stays, so every page is one press away; `Esc` returns to the first. That one holds:
+
+- **Stream:** the title and category; click to change them. On your own channel, ads and subscribers are there too.
+- **Polls and predictions:** write the question, then the options with commas: `What shall we play? CS2, Valorant`. Without options they are Yes and No. If chat is already writing the same answers, one press turns them into options. Votes fill in live. For a prediction, close the bets, then press the winning outcome twice; calling it off returns the points.
+- **Chat:** slow mode, followers, subs and emotes only, each a switch. While one is on, the value beside it sets how strict it is.
+- **Shield:** one press against bots. It sets slow mode to 10 seconds and lets in only those who followed at least 10 minutes ago. Press it again and the chat goes back to how it was. Rules that were already stricter are left alone.
+- **Clear chat** asks once more, then clears it for everyone.
+- **Quick moderation:** find somebody who wrote recently and time them out or ban them.
+- **Waiting for you:** the three oldest reward requests to accept or reject, and the next song.
+
+The other pages:
+
+- **Rewards:** pause channel-point rewards or take them up again.
+- **Bans:** who is banned, why and until when. Viewers asking to come back wait on top, and the icon shows how many.
+- **Kick goals:** follower, subscription and KICKs goals everyone on Kick sees.
+- **Videos:** your past broadcasts and clips. Press one to choose who can watch it (everyone, subscribers only, only you), rename, pin, download or delete it. Deleting asks once more. Moderators see the clips and can delete them. The same list opens with **My videos** in the account menu, and as a ⋯ on the pictures on your channel page.
+- **Blocked words:** what Kick keeps out of the chat.
+- **Raid** and **Team** are for the channel's owner. Raid shows the live channels you follow with their pictures, and adds some from your category when there are few. Kick wants at least 5 viewers.
+
+Without moderator rights only the song queue shows. If you arranged your own layout before, open it with **Controls** at the top.
 
 **Reward requests.** Channel-point rewards that wait for approval, oldest first. Accept one, or reject it to give the points back; the buttons below do the same for the whole list after a second press. Kick shows them to the channel's owner and moderators.
 
-**Stream info.** Next to the channel name: change the title, category and mature setting, live or offline. On your own channel you also see your active subscribers and can start a 7 or 15 second ad break if Kick has ads on for you.
+**Stream info.** Click your name, title or category at the upper left: change the title, category and mature setting, live or offline. On your own channel you also see your active subscribers and can start a 7 or 15 second ad break if Kick has ads on for you.
 
-**Session bar.** The top bar shows time on air, viewers and what this session brought in. Click it for all counts or to start over.
+**Session bar.** The top bar shows time on air, viewers and what this session brought in. Click a count to see who it came from. Click the small bars, chat's last 14 minutes, for the whole session: viewers now, peak and average with a graph since you opened streamer mode, all counts, your goal and **Start over**.
 
-**Events.** Follows, subs, renewals, gifted subs, KICKs and raids float across the strip for 10, 20 or 40 seconds; pointing at it holds them still. Click the strip for the last 200 events. Kick names new followers only to the channel's owner and moderators. On other channels you see how many were gained, checked every 20 seconds.
+**Hide the viewer count.** Click it to blur it, and again to bring it back. Other digits lie under the blur, so it can't be read from a shared screen either. Also in **Settings → Mods and streamers**.
+
+**Goal.** **Set a goal** at the end of the strip takes a follow, sub or KICKs target for the session. Gifted subs count toward the sub goal.
+
+**Events.** Follows, subs, renewals, gifted subs, KICKs and raids line up in the strip, newest first, and a new one stays lit for 10, 20 or 40 seconds. When more came in than fits, the line moves by itself until all have passed; it stops under the pointer, and the wheel moves it by hand. Click one for the profile, or the bell for the last 200. Kick names new followers only to the channel's owner and moderators. On other channels you see how many were gained, checked every 20 seconds.
 
 **Message cards.** Turn them on in the chat header and set the text from 14 to 30 px without changing regular chat. Pause to read at your own pace; links and requests still arrive.
 

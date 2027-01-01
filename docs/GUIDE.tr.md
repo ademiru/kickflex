@@ -110,15 +110,40 @@ Kanal sayfasından, kendi kanalınız için hesap menüsünden açılır. Çıkm
 
 Değişiklikler doğrudan Kick kanalınıza işlenir.
 
-**Paneller.** Şarkı istekleri, ödül talepleri, bağlantılar, kanal etkinlikleri, yayın görüntüsü, moderasyon, mesaj arama, topluluk ve sohbet istatistikleri arasından seçin. **Paneller** düğmesinde dört hazır düzen vardır. Paneli başlığından tutup sürükleyin: küçülüp elinize gelir, diğerleri kayarak nereye ineceğini gösterir, `Esc` vazgeçirir. Tutamaç odaktayken `Shift`+ok tuşları da taşır. Aradaki boşluklardan boyutlandırın, çift tıklayınca iki yan eşitlenir. Düzen hatırlanır.
+**Paneller.** Şarkı istekleri, ödül talepleri, bağlantılar, kanal etkinlikleri, yayın görüntüsü, moderasyon, mesaj arama, topluluk ve sohbet istatistikleri arasından seçin. **Paneller** düğmesinde dört hazır şablon vardır: Yayıncı, Moderatör (yayın büyük, sohbet yanında), Tam masa ve Yalnız sohbet. Siz bir düzen kurana kadar kendi kanalınızda Yayıncı, moderatör olduğunuz kanalda Moderatör açılır. **Bu düzeni şablonum olarak kaydet** ile en çok 12 şablon saklayın; üzerindeki ⋯ menüsünden güncelleyin, adını değiştirin veya silin. Paneli başlığından tutup sürükleyin: küçülüp elinize gelir, diğerleri kayarak nereye ineceğini gösterir, `Esc` vazgeçirir. Tutamaç odaktayken `Shift`+ok tuşları da taşır. Aradaki boşluklardan boyutlandırın, çift tıklayınca iki yan eşitlenir. Düzen hatırlanır.
+
+**Kumanda.** Yayıncı ve moderatörler için tek panel. Soldaki ikon şeridi hep durur; her sayfa tek basış uzaktadır, `Esc` ilk sayfaya döner. İlk sayfada:
+
+- **Yayın:** başlık ve kategori; tıklayıp değiştirin. Kendi kanalınızda reklam ve abone sayısı da buradadır.
+- **Anket ve tahmin:** soruyu yazıp seçenekleri virgülle ayırın: `Ne oynayalım? CS2, Valorant`. Seçenek yazmazsanız Evet ve Hayır olur. Sohbet aynı cevapları yazıyorsa bir basışla seçenek yapabilirsiniz. Oylar canlı dolar. Tahminde bahisleri kapatın, sonra kazanan sonuca iki kez basın; iptal puanları iade eder.
+- **Sohbet:** yavaş mod, yalnız takipçi, yalnız abone ve yalnız emote; her biri bir anahtar. Açıkken yanındaki değerden ne kadar sıkı olacağını seçersiniz.
+- **Kalkan:** botlara karşı tek dokunuş. Yavaş modu 10 saniyeye alır ve yalnızca en az 10 dakikadır takip edenlere izin verir. Yeniden basınca sohbet eski haline döner. Zaten daha sıkı olan kurallara dokunmaz.
+- **Sohbeti temizle** bir kez daha sorar, sonra herkes için temizler.
+- **Hızlı moderasyon:** son yazanlardan birini bulup susturun veya yasaklayın.
+- **Seni bekleyenler:** onaylayıp reddedebileceğiniz en eski üç ödül talebi ve sıradaki şarkı.
+
+Diğer sayfalar:
+
+- **Ödüller:** kanal puanı ödüllerini duraklatın ya da yeniden açın.
+- **Yasaklılar:** kimin neden ve ne zamana kadar yasaklı olduğu. Geri dönmek isteyenler üstte bekler, sayıları ikonda yazar.
+- **Kick hedefleri:** Kick'te herkesin gördüğü takipçi, abonelik ve KICKs hedefleri.
+- **Videolar:** geçmiş yayınlarınız ve klipleriniz. Birine basıp kimlerin izleyebileceğini seçin (herkes, yalnız aboneler, yalnız siz), adını değiştirin, sabitleyin, indirin veya silin. Silmeden önce bir kez daha sorulur. Moderatörler klipleri görür ve silebilir. Aynı liste hesap menüsündeki **Videolarım** ile, kanal sayfanızda da resimlerin üstündeki ⋯ ile açılır.
+- **Yasak kelimeler:** Kick'in sohbete almayacağı kelimeler.
+- **Raid** ve **Ekip** yalnızca kanal sahibine açıktır. Raid, takip ettiğiniz canlı yayınları resimleriyle gösterir; azsa aynı kategoridekileri de ekler. Kick en az 5 izleyici ister.
+
+Moderatör yetkiniz yoksa yalnızca şarkı sırası görünür. Daha önce kendi düzeninizi kurduysanız paneli üstteki **Kumanda** düğmesiyle açın.
 
 **Ödül talepleri.** Onay bekleyen kanal puanı ödülleri, en eskisi üstte. Talebi onaylayın ya da reddedip puanı iade edin; alttaki düğmeler ikinci basışta aynı işi bütün listeye uygular. Kick bunları kanal sahibine ve moderatörlere gösterir.
 
-**Yayın bilgisi.** Kanal adının yanındadır: başlığı, kategoriyi ve yetişkin içeriği ayarını yayındayken de kapalıyken de değiştirir. Kendi kanalınızda aktif abone sayısını görür, Kick reklamları açtıysa 7 veya 15 saniyelik reklam arası başlatırsınız.
+**Yayın bilgisi.** Sol üstte adınıza, başlığa veya kategoriye tıklayın: başlığı, kategoriyi ve yetişkin içeriği ayarını yayındayken de kapalıyken de değiştirir. Kendi kanalınızda aktif abone sayısını görür, Kick reklamları açtıysa 7 veya 15 saniyelik reklam arası başlatırsınız.
 
-**Oturum çubuğu.** Üstte yayın süresi, izleyici ve bu oturumda gelenler görünür. Tıklayınca tüm sayılar açılır ve yeni oturum başlatılabilir.
+**Oturum çubuğu.** Üstte yayın süresi, izleyici ve bu oturumda gelenler görünür. Bir sayıya tıklayınca kimlerden geldiği açılır. Sohbetin son 14 dakikasını gösteren küçük çubuklara tıklayınca oturumun tamamı açılır: şimdiki, en yüksek ve ortalama izleyici, yayıncı modunu açtığınızdan beri çizilen grafik, tüm sayılar, hedefiniz ve **Yeni oturum**.
 
-**Etkinlikler.** Takip, abonelik, yenileme, hediye abonelik, KICKs ve baskınlar şeritte 10, 20 veya 40 saniye kalır; fareyle üzerine gelince durur. Şeride tıklayınca son 200 olay açılır. Kick yeni takipçilerin adını yalnızca kanal sahibine ve moderatörlere verir. Diğer kanallarda 20 saniyede bir bakılarak kaç takipçi geldiği gösterilir.
+**İzleyici sayısını gizleme.** Sayıya tıklayınca bulanıklaşır, yeniden tıklayınca geri gelir. Altında başka rakamlar durduğu için ekranınızı görenler de okuyamaz. **Ayarlar → Mod ve yayıncı** bölümünde de vardır.
+
+**Hedef.** Şeridin sonundaki **Hedef koy**, oturum için takip, abone veya KICKs hedefi alır. Hediye abonelikler abone hedefine sayılır.
+
+**Etkinlikler.** Takip, abonelik, yenileme, hediye abonelik, KICKs ve baskınlar şeride en yenisi solda dizilir, yeni gelen 10, 20 veya 40 saniye vurgulu kalır. Sığmayacak kadar çok olunca sıra kendi kendine akar, hepsi geçer; üstüne gelince durur, tekerlekle elle kaydırılır. Birine tıklayınca profili, zile tıklayınca son 200 olay açılır. Kick yeni takipçilerin adını yalnızca kanal sahibine ve moderatörlere verir. Diğer kanallarda 20 saniyede bir bakılarak kaç takipçi geldiği gösterilir.
 
 **Kutucuklu mesajlar.** Sohbet başlığından açın, yazıyı 14–30 px arasında ayarlayın; normal sohbet değişmez. Okumak için duraklatabilirsiniz, bağlantılar ve istekler gelmeye devam eder.
 

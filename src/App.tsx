@@ -76,7 +76,7 @@ function PageFor({ route }: { route: Route }) {
     case "multi":
       return <MultiPage />;
     case "profile":
-      return <ChannelHome key={route.slug} slug={route.slug} />;
+      return <ChannelHome key={`${route.slug}:${route.part}`} slug={route.slug} open={route.part} />;
     case "channel":
       return <ChannelPage slug={route.slug} />;
   }

@@ -3,7 +3,7 @@ import { api, toApiError, type ApiError } from "../api/commands";
 import { on } from "../api/events";
 import type { Activity, ChannelStanding, ChatMessage, ChatModes, ChatStatus } from "../api/types";
 import { t } from "../lib/i18n";
-import { invalidate } from "../lib/query";
+import { invalidate, updateQueryData } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
 import { auth } from "./auth";
 import { createChatLinks, type ActivityPart } from "./chatLinks";
@@ -635,6 +635,14 @@ function createRoom(id: number) {
       }),
       on("chat:pinned", (p) => {
         if (mine(p.channelId)) chat.set({ pinned: p.message ? { message: p.message, finishAt: p.finishAt } : null });
+      }),
+      on("channel:poll", (p) => {
+        const slug = mine(p.channelId) && chat.get().target?.slug;
+        if (slug) updateQueryData(`poll:${slug}`, () => p.poll);
+      }),
+      on("channel:prediction", (p) => {
+        const slug = mine(p.channelId) && chat.get().target?.slug;
+        if (slug) updateQueryData(`prediction:${slug}`, () => p.prediction);
       }),
       on("chat:modes", (p) => applyModes(p.channelId, p.chatModes)),
       on("chat:status", (p) => {
