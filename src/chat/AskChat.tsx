@@ -5,7 +5,7 @@ import { fmtClock, fmtCompact, fmtInt } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { fetchQuery, invalidate, updateQueryData, useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
-import { askText, chatAnswers, leader, LIMITS, parseAsk, problemOf, shares, type AskKind, type Problem } from "../state/ask";
+import { chatAnswers, leader, LIMITS, problemOf, shares, splitAsk, tidy, type Ask, type AskKind, type Problem } from "../state/ask";
 import { handleSessionError } from "../state/auth";
 import type { Room } from "../state/chat";
 import { toast } from "../state/toasts";
@@ -29,6 +29,7 @@ const problemText = (p: Problem, kind: AskKind) => {
     case "titleLong": return t(`The question can be ${l.title[1]} characters`, `Soru en çok ${l.title[1]} karakter olabilir`);
     case "few": return t("Add at least two options", "En az iki seçenek ekle");
     case "many": return kind === "prediction" ? t("A prediction has two outcomes", "Tahminde iki seçenek olur") : t(`Up to ${l.options[1]} options`, `En çok ${l.options[1]} seçenek olur`);
+    case "same": return t("Two options are the same", "İki seçenek aynı");
     case "optionShort": return t(`Options need ${l.option[0]} characters`, `Seçenekler en az ${l.option[0]} karakter olmalı`);
     case "optionLong": return t(`Options can be ${l.option[1]} characters`, `Seçenekler en çok ${l.option[1]} karakter olabilir`);
   }
@@ -45,34 +46,52 @@ export function SureButton({ name, sure, onSure, disabled, className }: { name: 
   );
 }
 
-/** The sentence is the whole form. What it says so far stands below it, as the bars the chat will fill. */
-function Composer({ kind, slug, room, text, setText }: { kind: AskKind; slug: string; room: Room; text: string; setText: (s: string) => void }) {
+const LETTERS = "ABCDEF";
+const lines = (kind: AskKind, options: readonly string[] = []) => [...options, "", ""].slice(0, Math.max(2, Math.min(options.length, LIMITS[kind].options[1])));
+const blank = (kind: AskKind): Ask => ({ title: "", options: lines(kind) });
+
+/** The question, then a line for each option: the same bars the chat will fill. */
+function Composer({ kind, slug, room, ask, setAsk }: { kind: AskKind; slug: string; room: Room; ask: Ask; setAsk: (a: Ask) => void }) {
   const id = useId();
-  const input = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [seconds, setSeconds] = useState<Record<AskKind, number>>({ poll: 60, prediction: 300 });
   const [busy, setBusy] = useState(false);
   const version = useStore(room.logVersion, (s) => s.v);
-  const ask = useMemo(() => parseAsk(text, YES_NO), [text]);
-  const problem = problemOf(ask, kind);
+  const limits = LIMITS[kind];
+  const full = tidy(ask);
+  const empty = !full.options.length;
+  const problem = problemOf(full, kind);
+  const begun = !!full.title || !empty;
   const said = useMemo(() => {
     const recent = room.log.entries.slice(-400).filter((e) => !e.deleted && !e.m.tokens.some((k) => "emote" in k));
     return chatAnswers(recent.map((e) => ({ user: e.m.user.username, text: plainText(e.m.tokens), at: Date.parse(e.m.at) })), Date.now() - SAID_FOR, kind === "poll" ? 4 : 2);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the log is mutable; `version` says when it changed
   }, [version, kind, room]);
-  const ready = ask.title !== "" && !problem && !busy;
+  const ready = !problem && !busy;
+  const focus = (n: number) => requestAnimationFrame(() => form.current?.querySelectorAll<HTMLElement>("[data-line]")[n]?.focus());
+  const setOption = (i: number, text: string) => setAsk({ ...ask, options: ask.options.map((o, n) => (n === i ? text : o)) });
+  const add = () => {
+    if (ask.options.length >= limits.options[1]) return;
+    setAsk({ ...ask, options: [...ask.options, ""] });
+    focus(ask.options.length + 1);
+  };
+  const fill = (next: Ask) => {
+    setAsk({ title: next.title, options: lines(kind, next.options) });
+    focus(0);
+  };
 
   const start = async () => {
     if (!ready) return;
     setBusy(true);
     try {
       if (kind === "poll") {
-        const poll = await api.startPoll(slug, ask.title, ask.options, seconds.poll);
+        const poll = await api.startPoll(slug, full.title, full.options, seconds.poll);
         updateQueryData<Poll | null>(`poll:${slug}`, () => poll);
       } else {
-        const prediction = await api.startPrediction(slug, ask.title, ask.options, seconds.prediction);
+        const prediction = await api.startPrediction(slug, full.title, full.options, seconds.prediction);
         updateQueryData<Prediction | null>(`prediction:${slug}`, () => prediction);
       }
-      setText("");
+      setAsk(blank(kind));
     } catch (e) {
       if (toApiError(e).message.includes("409")) toast(t("One is already running.", "Şu an zaten bir tane sürüyor."));
       else handleSessionError(e, t("Couldn't start it", "Başlatılamadı"));
@@ -82,34 +101,62 @@ function Composer({ kind, slug, room, text, setText }: { kind: AskKind; slug: st
       setBusy(false);
     }
   };
+  /** Enter goes down the lines and starts from the last one. */
+  const next = (e: React.KeyboardEvent, i: number) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Backspace" && i > 0 && !ask.options[i - 1] && ask.options.length > 2) {
+      e.preventDefault();
+      setAsk({ ...ask, options: ask.options.filter((_, n) => n !== i - 1) });
+      focus(i - 1);
+      return;
+    }
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const whole = i === 0 && empty ? splitAsk(ask.title) : null;
+    if (whole) fill(whole);
+    else if (i < ask.options.length) focus(i + 1);
+    else void start();
+  };
   return (
-    <form className="ask-form" aria-busy={busy} onSubmit={(e) => { e.preventDefault(); void start(); }}>
-      <textarea ref={input} rows={2} dir="auto" spellCheck={false} value={text} aria-label={t("Question and options", "Soru ve seçenekler")} aria-describedby={`${id}-help`}
-        placeholder={kind === "poll" ? t("What shall we play? CS2, Valorant, Minecraft", "Ne oynayalım? CS2, Valorant, Minecraft") : t("Will we win this round? Yes, No", "Bu eli alır mıyız? Evet, Hayır")}
-        onChange={(e) => setText(e.target.value.replace(/[\r\n]+/g, " "))}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    <form ref={form} className="ask-form" aria-busy={busy} onSubmit={(e) => { e.preventDefault(); void start(); }}>
+      <textarea data-line="" rows={1} dir="auto" spellCheck={false} value={ask.title} aria-label={t("Question", "Soru")} aria-describedby={`${id}-help`}
+        placeholder={kind === "poll" ? t("What shall we play?", "Ne oynayalım?") : t("Will we win this round?", "Bu eli alır mıyız?")}
+        onChange={(e) => setAsk({ ...ask, title: e.target.value.replace(/[\r\n]+/g, " ") })}
+        onPaste={(e) => {
+          const whole = !begun && splitAsk(e.clipboardData.getData("text"));
+          if (!whole) return;
           e.preventDefault();
-          void start();
-        }} />
+          fill(whole);
+        }}
+        onKeyDown={(e) => next(e, 0)} />
+      <ol className="ask-lines">
+        {ask.options.map((o, i) => (
+          <li key={i}>
+            <i aria-hidden="true">{LETTERS[i]}</i>
+            <input data-line="" dir="auto" spellCheck={false} autoComplete="off" value={o} aria-label={t(`Option ${i + 1}`, `${i + 1}. seçenek`)} placeholder={t(`Option ${i + 1}`, `${i + 1}. seçenek`)}
+              onChange={(e) => setOption(i, e.target.value)} onKeyDown={(e) => next(e, i + 1)} />
+            {ask.options.length > 2 && <button type="button" aria-label={t(`Remove option ${i + 1}`, `${i + 1}. seçeneği kaldır`)} onClick={() => setAsk({ ...ask, options: ask.options.filter((_, n) => n !== i) })}><Icon name="x" size={14} /></button>}
+          </li>
+        ))}
+      </ol>
+      <div className="ask-more">
+        {ask.options.length < limits.options[1] && <button type="button" onClick={add}><Icon name="plus" size={14} />{t("Add option", "Seçenek ekle")}</button>}
+        {empty && <button type="button" onClick={() => setAsk({ ...ask, options: lines(kind, YES_NO) })}>{YES_NO.join(" / ")}</button>}
+      </div>
       {said.length > 1 && (
-        <button type="button" className="ask-said" onClick={() => {
-          setText(askText({ title: ask.title || t("Which one?", "Hangisi?"), options: said.map((s) => s.text) }));
-          input.current?.focus();
-        }}>
+        <button type="button" className="ask-said" onClick={() => fill({ title: full.title || t("Which one?", "Hangisi?"), options: said.map((s) => s.text) })}>
           <Icon name="chat" size={14} /><span>{t("From chat", "Sohbetten")}</span>
           {said.map((s) => <b key={s.text} dir="auto">{s.text}<small className="tnum">{fmtInt(s.n)}</small></b>)}
         </button>
       )}
-      {ask.options.length > 0 && <ol className="ask-bars" aria-label={t("Options", "Seçenekler")}>{ask.options.map((o, i) => <li key={i} dir="auto">{o}</li>)}</ol>}
-      <p id={`${id}-help`} className="ask-help" data-problem={text.trim() && problem ? "" : undefined} role="status">
-        {text.trim() && problem ? problemText(problem, kind) : kind === "poll" ? t("Write the question, then the options with commas.", "Soruyu yaz, seçenekleri virgülle ayır.")
-          : t("Viewers bet channel points on one of two outcomes.", "İzleyiciler iki sonuçtan birine kanal puanı yatırır.")}
-      </p>
       <div className="ask-go">
-        <Segmented label={t("Open for", "Süre")} value={seconds[kind]} options={LIMITS[kind].seconds.map((s) => [s, span(s)] as const)} onChange={(s) => setSeconds({ ...seconds, [kind]: s })} />
+        <Segmented label={t("Open for", "Süre")} value={seconds[kind]} options={limits.seconds.map((s) => [s, span(s)] as const)} onChange={(s) => setSeconds({ ...seconds, [kind]: s })} />
         <Button type="submit" variant="primary" disabled={!ready}>{busy ? t("Starting", "Başlıyor") : t("Start", "Başlat")}</Button>
       </div>
+      <p id={`${id}-help`} className="ask-help" role="status">
+        {begun && problem ? problemText(problem, kind) : kind === "poll" ? t("It appears above everyone's chat.", "Herkesin sohbetinin üstünde görünür.")
+          : t("Viewers bet channel points on one of two outcomes.", "İzleyiciler iki sonuçtan birine kanal puanı yatırır.")}
+      </p>
     </form>
   );
 }
@@ -118,7 +165,7 @@ function Countdown({ seconds, of }: { seconds: number; of: number }) {
   return <span className="ask-time tnum"><i aria-hidden="true"><i style={{ width: `${of ? Math.min(100, (seconds / of) * 100) : 0}%` }} /></i>{fmtClock(seconds)}</span>;
 }
 
-function LivePoll({ poll, slug, now, onAgain }: { poll: Poll; slug: string; now: number; onAgain: (text: string) => void }) {
+function LivePoll({ poll, slug, now, onAgain }: { poll: Poll; slug: string; now: number; onAgain: (ask: Ask) => void }) {
   const [busy, setBusy] = useState(false);
   const votes = poll.options.map((o) => o.votes);
   const part = shares(votes);
@@ -151,14 +198,14 @@ function LivePoll({ poll, slug, now, onAgain }: { poll: Poll; slug: string; now:
       <footer>
         {seconds ? <Countdown seconds={seconds} of={poll.seconds} /> : <span>{t("Ended", "Bitti")}</span>}
         <span className="tnum">{t(`${fmtInt(total)} ${total === 1 ? "vote" : "votes"}`, `${fmtInt(total)} oy`)}</span>
-        {!seconds && <Button onClick={() => onAgain(askText({ title: poll.title, options: poll.options.map((o) => o.label) }))}>{t("Ask again", "Yeniden sor")}</Button>}
+        {!seconds && <Button onClick={() => onAgain({ title: poll.title, options: poll.options.map((o) => o.label) })}>{t("Ask again", "Yeniden sor")}</Button>}
         <SureButton name={seconds ? t("End", "Bitir") : t("Clear", "Kaldır")} sure={t("Take it down?", "Kaldırılsın mı?")} disabled={busy} onSure={() => void end()} />
       </footer>
     </div>
   );
 }
 
-function LivePrediction({ p, slug, now, onAgain, onDone }: { p: Prediction; slug: string; now: number; onAgain: (text: string) => void; onDone: () => void }) {
+function LivePrediction({ p, slug, now, onAgain, onDone }: { p: Prediction; slug: string; now: number; onAgain: (ask: Ask) => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const part = shares(p.outcomes.map((o) => o.points));
@@ -206,7 +253,7 @@ function LivePrediction({ p, slug, now, onAgain, onDone }: { p: Prediction; slug
           : <span>{choosing ? t("Press the outcome that won", "Kazanan sonuca bas") : p.state === "cancelled" ? t("Called off, points returned", "İptal edildi, puanlar iade") : t(`${winner?.title ?? ""} won`, `Kazanan: ${winner?.title ?? ""}`)}</span>}
         {p.state === "open" && <Button disabled={busy || overdue} onClick={() => void settle("locked")}>{t("Close bets", "Tahmini kapat")}</Button>}
         {!closed && <SureButton name={t("Call off", "İptal et")} sure={t("Return the points?", "Puanlar iade edilsin mi?")} disabled={busy} onSure={() => void settle("cancelled")} />}
-        {closed && <Button onClick={() => onAgain(askText({ title: p.title, options: p.outcomes.map((o) => o.title) }))}>{t("Ask again", "Yeniden sor")}</Button>}
+        {closed && <Button onClick={() => onAgain({ title: p.title, options: p.outcomes.map((o) => o.title) })}>{t("Ask again", "Yeniden sor")}</Button>}
         {closed && <Button onClick={onDone}>{t("New", "Yeni")}</Button>}
       </footer>
     </div>
@@ -227,10 +274,11 @@ function useLive<T>(key: string, read: () => Promise<T>, running: (data: T) => b
   return query.data;
 }
 
-/** Ask the chat: one sentence starts a poll or a prediction, and the same place shows how it goes. */
+/** Ask the chat: a question and its options start a poll or a prediction, and the same place shows how it goes. */
 export function AskChat({ slug, room }: { slug: string; room: Room }) {
   const [kind, setKind] = useState<AskKind>("poll");
-  const [text, setText] = useState("");
+  const [drafts, setDrafts] = useState<Record<AskKind, Ask>>({ poll: blank("poll"), prediction: blank("prediction") });
+  const setAsk = (ask: Ask) => setDrafts({ ...drafts, [kind]: ask });
   const [done, setDone] = useState<string | null>(null);
   const poll = useLive(`poll:${slug}`, () => api.poll(slug), (p) => !!p);
   const prediction = useLive(`prediction:${slug}`, () => api.prediction(slug), (p) => p?.state === "open" || p?.state === "locked");
@@ -247,8 +295,8 @@ export function AskChat({ slug, room }: { slug: string; room: Room }) {
   const running = { poll: !!shownPoll && left(shownPoll.endsAt, now) > 0, prediction: shownPrediction?.state === "open" || shownPrediction?.state === "locked" };
   const [again, setAgain] = useState(false);
   const live = kind === "poll" ? shownPoll : shownPrediction;
-  const redo = (next: string) => {
-    setText(next);
+  const redo = (next: Ask) => {
+    setAsk(next);
     setAgain(true);
   };
   useEffect(() => setAgain(false), [poll?.endsAt, prediction?.id, kind]);
@@ -259,7 +307,7 @@ export function AskChat({ slug, room }: { slug: string; room: Room }) {
           {KINDS.map(([k, name]) => <button key={k} type="button" role="tab" aria-selected={k === kind} onClick={() => setKind(k)}>{name}{running[k] && <i aria-label={t("running", "sürüyor")} />}</button>)}
         </div>
       </header>
-      {!live || again ? <Composer key={kind} kind={kind} slug={slug} room={room} text={text} setText={setText} />
+      {!live || again ? <Composer key={kind} kind={kind} slug={slug} room={room} ask={drafts[kind]} setAsk={setAsk} />
         : kind === "poll" ? <LivePoll poll={shownPoll!} slug={slug} now={now} onAgain={redo} />
           : <LivePrediction p={shownPrediction!} slug={slug} now={now} onAgain={redo} onDone={() => setDone(shownPrediction!.id)} />}
     </section>

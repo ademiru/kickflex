@@ -21,6 +21,8 @@ import { fateText } from "./fate";
 import { frameOf } from "./frames";
 import { isProtected, minutesText, punish } from "./modActions";
 
+const onlyEmotes = (m: ChatMessage) => m.tokens.some((k) => "emote" in k) && m.tokens.every((k) => "emote" in k || !k.text.trim());
+
 const SPLIT = /(@[\p{L}\p{N}_]{2,25}|https?:\/\/[^\s]+|(?<![\p{L}\p{N}_./-])(?:www\.)?kick\.com\/[^\s]+)/giu;
 
 function ChatAnchor({ url, id }: { url: string; id?: string }) {
@@ -155,33 +157,32 @@ export function ModLine({ row, slug, detailed = false }: { row: ModRow; slug: st
     : row.action === "unban" ? t("had a restriction lifted", "için kısıtlama kaldırıldı")
     : row.minutes ? t(`was timed out for ${durationText(row.minutes)}`, `${durationText(row.minutes)} susturuldu`)
     : t("was timed out", "susturuldu");
+  const day = (at: number) => new Date(at).toDateString();
   return (
     <div className="msg mod-row" data-action={row.action} data-ended={row.ended ? "" : undefined}>
+      <Icon name={row.action === "unban" ? "check" : row.action === "ban" ? "ban" : "clock"} size={16} />
       <div className="mod-main">
-        <Icon name={row.action === "unban" ? "check" : row.action === "ban" ? "ban" : "clock"} size={17} />
-        <span className="mod-text">{name(row.user, "mod-user")} {what}</span>
-        {row.ended ? <span className="mod-left" data-over="">
-          {row.ended === "lifted" ? t("Lifted", "Kaldırıldı") : t("Replaced", "Değişti")}
-        </span> : row.action === "timeout" && row.until != null && <Remaining until={row.until} />}
-      </div>
-      <div className="mod-meta">
-        {row.moderator
-          ? <>{t("by ", "Mod: ")}{name(row.moderator, "mod-by")}</>
-          : <span>{t("Moderator not disclosed", "Moderatör belirtilmedi")}</span>}
-        <span className="tnum"> · {hms.format(row.at)}</span>
-        {!row.ended && row.action === "timeout" && row.until != null && (
-          <span className="tnum"> · {t("End", "Bitiş")} {new Date(row.until).toDateString() !== new Date(row.at).toDateString()
-            ? new Date(row.until).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-            : hms.format(row.until)}</span>
+        <p className="mod-text">{name(row.user, "mod-user")} {what}</p>
+        {row.reason && <p className="mod-said" dir="auto" aria-label={`${t("Reason", "Gerekçe")}: ${row.reason}`}>{row.reason}</p>}
+        <p className="mod-meta tnum">
+          {row.moderator ? name(row.moderator, "mod-by") : <span>{t("Moderator not disclosed", "Moderatör belirtilmedi")}</span>}
+          <time data-tip={hms.format(row.at)}>{hm.format(row.at)}</time>
+          {!row.ended && row.action === "timeout" && row.until != null && (
+            <span>{t("until", "bitiş")} {day(row.until) !== day(row.at)
+              ? new Date(row.until).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+              : hm.format(row.until)}</span>
+          )}
+        </p>
+        {detailed && row.lastMessage && (
+          <details className="mod-context">
+            <summary>{t("Last message before action", "İşlemden önceki son mesaj")}</summary>
+            <p>{row.lastMessage}</p>
+          </details>
         )}
       </div>
-      {row.reason && <p className="mod-said"><span>{t("Reason", "Gerekçe")}</span> {row.reason}</p>}
-      {detailed && row.lastMessage && (
-        <details className="mod-context">
-          <summary>{t("Last message before action", "İşlemden önceki son mesaj")}</summary>
-          <p>{row.lastMessage}</p>
-        </details>
-      )}
+      {row.ended ? <span className="mod-left" data-over="">
+        {row.ended === "lifted" ? t("Lifted", "Kaldırıldı") : t("Replaced", "Değişti")}
+      </span> : row.action === "timeout" && row.until != null && <Remaining until={row.until} />}
     </div>
   );
 }
@@ -211,7 +212,7 @@ function Act({ icon, tip, run, cls = "" }: { icon: IconName; tip: string; run: (
   );
 }
 
-export const MessageRow = memo(function MessageRow({ row, actions, current }: { row: Row; actions: MessageActions; current?: boolean }) {
+export const MessageRow = memo(function MessageRow({ row, actions, current, joined }: { row: Row; actions: MessageActions; current?: boolean; /** Goes on from the row above, by the same person. */ joined?: boolean }) {
   if (row.kind === "mod") return <ModLine row={row} slug={actions.slug} />;
   if (row.kind === "activity") return <ActivityLine row={row} slug={actions.slug} />;
   if (row.kind === "sys")
@@ -264,7 +265,7 @@ export const MessageRow = memo(function MessageRow({ row, actions, current }: { 
   );
 
   return (
-    <div className="msg" aria-current={current} data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-racing={row.racing ? "" : undefined} data-deleted={row.deleted ? "" : undefined} data-own={own ? "" : undefined} onContextMenu={menu}>
+    <div className="msg" aria-current={current} data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-racing={row.racing ? "" : undefined} data-deleted={row.deleted ? "" : undefined} data-own={own ? "" : undefined} data-joined={joined ? "" : undefined} data-emotes={onlyEmotes(m) ? "" : undefined} onContextMenu={menu}>
       {current === undefined && m.replyTo && (
         <div className="msg-reply">
           <Icon name="reply" size={12} />
@@ -284,6 +285,7 @@ export const MessageRow = memo(function MessageRow({ row, actions, current }: { 
           {actions.badges && m.badges.length > 0 && (
             <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} limit={actions.badgeLimit} />
           )}
+          {(frame === "moderator" || frame === "broadcaster") && <span className="msg-tag">{roleLabel(frame)}</span>}
           {actions.replayStart !== undefined ? (
             <span className="msg-name" style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}>{m.user.username}</span>
           ) : (

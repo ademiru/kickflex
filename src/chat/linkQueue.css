@@ -35,59 +35,50 @@
   .reading-controls { gap: 3px; }
 }
 
+/*
+ * Message cards, to be read from across the room. A card is one person's turn: who and when on a small
+ * line, what they said large below. Someone who writes on stays in the same card.
+ */
 .chat[data-cards][data-density="tight"] { --msg-pad: 0px; }
 .chat[data-cards] .chat-list { background: var(--bg); scrollbar-gutter: stable; }
 .chat[data-cards] .chat-content {
   --chat-font: var(--card-font);
-  max-width: calc(56 * var(--card-font) + 60px);
-  margin-inline: auto;
-  padding: 10px clamp(8px, 1.5cqi, 20px) 14px;
-  gap: calc(4px + var(--msg-pad, 4px));
+  --card-gap: calc(4px + var(--msg-pad, 4px));
+  --card-pad: calc(7px + var(--msg-pad, 4px));
+  padding: 10px clamp(8px, 1.4cqi, 16px) 14px;
 }
-.chat[data-cards] .chat-content > .msg {
-  animation: none;
-  margin: 0;
-}
+.chat[data-cards] .chat-content > .msg { animation: none; margin: var(--card-gap) 0 0; }
 .chat[data-cards] .chat-content > .msg:has(.msg-body) {
-  padding: calc(6px + var(--msg-pad, 4px)) 14px;
-  border-radius: var(--r8);
-  border: 1px solid var(--line);
-  line-height: 1.5;
-  background: var(--s1);
+  --card: var(--s2);
+  padding: var(--card-pad) 16px;
+  border: 0;
+  border-radius: var(--r12);
+  background: var(--card);
+  box-shadow: none;
+  line-height: 1.45;
 }
-.chat[data-cards][data-stripes] .chat-content > .msg[data-odd]:has(.msg-body):not([data-mention], :hover, :focus-within) {
-  background: var(--s2);
-}
-.chat[data-cards] .chat-content > .msg[data-frame] { border-color: var(--frame); }
-.chat[data-cards] .chat-content > .msg[data-friend] { box-shadow: inset 3px 0 #8fa9cf; }
-.chat[data-cards] .chat-content > .msg[data-mention]:has(.msg-body) {
-  border-color: var(--mention-edge);
-  background: var(--mention);
-  box-shadow: inset 3px 0 var(--mention-edge);
-}
-.chat[data-cards] .chat-content > .msg:has(.msg-body):is(:hover, :focus-within) {
-  border-color: var(--t4);
-  background: var(--s3);
-}
-.chat[data-cards] .msg-body {
-  display: grid;
-  grid-template-columns: minmax(0, 24%) minmax(0, 1fr);
-  gap: 2px 1em;
-  align-items: baseline;
-}
-.chat[data-cards] .msg-author {
-  font-size: max(14px, .86em);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.chat[data-cards] .msg-name { max-width: 100%; margin: 0; text-align: start; overflow-wrap: anywhere; }
-.chat[data-cards] .msg-author .msg-badges { --badge-size: clamp(17px, 1.18em, 25px); }
-.chat[data-cards] .msg-text { color: var(--t1); font-weight: 500; }
-.chat[data-cards] .msg-text .emote { margin-block: 0; }
-.chat[data-cards] .msg-reply { font-size: max(13px, .8em); line-height: 1.5; margin-bottom: 4px; }
-@container chat (max-width: 660px) {
-  .chat[data-cards] .msg-body { grid-template-columns: minmax(0, 1fr); }
-}
+.chat[data-cards] .chat-content > .msg[data-frame] { --card: color-mix(in srgb, var(--frame) 9%, var(--s2)); }
+.chat[data-cards] .chat-content > .msg[data-friend] { --card: color-mix(in srgb, #8fa9cf 15%, var(--s2)); }
+.chat[data-cards] .chat-content > .msg[data-mention] { --card: color-mix(in srgb, var(--mention-edge) 17%, var(--s2)); }
+.chat[data-cards] .chat-content > .msg:has(.msg-body):is(:hover, :focus-within) { background: color-mix(in srgb, var(--t1) 5%, var(--card)); }
+.chat[data-cards] .chat-content > .msg:has(.msg-body, .msg-gone):has(+ .msg[data-joined]) { padding-bottom: 2px; border-end-start-radius: 0; border-end-end-radius: 0; }
+.chat[data-cards] .chat-content > .msg[data-joined] { margin-top: 0; padding-top: 2px; border-start-start-radius: 0; border-start-end-radius: 0; }
+
+.chat[data-cards] .msg-body { display: block; }
+.chat[data-cards] .msg-author { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: max(13px, .8em); line-height: 1.5; }
+.chat[data-cards] .msg-author .msg-badges { --badge-size: clamp(16px, 1.2em, 24px); flex: none; margin: 0; }
+.chat[data-cards] .msg-name { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+.chat[data-cards] .msg-time { order: 2; margin: 0 0 0 auto; color: var(--t3); font-size: max(12px, .86em); }
+.chat[data-cards] .msg-text { display: block; margin-top: 1px; color: var(--t1); font-weight: 500; text-wrap: pretty; }
+.chat[data-cards] .msg-text .emote { --chat-emote: calc(var(--card-font) * 1.75); margin-block: -2px; }
+.chat[data-cards] .msg[data-emotes] .msg-text .emote { --chat-emote: calc(var(--card-font) * 2.8); margin: 2px 2px 0 0; }
+.chat[data-cards] .msg[data-joined] .msg-author { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.msg-tag { display: none; }
+.chat[data-cards] .msg-role { display: none; }
+.chat[data-cards] .msg-tag { display: block; flex: none; order: 1; padding: 0 7px; border-radius: var(--r6); background: color-mix(in srgb, var(--frame) 20%, transparent); color: color-mix(in srgb, var(--frame), white 35%); font-size: max(11.5px, .82em); font-weight: 650; }
+.chat[data-cards] .msg-reply { gap: 6px; margin: 0 0 5px; padding: 0; color: var(--t3); font-size: max(12.5px, .76em); line-height: 1.5; }
+.chat[data-cards] .chat-content > .mod-row { padding: 8px 14px 8px 12px; border-radius: var(--r12); font-size: max(13px, .82em); }
+.chat[data-cards] .msg-acts:not([data-always]) { top: 5px; right: 8px; }
 
 @container chat (max-width: 365px) {
   .chat .chat-head:has(.streamer-enter) { gap: 2px; padding-inline: 10px 6px; }

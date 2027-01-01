@@ -160,12 +160,17 @@ Kick checks the role on every one of these; `403` comes back as `unauthorized` o
 | `poll` | `{ slug }` | `Poll \| null`: the running poll, or its result until `goneAt` |
 | `poll_start` | `{ slug, title /* 2–64 */, options /* 2–6 of 2–64 */, seconds: 30 \| 60 \| 120 \| 180 \| 240 \| 300 }` | `Poll \| null` |
 | `poll_end` | `{ slug }` | `null`: takes the poll down |
+| `poll_vote` | `{ slug, option: number }` | `null`: one vote per viewer |
+| `prediction_bet` | `{ slug, outcome, points }` | `Prediction \| null` with your `bet` |
 | `prediction` | `{ slug }` | `Prediction \| null`: the latest one |
 | `prediction_start` | `{ slug, title /* ≤ 40 */, outcomes /* 2 of ≤ 15 */, seconds: 60 \| 300 \| 600 \| 1800 }` | `Prediction \| null` |
 | `prediction_settle` | `{ slug, id, to: "locked" \| "resolved" \| "cancelled", winner: string \| null }` | `Prediction \| null`. `resolved` needs the winning outcome; `cancelled` returns the points |
 | `raid` | `{ slug, target }` | `null`. Own channel only, at least 5 viewers |
 | `rewards_managed` | `{ slug }` | `ManagedReward[]`, also those switched off |
 | `reward_pause` | `{ slug, id, paused }` | `null` |
+| `reward_save` | `{ slug, id: string \| null, draft: { title, about, cost, color, enabled, asks, instant } }` | `null`; without an id it makes a new one. Name up to 50 characters, description up to 200 |
+| `reward_delete` | `{ slug, id }` | `null` |
+| `points_on` / `points_set` | `{ slug }` / `{ slug, on }` | `boolean \| null` / `null`: whether viewers earn channel points. The other settings go back to Kick as they were |
 | `bans` | `{ slug }` | `BanRow[]`; `until: null` is for good |
 | `appeals` | `{ channelId }` | `Appeal[]`: banned viewers asking to come back |
 | `appeal_settle` | `{ channelId, id, approve }` | `null` |

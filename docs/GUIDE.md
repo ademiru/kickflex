@@ -115,7 +115,7 @@ Changes go straight to your Kick channel.
 **Controls.** One panel for the broadcaster and the moderators. The strip of icons on its left always stays, so every page is one press away; `Esc` returns to the first. That one holds:
 
 - **Stream:** the title and category; click to change them. On your own channel, ads and subscribers are there too.
-- **Polls and predictions:** write the question, then the options with commas: `What shall we play? CS2, Valorant`. Without options they are Yes and No. If chat is already writing the same answers, one press turns them into options. Votes fill in live. For a prediction, close the bets, then press the winning outcome twice; calling it off returns the points.
+- **Polls and predictions:** write the question, then fill in an option on each line; `Enter` moves to the next. Pasting `What shall we play? CS2, Valorant` fills them all. A poll takes up to 6 options, a prediction exactly 2. If chat is already writing the same answers, one press turns them into options. Votes fill in live. For a prediction, close the bets, then press the winning outcome twice; calling it off returns the points.
 - **Chat:** slow mode, followers, subs and emotes only, each a switch. While one is on, the value beside it sets how strict it is.
 - **Shield:** one press against bots. It sets slow mode to 10 seconds and lets in only those who followed at least 10 minutes ago. Press it again and the chat goes back to how it was. Rules that were already stricter are left alone.
 - **Clear chat** asks once more, then clears it for everyone.
@@ -124,7 +124,8 @@ Changes go straight to your Kick channel.
 
 The other pages:
 
-- **Rewards:** pause channel-point rewards or take them up again.
+- **Rewards:** make, change, pause and delete channel-point rewards: name, description, cost, color, whether the viewer writes something and whether it needs your approval. Kick allows 50. Where Kick tells, channel points as a whole can be switched on or off too.
+- **Ad break** (the owner's): how many breaks are left, and a 7 or 15 second one with its countdown. Ads must be on in Kick's dashboard and you must be live.
 - **Bans:** who is banned, why and until when. Viewers asking to come back wait on top, and the icon shows how many.
 - **Kick goals:** follower, subscription and KICKs goals everyone on Kick sees.
 - **Videos:** your past broadcasts and clips. Press one to choose who can watch it (everyone, subscribers only, only you), rename, pin, download or delete it. Deleting asks once more. Moderators see the clips and can delete them. The same list opens with **My videos** in the account menu, and as a ⋯ on the pictures on your channel page.
@@ -145,7 +146,7 @@ Without moderator rights only the song queue shows. If you arranged your own lay
 
 **Events.** Follows, subs, renewals, gifted subs, KICKs and raids line up in the strip, newest first, and a new one stays lit for 10, 20 or 40 seconds. When more came in than fits, the line moves by itself until all have passed; it stops under the pointer, and the wheel moves it by hand. Click one for the profile, or the bell for the last 200. Kick names new followers only to the channel's owner and moderators. On other channels you see how many were gained, checked every 20 seconds.
 
-**Message cards.** Turn them on in the chat header and set the text from 14 to 30 px without changing regular chat. Pause to read at your own pace; links and requests still arrive.
+**Message cards.** Turn them on in the chat header and set the text from 14 to 30 px without changing regular chat. Somebody writing several times in a row stays in one card. Pause to read at your own pace; links and requests still arrive.
 
 **Song requests.**
 

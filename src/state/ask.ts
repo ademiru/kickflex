@@ -24,15 +24,39 @@ export function parseAsk(text: string, yesNo: readonly [string, string]): Ask {
   return { title, options: options.length || !title ? options : [...yesNo] };
 }
 
-export const askText = (a: Ask) => `${/[?:]$/.test(a.title) ? a.title : `${a.title}:`} ${a.options.join(", ")}`;
+/** A whole question typed or pasted into one line, options included; otherwise nothing to take apart. */
+export function splitAsk(text: string): Ask | null {
+  const at = text.search(/[?:]/);
+  if (at < 0) return null;
+  const ask = parseAsk(text, ["", ""]);
+  return ask.options.length > 1 && ask.options[0] ? ask : null;
+}
 
-export type Problem = "title" | "titleLong" | "few" | "many" | "optionShort" | "optionLong";
+/** What the form holds, without its empty lines. */
+export const tidy = (a: Ask): Ask => {
+  const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+  return { title: clean(a.title), options: a.options.map(clean).filter(Boolean) };
+};
+
+type Timed = { title: string; endsAt: string; options: readonly { label: string }[] };
+/** Kick's polls have no id, and each answer counts its end anew, a second or two apart. */
+export const samePoll = (a: Timed, b: Timed | null | undefined) =>
+  !!b && a.title === b.title && a.options.length === b.options.length && a.options.every((o, i) => o.label === b.options[i].label) && Math.abs(Date.parse(a.endsAt) - Date.parse(b.endsAt)) < 6000;
+
+/** A live update doesn't know who voted: your own vote stays with the same poll. */
+export const keepVote = <P extends Timed & { voted: number | null }>(next: P | null, prev: P | null | undefined): P | null =>
+  next && next.voted === null && prev && prev.voted !== null && samePoll(next, prev) ? { ...next, voted: prev.voted } : next;
+export const keepBet = <P extends { id: string; bet: unknown }>(next: P, prev: P | null | undefined): P =>
+  !next.bet && prev?.bet && prev.id === next.id ? { ...next, bet: prev.bet } : next;
+
+export type Problem = "title" | "titleLong" | "few" | "many" | "same" | "optionShort" | "optionLong";
 export function problemOf(a: Ask, kind: AskKind): Problem | null {
   const l = LIMITS[kind];
   if (length(a.title) < l.title[0]) return "title";
   if (length(a.title) > l.title[1]) return "titleLong";
   if (a.options.length < l.options[0]) return "few";
   if (a.options.length > l.options[1]) return "many";
+  if (new Set(a.options.map((o) => o.toLowerCase())).size < a.options.length) return "same";
   if (a.options.some((o) => length(o) < l.option[0])) return "optionShort";
   return a.options.some((o) => length(o) > l.option[1]) ? "optionLong" : null;
 }

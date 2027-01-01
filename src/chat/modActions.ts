@@ -1,6 +1,7 @@
 import { api } from "../api/commands";
 import type { ChatMessage } from "../api/types";
 import { t } from "../lib/i18n";
+import { invalidate } from "../lib/query";
 import { auth, handleSessionError } from "../state/auth";
 import { applyModes, type ChatTarget, type ModRow, type Room } from "../state/chat";
 import { activeRestriction } from "../state/chatLog";
@@ -83,6 +84,8 @@ export async function punish(slug: string, username: string, action: "timeout" |
   running.add(key);
   try {
     await api.moderate(slug, username, action, minutes, reason);
+    // An open card of theirs follows, also when it is taken back.
+    invalidate(`user:${key}`);
     const done = action === "ban" ? t(`@${username} banned`, `@${username} yasaklandı`)
       : action === "unban" ? t(`Restriction lifted for @${username}`, `@${username} için kısıtlama kaldırıldı`)
       : t(`@${username} timed out for ${minutesText(minutes!)}`, `@${username} ${minutesText(minutes!)} susturuldu`);

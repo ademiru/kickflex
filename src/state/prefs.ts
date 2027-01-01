@@ -124,6 +124,8 @@ export const CHAT_DEFAULTS = {
   chatDeleted: "label" as DeletedStyle,
   chatNotices: true,
   chatPinned: true,
+  /** Polls and predictions above the messages. */
+  chatAsk: true,
   chatGifters: true,
   chatQuiet: false,
   chatPinCollapsed: false,
@@ -258,6 +260,8 @@ export const prefs = createStore({
   chatDeleted: load("chatDeleted", CHAT_DEFAULTS.chatDeleted, oneOf<DeletedStyle>("label", "dim", "hide")),
   chatNotices: load("chatNotices", CHAT_DEFAULTS.chatNotices, isBool),
   chatPinned: load("chatPinned", CHAT_DEFAULTS.chatPinned, isBool),
+  chatAsk: load("chatAsk", CHAT_DEFAULTS.chatAsk, isBool),
+  chatAskSmall: load("chatAskSmall", false, isBool),
   chatGifters: load("chatGifters", CHAT_DEFAULTS.chatGifters, isBool),
   chatGiftersOpen: load("chatGiftersOpen", false, isBool),
   chatQuiet: load("chatQuiet", CHAT_DEFAULTS.chatQuiet, isBool),

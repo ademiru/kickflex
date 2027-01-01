@@ -1,10 +1,11 @@
 import { createContext, useContext } from "react";
 import { api, toApiError, type ApiError } from "../api/commands";
 import { on } from "../api/events";
-import type { Activity, ChannelStanding, ChatMessage, ChatModes, ChatStatus } from "../api/types";
+import type { Activity, ChannelStanding, ChatMessage, ChatModes, ChatStatus, Poll, Prediction } from "../api/types";
 import { t } from "../lib/i18n";
-import { invalidate, updateQueryData } from "../lib/query";
+import { invalidate, peekQuery, updateQueryData } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
+import { keepBet, keepVote } from "./ask";
 import { auth } from "./auth";
 import { createChatLinks, type ActivityPart } from "./chatLinks";
 import { createEvents } from "./chatEvents";
@@ -88,6 +89,12 @@ function modesText(prev: ChatModes | null, next: ChatModes): string[] {
 }
 
 /** One open chat: its messages, log and tools, whatever other chat is open next to it. */
+/** A live update, or a fresh read where nothing was read yet. */
+function freshen<T>(key: string, update: (prev: T) => T) {
+  if (peekQuery(key) === undefined) invalidate(key);
+  else updateQueryData(key, update);
+}
+
 function createRoom(id: number) {
   const { log, logVersion, resetLog, logMessage, logDeleted, logAction } = createLog();
   const feed = createChatLinks(() => prefs.get().songLimit);
@@ -638,11 +645,11 @@ function createRoom(id: number) {
       }),
       on("channel:poll", (p) => {
         const slug = mine(p.channelId) && chat.get().target?.slug;
-        if (slug) updateQueryData(`poll:${slug}`, () => p.poll);
+        if (slug) freshen<Poll | null>(`poll:${slug}`, (prev) => keepVote(p.poll, prev));
       }),
       on("channel:prediction", (p) => {
         const slug = mine(p.channelId) && chat.get().target?.slug;
-        if (slug) updateQueryData(`prediction:${slug}`, () => p.prediction);
+        if (slug) freshen<Prediction | null>(`prediction:${slug}`, (prev) => keepBet(p.prediction, prev));
       }),
       on("chat:modes", (p) => applyModes(p.channelId, p.chatModes)),
       on("chat:status", (p) => {

@@ -1,0 +1,32 @@
+/* A question to the chat, above its messages: each option is the bar that fills with its votes. */
+.chat-ask { flex: none; margin: 7px 8px 4px; padding: 6px 10px 10px; border-radius: var(--r12); background: var(--s2); }
+.chat-ask:not(:has(.ca-body)) { padding-bottom: 6px; }
+.chat[data-overlay] .chat-ask { background: var(--glass-hover); }
+.chat-ask > header { display: flex; align-items: center; gap: 4px; margin-right: -6px; }
+.chat-ask > header > button:first-child { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; height: 30px; color: var(--t2); font-size: 12.5px; font-weight: 600; text-align: start; }
+.chat-ask > header > button:first-child:hover { color: var(--t1); }
+.chat-ask > header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-ask > header b { flex: none; max-width: 45%; overflow: hidden; color: var(--t1); text-overflow: ellipsis; white-space: nowrap; }
+.chat-ask > header small { flex: none; color: var(--t1); font-size: 12.5px; }
+.chat-ask > header .icon { flex: none; }
+.ca-body { max-height: min(46vh, 340px); overflow-y: auto; overscroll-behavior: contain; }
+.ca-body > h3 { margin: 0 0 8px; color: var(--t1); font: 700 15px/1.35 var(--font-display); overflow-wrap: anywhere; }
+.ca-body > p { margin: 8px 0 0; color: var(--t3); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.ca-options { display: grid; gap: 4px; }
+.ca-options > button { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 12px; overflow: hidden; border-radius: var(--r8); background: var(--s3); color: var(--t1); font-size: 13.5px; font-weight: 600; text-align: start; }
+.ca-options > button:disabled { opacity: 1; cursor: default; }
+.ca-options > button:not(:disabled):hover { background: var(--s5); }
+.ca-options > button > i { position: absolute; inset: 0; background: var(--s4); transform-origin: left; transition: transform 300ms var(--ease); }
+.ca-options > button:is([aria-pressed="true"], [data-top]) > i { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+.ca-options > button > :not(i) { position: relative; flex: none; }
+.ca-options > button > span { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ca-options > button > b { margin-left: auto; }
+.ca-options > button > small { margin-left: auto; color: var(--t2); font-size: 12px; font-weight: 500; }
+.ca-options > button > small + b { min-width: 38px; margin-left: 0; text-align: end; }
+.ca-options[data-done] > button:not([data-top], [aria-pressed="true"]) { color: var(--t2); }
+.ca-bet { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ca-bet > input { flex: 1 1 72px; min-width: 0; height: 34px; padding: 0 10px; border: 0; border-radius: var(--r8); background: var(--s3); color: var(--t1); font: 650 13.5px var(--font); }
+.ca-bet > button:not(.btn) { height: 34px; padding: 0 10px; border-radius: var(--r8); background: var(--s3); color: var(--t2); font-size: 12.5px; font-weight: 600; }
+.ca-bet > button:not(.btn):is(:hover, [aria-pressed="true"]) { background: var(--s5); color: var(--t1); }
+.ca-bet > .btn { height: 34px; }
+@media (prefers-reduced-motion: reduce) { .ca-options > button > i { transition: none; } }

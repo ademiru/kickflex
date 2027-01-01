@@ -8,7 +8,7 @@ import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { auth, handleSessionError, signIn, useMe } from "../state/auth";
 import { openSettings } from "../shell/panels";
-import { RoomContext, setChatTargets, useChat, useReplaySource, useRoom, useRooms, type ChatState, type ChatTarget, type ReplaySource, type Room } from "../state/chat";
+import { RoomContext, setChatTargets, useChat, useReplaySource, useRoom, useRooms, type ChatState, type ChatTarget, type ReplaySource, type Room, type Row } from "../state/chat";
 import { setSplit, useMulti } from "../multi/state";
 import { changePin, COMMANDS, deleteMessage, parseCommand, runCommand, unpinLabel } from "./modActions";
 import { chatLock, type ChatLock } from "./access";
@@ -27,6 +27,7 @@ import { Avatar, Button, ErrorState, IconButton, Skel, Verified } from "../ui/co
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { BadgeRow } from "./Badges";
+import { ChatAsk } from "./ChatAsk";
 import { ChatTools } from "./ChatTools";
 import { EmotePicker } from "./EmotePicker";
 import { IdentityButton, IdentityPanel } from "./IdentityPanel";
@@ -176,6 +177,13 @@ type ListProps = Pick<ChatState, "rows" | "paused" | "history" | "historyError">
   setPaused: (paused: boolean) => void;
 };
 
+const JOIN_MS = 3 * 60_000;
+/** The same person writing on: one card holds both, where messages are cards. */
+function goesOn(prev: Row | undefined, r: Row) {
+  return prev?.kind === "msg" && r.kind === "msg" && !prev.deleted && !r.m.replyTo && prev.m.user.username === r.m.user.username
+    && Date.parse(r.m.at) - Date.parse(prev.m.at) < JOIN_MS;
+}
+
 function MessageList({ actions, personal, closeFind, rows: all, pending = 0, paused, history, historyError, retryChat, setPaused }: ListProps) {
   const replay = actions.replayStart !== undefined;
   const users = usePref("chatMutedUsers");
@@ -218,8 +226,8 @@ function MessageList({ actions, personal, closeFind, rows: all, pending = 0, pau
   };
 
   // While paused, only the pending count changes. Keep the visible subtree intact.
-  const messages = useMemo(() => shown.map((r) => (
-    <MessageRow key={r.id} row={r} actions={actions} current={searching ? r.id === active : undefined} />
+  const messages = useMemo(() => shown.map((r, i) => (
+    <MessageRow key={r.id} row={r} actions={actions} current={searching ? r.id === active : undefined} joined={!searching && goesOn(shown[i - 1], r)} />
   )), [shown, actions, searching, active]);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -601,8 +609,8 @@ function Composer({
       )}
       {muted && (
         <div className="composer-muted" role="status">
-          <Icon name={muted.permanent ? "ban" : "clock"} size={15} />
-          <div>
+          <Icon name={muted.permanent ? "ban" : "clock"} size={18} />
+          <div data-timeout={muted.permanent ? undefined : ""}>
             <strong>{muted.permanent ? t("Banned from chat", "Sohbetten yasaklandın")
               : muted.minutes ? t(`Timed out for ${muted.minutes} min`, `${muted.minutes} dk susturuldun`)
               : t("Timed out", "Susturuldun")}</strong>
@@ -619,7 +627,7 @@ function Composer({
       )}
       {!muted && lock && (
         <div className="composer-muted composer-locked" role="status">
-          <Icon name={lock.kind === "subscribers" ? "star" : lock.kind === "followers" ? "followers" : "clock"} size={15} />
+          <Icon name={lock.kind === "subscribers" ? "star" : lock.kind === "followers" ? "followers" : "clock"} size={18} />
           <div>
             <strong>{lock.kind === "subscribers" ? t("Only subscribers can chat", "Yalnızca aboneler yazabilir")
               : lock.kind === "followers" ? t("Only followers can chat", "Yalnızca takipçiler yazabilir")
@@ -1086,6 +1094,7 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
       </header>
       {p.chatGifters && !tool && place === "only" && <GiftLeaders slug={target.slug} />}
       {p.chatPinned && !tool && <Pinned actions={actions} />}
+      {p.chatAsk && !tool && <ChatAsk slug={target.slug} />}
       {tool ? <ChatTools slug={target.slug} /> : <List key={`messages:${channelId}`} actions={actions}
         personal={p.chatComposer ? muted?.at : undefined} closeFind={finding ? closeFind : undefined} />}
       {p.chatComposer && <Composer

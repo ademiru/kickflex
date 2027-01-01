@@ -2803,116 +2803,71 @@ button.grab-art:hover { background: var(--accent); color: var(--accent-ink); }
 }
 
 /*
- * Moderation: a solid block, red for a ban or timeout and green for lifting one. What happened with
- * a live clock for timeouts, then who and when. One that is over steps back to a dark red.
+ * Moderation: a quiet row. Only its icon says what it was, red for a ban, amber for a timeout and green
+ * for lifting one. One that is over steps back.
  */
-.mod-row,
-.composer-muted:not(.composer-locked) {
-  --mod: #c9253c;
-  background: var(--mod);
-  color: #fff;
-}
-
-.mod-row[data-action="unban"] { --mod: #197a35; }
-.mod-row[data-ended] { --mod: #5e1f2a; }
+.mod-row, .composer-muted { --mod: #ff6b76; }
+.mod-row[data-action="timeout"], .composer-muted:has([data-timeout]) { --mod: #f5b84b; }
+.mod-row[data-action="unban"] { --mod: #6fd08c; }
+.composer-locked { --mod: var(--t2); }
 
 .mod-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 5px 10px;
-  padding: 9px 11px;
-  border-radius: var(--r8);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.mod-row:hover { background: var(--mod); }
-
-.mod-main {
-  display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 10px;
+  margin: 3px 8px;
+  padding: 7px 10px 7px 8px;
+  border-radius: var(--r10);
+  background: var(--s1);
+  color: var(--t2);
+  font-size: max(13px, .94em);
+  line-height: 1.4;
+}
+.mod-row:hover { background: var(--s2); }
+
+.mod-row > .icon,
+.composer-muted > .icon {
+  flex: none;
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: var(--r8);
+  background: color-mix(in srgb, var(--mod) 16%, transparent);
+  color: var(--mod);
 }
 
-.mod-main > .icon { flex: none; margin-top: 1px; }
-
-.mod-text {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.mod-user,
-.mod-by {
-  max-width: 100%;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  text-align: left;
-}
-
-.mod-user { font-weight: 800; }
-
-.mod-user:hover,
-.mod-by:hover { text-decoration: underline; }
-
-.mod-meta {
-  padding-left: 26px;
-  color: rgb(255 255 255 / 0.82);
-  font-size: 12px;
-}
+.mod-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mod-main > p { margin: 0; }
+.mod-user, .mod-by { max-width: 100%; color: inherit; font: inherit; overflow-wrap: anywhere; white-space: normal; text-align: start; }
+.mod-user { color: var(--t1); font-weight: 700; }
+.mod-user:hover, .mod-by:hover { text-decoration: underline; text-underline-offset: 2px; }
+.mod-by { font-weight: 600; }
+.mod-meta { display: flex; flex-wrap: wrap; column-gap: 10px; color: var(--t3); font-size: 12px; }
+.mod-main > .mod-said { margin-block: 1px; color: var(--t1); }
+.mod-row[data-ended] { opacity: .66; }
 
 .mod-log { display: flex; flex-direction: column; gap: 6px; }
-.mod-log .mod-row { margin: 0; }
-
+.mod-log .mod-row { margin: 0; background: var(--s2); }
+.mod-context { margin-top: 3px; color: var(--t2); font-size: 12px; }
 .mod-context summary { cursor: pointer; }
-.mod-context summary:hover { text-decoration: underline; }
+.mod-context summary:hover { color: var(--t1); }
 .mod-context p { margin: 4px 0; white-space: pre-wrap; }
 
-.mod-context,
-.mod-said {
-  margin: 3px 0 0 26px;
-  color: rgb(255 255 255 / 0.9);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.mod-said > span { margin-right: 4px; font-weight: 700; }
-
-/* You are timed out or banned: the same red block over the message box, with the clock. */
+/* You are timed out or banned: the same row in place of the message box, with the clock. */
 .composer-muted {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 10px;
-  padding: 10px 12px;
-  border-radius: var(--r8);
+  padding: 10px 12px 10px 10px;
+  border-radius: var(--r12);
   background: var(--s2);
-  font-size: 13px;
-  line-height: 1.45;
+  color: var(--t1);
+  font-size: 13.5px;
+  line-height: 1.4;
 }
-
-.composer-muted > .icon { flex: none; width: 18px; height: 18px; }
-.composer-locked > .icon { color: var(--t2); }
-
-.composer-muted > div {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.composer-muted small {
-  display: block;
-  color: rgb(255 255 255 / 0.82);
-  font-size: 12px;
-}
-
-.composer-locked small { color: var(--t2); }
-.composer-muted .mod-left { padding: 4px 9px; font-size: 15px; }
-.composer-locked .mod-left { background: var(--s4); }
+.composer-muted > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.composer-muted small { display: block; color: var(--t2); font-size: 12.5px; }
+.composer-muted .mod-left { padding: 5px 10px; font-size: 15px; }
 
 .chat-completions {
   position: absolute;
@@ -2959,15 +2914,15 @@ button.grab-art:hover { background: var(--accent); color: var(--accent-ink); }
 
 .mod-left {
   flex: none;
-  padding: 2px 8px;
-  border-radius: var(--r6);
-  background: rgb(0 0 0 / 0.28);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 750;
+  align-self: center;
+  padding: 3px 9px;
+  border-radius: var(--r8);
+  background: color-mix(in srgb, var(--mod, var(--t2)) 15%, transparent);
+  color: color-mix(in srgb, var(--mod, var(--t1)), white 25%);
+  font-size: 12.5px;
+  font-weight: 700;
 }
-
-.mod-left[data-over] { font-weight: 600; }
+.mod-left[data-over] { background: var(--s3); color: var(--t2); font-weight: 600; }
 
 .msg-act {
   position: absolute;

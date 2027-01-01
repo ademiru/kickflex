@@ -1,22 +1,23 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api/commands";
-import type { Appeal, BanRow, Category, Channel, ChannelGoal, FollowedChannel, LiveCard, ManagedReward, Page, StreamInfo, TeamRole } from "../api/types";
-import { inkOn } from "../lib/color";
+import type { Appeal, BanRow, Category, Channel, ChannelGoal, FollowedChannel, LiveCard, Page, StreamInfo, TeamRole } from "../api/types";
 import { fmtAgo, fmtInt } from "../lib/format";
 import { locale, t } from "../lib/i18n";
-import { invalidate, updateQueryData, useQuery, type Query } from "../lib/query";
+import { invalidate, useQuery, type Query } from "../lib/query";
 import { openUser } from "../shell/panels";
 import { handleSessionError, useMe } from "../state/auth";
 import { usePref } from "../state/prefs";
 import { toast } from "../state/toasts";
 import { Avatar, Button, ErrorState, Img, Skel } from "../ui/common";
-import { Segmented, Switch } from "../ui/form";
+import { Segmented } from "../ui/form";
 import { Icon, type IconName } from "../ui/Icon";
+import { AdBreak } from "./AdBreak";
 import { SureButton } from "./AskChat";
 import { punish } from "./modActions";
 import { OwnVideos } from "./OwnVideos";
+import { RewardDesk } from "./RewardDesk";
 
-export type ToolId = "rewards" | "bans" | "words" | "goals" | "team" | "raid" | "videos";
+export type ToolId = "rewards" | "ads" | "bans" | "words" | "goals" | "team" | "raid" | "videos";
 type ToolProps = { slug: string; channelId: number };
 
 /** `owner`: Kick keeps it to the channel's owner. */
@@ -25,16 +26,17 @@ export const TOOLS: { id: ToolId; name: string; icon: IconName; owner?: boolean 
   { id: "bans", name: t("Bans", "Yasaklılar"), icon: "ban" },
   { id: "goals", name: t("Kick goals", "Kick hedefleri"), icon: "target" },
   { id: "videos", name: t("Videos", "Videolar"), icon: "film" },
+  { id: "ads", name: t("Ad break", "Reklam arası"), icon: "tv", owner: true },
   { id: "raid", name: t("Raid", "Raid"), icon: "raid", owner: true },
   { id: "team", name: t("Team", "Ekip"), icon: "users", owner: true },
   { id: "words", name: t("Blocked words", "Yasak kelimeler"), icon: "words" },
 ];
 
 /** A page of the panel: its name, what it holds, and what stays at its foot. */
-export function Sheet({ title, foot, children }: { title: string; foot?: ReactNode; children: ReactNode }) {
+export function Sheet({ title, side, foot, children }: { title: string; side?: ReactNode; foot?: ReactNode; children: ReactNode }) {
   return (
     <section className="ctl-page" aria-label={title}>
-      <div className="ctl-scroll crew"><h3 className="crew-title">{title}</h3>{children}</div>
+      <div className="ctl-scroll crew">{side ? <header className="crew-top"><h3 className="crew-title">{title}</h3>{side}</header> : <h3 className="crew-title">{title}</h3>}{children}</div>
       {foot}
     </section>
   );
@@ -57,7 +59,7 @@ function Person({ name, slug, about }: { name: string; slug: string; about?: str
 }
 
 /** Runs one change at a time and reads the list again either way: the answer may have been lost. */
-function useChange(key: string) {
+export function useChange(key: string) {
   const [busy, setBusy] = useState<string | null>(null);
   const change = async (id: string, act: () => Promise<unknown>, failed: string) => {
     if (busy !== null) return false;
@@ -76,7 +78,7 @@ function useChange(key: string) {
   return { busy, change };
 }
 
-function Loaded<T>({ query, empty, children }: { query: Query<T[]>; empty: string; children: (list: T[]) => ReactNode }) {
+export function Loaded<T>({ query, empty, children }: { query: Query<T[]>; empty: string; children: (list: T[]) => ReactNode }) {
   if (query.data) return query.data.length ? children(query.data) : <p className="ctl-note">{empty}</p>;
   if (!query.error) return <><Skel h={44} r={10} /><Skel h={44} r={10} /><Skel h={44} r={10} /></>;
   if (query.error.kind === "unauthorized" || query.error.kind === "blocked") return <p className="ctl-note">{t("Kick doesn't open this to your role in the channel.", "Kick bunu kanaldaki rolüne açmıyor.")}</p>;
@@ -97,27 +99,6 @@ function AddLine({ label, placeholder, busy, onAdd }: { label: string; placehold
 }
 
 const nameOf = (text: string) => text.replace(/^@/, "").trim();
-
-function Rewards({ slug }: ToolProps) {
-  const key = `managedRewards:${slug}`;
-  const query = useQuery<ManagedReward[]>(key, () => api.managedRewards(slug), 15_000);
-  const { busy, change } = useChange(key);
-  return (
-    <Loaded query={query} empty={t("This channel has no rewards yet.", "Bu kanalda henüz ödül yok.")}>{(list) => (
-      <ul className="crew-list crew-wide">{list.map((r) => (
-        <li key={r.id} data-off={!r.enabled || r.paused ? "" : undefined}>
-          <span className="crew-cost tnum" style={r.enabled && !r.paused && inkOn(r.color) ? { background: r.color!, color: inkOn(r.color) } : undefined} aria-label={t(`${fmtInt(r.cost)} points`, `${fmtInt(r.cost)} puan`)}>{fmtInt(r.cost)}</span>
-          <div className="crew-who"><b dir="auto">{r.title}</b>{(!r.enabled || r.paused) && <small>{r.enabled ? t("Paused", "Duraklatıldı") : t("Switched off on Kick", "Kick'te kapalı")}</small>}</div>
-          {r.enabled && <Switch on={!r.paused} label={t(`Accept ${r.title}`, `${r.title} alınsın`)} onChange={(on) => {
-            if (busy !== null) return;
-            updateQueryData<ManagedReward[]>(key, (all) => all.map((x) => (x.id === r.id ? { ...x, paused: !on } : x)));
-            void change(r.id, () => api.pauseReward(slug, r.id, !on), t("Couldn't change the reward", "Ödül değiştirilemedi"));
-          }} />}
-        </li>
-      ))}</ul>
-    )}</Loaded>
-  );
-}
 
 function Bans({ slug, channelId }: ToolProps) {
   const key = `bans:${slug}`;
@@ -324,10 +305,17 @@ function Raid({ slug }: ToolProps) {
   );
 }
 
-const PAGES: Record<Exclude<ToolId, "raid" | "videos">, (p: ToolProps) => ReactNode> = { rewards: Rewards, bans: Bans, words: Words, goals: Goals, team: Team };
+/** The broadcaster's own ad breaks. */
+function Ads({ slug }: ToolProps) {
+  const { data: ch } = useQuery<Channel>(`channel:${slug}`, () => api.channelGet(slug), 30_000);
+  return <AdBreak slug={slug} live={!!ch?.live} />;
+}
+
+const PAGES: Record<Exclude<ToolId, "raid" | "videos" | "rewards">, (p: ToolProps) => ReactNode> = { ads: Ads, bans: Bans, words: Words, goals: Goals, team: Team };
 
 export function CrewTool({ id, owner, ...props }: ToolProps & { id: ToolId; owner: boolean }) {
   if (id === "raid") return <Raid {...props} />;
+  if (id === "rewards") return <RewardDesk slug={props.slug} />;
   const title = TOOLS.find((x) => x.id === id)!.name;
   // A moderator can only delete clips; the broadcasts are the owner's.
   if (id === "videos") return <Sheet title={owner ? title : t("Clips", "Klipler")}><OwnVideos slug={props.slug} owner={owner} /></Sheet>;

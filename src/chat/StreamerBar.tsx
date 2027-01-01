@@ -206,7 +206,7 @@ function OnAir({ room }: { room: Room }) {
       <Avatar src={ch?.avatar ?? null} name={ch?.name ?? slug ?? "?"} size={36} />
       {ch && staff ? (
         <button ref={edit} type="button" className="onair-who" aria-haspopup="dialog" aria-expanded={!!anchor}
-          data-tip={t("Title, category, subscribers and ads", "Başlık, kategori, abone ve reklam")} data-tip-side="bottom"
+          data-tip={t("Title, category and ad break", "Başlık, kategori ve reklam arası")} data-tip-side="bottom"
           onClick={() => setAnchor(anchor ? null : edit.current)}><span>{who}</span><Icon name="pencil" size={14} /></button>
       ) : <div className="onair-who" data-tip={live?.title} data-tip-side="bottom"><span>{who}</span></div>}
       {ch && anchor && <StreamInfoPanel ch={ch} owner={!!standing?.broadcaster} anchor={anchor} onClose={close} />}

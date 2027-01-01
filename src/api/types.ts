@@ -219,13 +219,19 @@ export type StreamInfo = { title: string; category: Category | null; language: s
 export type Redemption = { id: string; reward: string; username: string; color: string | null; text: string | null; at: string };
 export type RedemptionList = { items: Redemption[]; more: boolean };
 /** Times are ISO. After `goneAt` Kick no longer shows the result. */
-export type Poll = { title: string; options: { id: number; label: string; votes: number }[]; seconds: number; endsAt: string; goneAt: string };
+export type Poll = { title: string; options: { id: number; label: string; votes: number }[]; seconds: number; endsAt: string; goneAt: string;
+  /** Your own vote. Live updates don't carry it. */
+  voted: number | null };
 export type Outcome = { id: string; title: string; points: number; voters: number | null; rate: number | null };
 export type Prediction = {
   id: string; title: string; state: "open" | "locked" | "resolved" | "cancelled"; outcomes: Outcome[];
   seconds: number; endsAt: string; winner: string | null;
+  /** Your own bet. Live updates don't carry it. */
+  bet: { outcome: string; points: number } | null;
 };
-export type ManagedReward = { id: string; title: string; cost: number; color: string | null; enabled: boolean; paused: boolean };
+export type ManagedReward = { id: string; title: string; about: string; cost: number; color: string | null; enabled: boolean; paused: boolean; asks: boolean; instant: boolean };
+/** A reward as its form holds it. `asks`: the viewer writes something. `instant`: counts without approval. */
+export type RewardDraft = { title: string; about: string; cost: number; color: string; enabled: boolean; asks: boolean; instant: boolean };
 /** `until: null` is for good. */
 export type BanRow = { username: string; by: string | null; reason: string | null; at: string | null; until: string | null };
 /** A banned viewer asking to come back. */

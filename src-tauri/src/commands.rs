@@ -1,6 +1,6 @@
 //! The commands of `docs/CONTRACT.md`. All async: none blocks the main thread.
 
-use kick_core::crew::{Appeal, BanRow, ChannelGoal, ManagedReward, Poll, Prediction, StreamHealth};
+use kick_core::crew::{Appeal, BanRow, ChannelGoal, ManagedReward, Poll, Prediction, RewardDraft, StreamHealth};
 use kick_core::rewards::{ChannelReward, Challenge, DropCampaign, InventoryItem, Reveal, Streak};
 use kick_core::types::*;
 use kick_core::{ApiError, RealtimeEvent};
@@ -333,6 +333,16 @@ pub async fn poll_end(app: AppHandle, state: State<'_, AppState>, slug: String) 
 }
 
 #[tauri::command]
+pub async fn poll_vote(app: AppHandle, state: State<'_, AppState>, slug: String, option: u64) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.poll_vote(&slug, option).await).await
+}
+
+#[tauri::command]
+pub async fn prediction_bet(app: AppHandle, state: State<'_, AppState>, slug: String, outcome: String, points: u64) -> Res<Option<Prediction>> {
+    auth::check_unauthorized(&app, state.kick.prediction_bet(&slug, &outcome, points).await).await
+}
+
+#[tauri::command]
 pub async fn prediction(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<Option<Prediction>> {
     auth::check_unauthorized(&app, state.kick.prediction(&slug).await).await
 }
@@ -360,6 +370,26 @@ pub async fn rewards_managed(app: AppHandle, state: State<'_, AppState>, slug: S
 #[tauri::command]
 pub async fn reward_pause(app: AppHandle, state: State<'_, AppState>, slug: String, id: String, paused: bool) -> Res<()> {
     auth::check_unauthorized(&app, state.kick.reward_pause(&slug, &id, paused).await).await
+}
+
+#[tauri::command]
+pub async fn reward_save(app: AppHandle, state: State<'_, AppState>, slug: String, id: Option<String>, draft: RewardDraft) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.reward_save(&slug, id.as_deref(), &draft).await).await
+}
+
+#[tauri::command]
+pub async fn reward_delete(app: AppHandle, state: State<'_, AppState>, slug: String, id: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.reward_delete(&slug, &id).await).await
+}
+
+#[tauri::command]
+pub async fn points_on(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<Option<bool>> {
+    auth::check_unauthorized(&app, state.kick.points_on(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn points_set(app: AppHandle, state: State<'_, AppState>, slug: String, on: bool) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.points_set(&slug, on).await).await
 }
 
 #[tauri::command]

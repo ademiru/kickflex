@@ -3,7 +3,7 @@
 
 use chrono::{Duration, Utc};
 use reqwest::Method;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::channel::check_segment;
@@ -16,6 +16,7 @@ use crate::parse::{at, bool_at, iso, now_iso, parse_time, str_at, str_of, time_a
 const POLL_SECONDS: [u64; 6] = [30, 60, 120, 180, 240, 300];
 const POLL_RESULT_SECONDS: u64 = 60;
 const PREDICTION_SECONDS: [u64; 4] = [60, 300, 600, 1800];
+const MAX_COST: u64 = 999_999_999;
 const ROLES: [&str; 3] = ["moderator", "vip", "og"];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -28,6 +29,8 @@ pub struct Poll {
     pub ends_at: String,
     /// Kick takes the result off the chat then.
     pub gone_at: String,
+    /// The option the signed-in viewer chose. Only an answer to them says so, never a live update.
+    pub voted: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -47,6 +50,14 @@ pub struct Prediction {
     pub seconds: u64,
     pub ends_at: String,
     pub winner: Option<String>,
+    /// The signed-in viewer's own bet. Only an answer to them says so, never a live update.
+    pub bet: Option<Bet>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Bet {
+    pub outcome: String,
+    pub points: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -74,10 +85,27 @@ pub struct Outcome {
 pub struct ManagedReward {
     pub id: String,
     pub title: String,
+    pub about: String,
     pub cost: u64,
     pub color: Option<String>,
     pub enabled: bool,
     pub paused: bool,
+    /// The viewer writes something with it.
+    pub asks: bool,
+    /// Counts at once, without waiting for approval.
+    pub instant: bool,
+}
+
+/// A reward as its form holds it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct RewardDraft {
+    pub title: String,
+    pub about: String,
+    pub cost: u64,
+    pub color: String,
+    pub enabled: bool,
+    pub asks: bool,
+    pub instant: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -155,6 +183,7 @@ pub(crate) fn map_poll(p: &Value) -> Option<Poll> {
         seconds: u64_at(p, "/duration").unwrap_or(0),
         ends_at: iso(ends),
         gone_at: iso(ends + secs(u64_at(p, "/result_display_duration").unwrap_or(0))),
+        voted: u64_at(p, "/voted_option_id").filter(|_| bool_at(p, "/has_voted")),
     })
 }
 
@@ -182,17 +211,60 @@ pub(crate) fn map_prediction(p: &Value) -> Option<Prediction> {
         seconds,
         ends_at: iso(start + secs(seconds)),
         winner: str_at(p, "/winning_outcome_id"),
+        bet: None,
     })
+}
+
+/// An answer to the viewer carries their own bet beside the prediction.
+fn map_my_prediction(answer: &Value) -> Option<Prediction> {
+    let bet = at(answer, "/data/user_vote");
+    Some(Prediction {
+        bet: str_at(bet, "/outcome_id").map(|outcome| Bet { outcome, points: u64_at(bet, "/total_vote_amount").unwrap_or(0) }),
+        ..map_prediction(at(answer, "/data/prediction"))?
+    })
+}
+
+fn reward_body(r: &RewardDraft) -> Result<Value> {
+    let (title, about) = (r.title.trim(), r.about.trim());
+    if title.is_empty() || title.chars().count() > 50 {
+        return Err(ApiError::invalid("a reward's name has 1 to 50 characters"));
+    }
+    if about.chars().count() > 200 {
+        return Err(ApiError::invalid("a reward's description has up to 200 characters"));
+    }
+    if r.cost == 0 || r.cost > MAX_COST {
+        return Err(ApiError::invalid("invalid cost"));
+    }
+    if r.color.len() != 7 || !r.color.starts_with('#') || !r.color[1..].bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(ApiError::invalid("invalid color"));
+    }
+    Ok(json!({
+        "title": title,
+        "description": about,
+        "cost": r.cost,
+        "background_color": r.color.to_lowercase(),
+        "is_enabled": r.enabled,
+        "is_user_input_required": r.asks,
+        "should_redemptions_skip_request_queue": r.instant,
+    }))
+}
+
+/// Where the channel points' own switch is in Kick's settings; `None` when they hold none we know.
+fn points_switch(settings: &Value) -> Option<(&'static str, bool)> {
+    ["is_enabled", "enabled"].into_iter().find_map(|key| Some((key, settings.get(key)?.as_bool()?)))
 }
 
 fn map_managed(v: &Value) -> Vec<ManagedReward> {
     let mut list: Vec<ManagedReward> = rows(v, "rewards").filter_map(|r| Some(ManagedReward {
         id: str_at(r, "/id")?,
         title: str_at(r, "/title")?,
+        about: str_at(r, "/description").unwrap_or_default(),
         cost: u64_at(r, "/cost")?,
         color: str_at(r, "/background_color"),
         enabled: at(r, "/is_enabled").is_null() || bool_at(r, "/is_enabled"),
         paused: bool_at(r, "/is_paused"),
+        asks: bool_at(r, "/is_user_input_required"),
+        instant: bool_at(r, "/should_redemptions_skip_request_queue"),
     })).collect();
     list.sort_by(|a, b| b.enabled.cmp(&a.enabled).then(a.cost.cmp(&b.cost)));
     list
@@ -346,9 +418,28 @@ impl Kick {
         self.crew_write(Method::DELETE, &channel_url(slug, "polls")?, None).await.map(drop)
     }
 
+    /// The signed-in viewer's vote; Kick takes one.
+    pub async fn poll_vote(&self, slug: &str, option: u64) -> Result<()> {
+        self.crew_write(Method::POST, &channel_url(slug, "polls/vote")?, Some(json!({ "id": option }))).await.map(drop)
+    }
+
+    /// Bets the signed-in viewer's own points. More can be added to the same outcome.
+    pub async fn prediction_bet(&self, slug: &str, outcome: &str, points: u64) -> Result<Option<Prediction>> {
+        let outcome = check_segment("outcome", outcome)?;
+        if points == 0 {
+            return Err(ApiError::invalid("a bet needs points"));
+        }
+        let body = json!({ "outcome_id": outcome, "amount": points });
+        let answer = self.crew_write(Method::POST, &channel_url(slug, "predictions/vote")?, Some(body)).await?;
+        match map_my_prediction(&answer) {
+            Some(prediction) => Ok(Some(prediction)),
+            None => self.prediction(slug).await,
+        }
+    }
+
     /// The running prediction, or the last one.
     pub async fn prediction(&self, slug: &str) -> Result<Option<Prediction>> {
-        some(self.crew_get(&channel_url(slug, "predictions/latest")?).await, |v| map_prediction(at(v, "/data/prediction")))
+        some(self.crew_get(&channel_url(slug, "predictions/latest")?).await, map_my_prediction)
     }
 
     pub async fn prediction_start(&self, slug: &str, title: &str, outcomes: &[String], seconds: u64) -> Result<Option<Prediction>> {
@@ -386,6 +477,38 @@ impl Kick {
     pub async fn reward_pause(&self, slug: &str, id: &str, paused: bool) -> Result<()> {
         let url = channel_url(slug, &format!("rewards/{}", check_segment("reward", id)?))?;
         self.crew_write(Method::PATCH, &url, Some(json!({ "is_paused": paused }))).await.map(drop)
+    }
+
+    /// A new reward without an id, otherwise that one changed.
+    pub async fn reward_save(&self, slug: &str, id: Option<&str>, draft: &RewardDraft) -> Result<()> {
+        let body = reward_body(draft)?;
+        let (method, url) = match id {
+            Some(id) => (Method::PATCH, channel_url(slug, &format!("rewards/{}", check_segment("reward", id)?))?),
+            None => (Method::POST, channel_url(slug, "rewards")?),
+        };
+        self.crew_write(method, &url, Some(body)).await.map(drop)
+    }
+
+    pub async fn reward_delete(&self, slug: &str, id: &str) -> Result<()> {
+        let url = channel_url(slug, &format!("rewards/{}", check_segment("reward", id)?))?;
+        self.crew_write(Method::DELETE, &url, None).await.map(drop)
+    }
+
+    /// Whether viewers earn points here at all; `None` when Kick doesn't say.
+    pub async fn points_on(&self, slug: &str) -> Result<Option<bool>> {
+        let v = self.crew_get(&channel_url(slug, "channel-points/channel-settings")?).await?;
+        Ok(points_switch(at(&v, "/data")).map(|(_, on)| on))
+    }
+
+    /// Kick takes the settings as a whole, so they are read first and go back with only the switch changed.
+    pub async fn points_set(&self, slug: &str, on: bool) -> Result<()> {
+        let url = channel_url(slug, "channel-points/channel-settings")?;
+        let mut settings = at(&self.crew_get(&url).await?, "/data").clone();
+        let Some((key, _)) = points_switch(&settings) else {
+            return Err(ApiError::internal("no switch in the channel points settings"));
+        };
+        settings[key] = on.into();
+        self.crew_write(Method::PUT, &url, Some(settings)).await.map(drop)
     }
 
     /// Everyone banned or timed out now, newest first.
@@ -512,6 +635,26 @@ mod tests {
     }
 
     #[test]
+    fn rewards_keep_to_kicks_form() {
+        let draft = RewardDraft { title: " Su iç ".into(), about: "".into(), cost: 100, color: "#00E701".into(), enabled: true, asks: false, instant: true };
+        assert_eq!(reward_body(&draft).unwrap(), json!({"title": "Su iç", "description": "", "cost": 100, "background_color": "#00e701",
+            "is_enabled": true, "is_user_input_required": false, "should_redemptions_skip_request_queue": true}));
+        let bad = |change: fn(&mut RewardDraft)| { let mut d = draft.clone(); change(&mut d); reward_body(&d).is_err() };
+        assert!(bad(|d| d.title = "  ".into()) && bad(|d| d.title = "ş".repeat(51)) && bad(|d| d.about = "ş".repeat(201)));
+        assert!(bad(|d| d.cost = 0) && bad(|d| d.cost = MAX_COST + 1) && bad(|d| d.color = "green".into()) && bad(|d| d.color = "#ş1234".into()));
+        let list = map_managed(&json!({"data": [{"id": "a", "title": "Şarkı", "description": "Bağlantı yaz", "cost": 500, "is_enabled": true, "is_user_input_required": true}]}));
+        assert!(list[0].asks && !list[0].instant && list[0].about == "Bağlantı yaz");
+    }
+
+    #[test]
+    fn the_points_switch_is_only_flipped_where_kick_has_one() {
+        assert_eq!(points_switch(&json!({"is_enabled": false, "name": "Kum"})), Some(("is_enabled", false)));
+        assert_eq!(points_switch(&json!({"enabled": true})), Some(("enabled", true)));
+        assert_eq!(points_switch(&json!({"name": "Kum"})), None);
+        assert_eq!(points_switch(&Value::Null), None);
+    }
+
+    #[test]
     fn a_poll_ends_when_its_seconds_run_out() {
         let poll = map_poll(&json!({"title": "Map?", "duration": 60, "remaining": 40, "result_display_duration": 15,
             "options": [{"id": 0, "label": "Dust", "votes": 3}, {"id": 1, "label": "Nuke", "votes": 1}]})).unwrap();
@@ -519,6 +662,9 @@ mod tests {
         let left = (parse_time(&poll.ends_at).unwrap() - Utc::now()).num_seconds();
         assert!((38..=40).contains(&left), "{left}");
         assert!(map_poll(&Value::Null).is_none());
+        assert_eq!(poll.voted, None);
+        let mine = |voted: bool| map_poll(&json!({"title": "?", "has_voted": voted, "voted_option_id": 0, "options": [{"id": 0, "label": "Dust"}]})).unwrap().voted;
+        assert_eq!((mine(true), mine(false)), (Some(0), None));
     }
 
     #[test]
@@ -527,6 +673,9 @@ mod tests {
             "winning_outcome_id": "a", "outcomes": [{"id": "a", "title": "Yes", "total_vote_amount": 900, "vote_count": 4, "return_rate": 1.1}, {"id": "b", "title": "No"}]})).unwrap();
         assert_eq!((p.state, p.winner.as_deref(), p.outcomes[0].points, p.outcomes[1].voters), (PredictionState::Resolved, Some("a"), 900, None));
         assert_eq!(parse_time(&p.ends_at), parse_time("2027-01-01T10:01:00Z"));
+        let answer = |vote: Value| map_my_prediction(&json!({"data": {"user_vote": vote, "prediction": {"id": "p", "title": "?", "state": "ACTIVE", "outcomes": []}}})).unwrap().bet;
+        assert_eq!(answer(json!({"outcome_id": "a", "total_vote_amount": 250})), Some(Bet { outcome: "a".into(), points: 250 }));
+        assert_eq!(answer(Value::Null), None);
         assert!(map_prediction(&json!({"id": "p", "title": "?", "state": "NEW", "outcomes": []})).is_none());
     }
 

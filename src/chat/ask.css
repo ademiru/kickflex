@@ -1,4 +1,4 @@
-/* Ask the chat: the options being written are already the bars that fill with votes. */
+/* Ask the chat: a line for each option, drawn as the bars that fill with votes. */
 .ask > header { margin-bottom: 10px; }
 .ask [role="tablist"] { display: flex; gap: 18px; }
 .ask [role="tab"] { display: flex; align-items: center; gap: 6px; height: 28px; color: var(--t3); font-size: 14.5px; font-weight: 650; }
@@ -7,11 +7,22 @@
 .ask [role="tab"] > i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
 .ask-form, .ask-live { display: flex; flex-direction: column; gap: 12px; }
-.ask-form textarea { width: 100%; min-height: 50px; padding: 0; field-sizing: content; resize: none; border: 0; background: none; color: var(--t1); font: 650 18px/1.4 var(--font-display); }
+.ask-form textarea { width: 100%; min-height: 28px; padding: 0; field-sizing: content; resize: none; border: 0; background: none; color: var(--t1); font: 650 18px/1.4 var(--font-display); }
 .ask-form textarea::placeholder { color: var(--t4); }
 .ask-form textarea:focus { outline: none; }
 .ask-help { margin: 0; color: var(--t3); font-size: 12.5px; line-height: 1.4; }
-.ask-help[data-problem] { color: var(--t1); }
+.ask-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ask-lines > li { display: flex; align-items: center; height: 42px; border: 1px solid transparent; border-radius: var(--r10); background: var(--s3); }
+.ask-lines > li:focus-within { border-color: var(--line-strong); background: var(--s4); }
+.ask-lines > li > i { flex: none; width: 36px; color: var(--t3); font-size: 12.5px; font-style: normal; font-weight: 700; text-align: center; }
+.ask-lines input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--t1); font: 600 14px var(--font); }
+.ask-lines input::placeholder { color: var(--t4); font-weight: 500; }
+.ask-lines > li > button { flex: none; display: grid; place-items: center; width: 38px; height: 100%; color: var(--t3); }
+.ask-lines > li > button:hover { color: var(--t1); }
+.ask-more { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-more:empty { display: none; }
+.ask-more > button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: var(--r8); background: var(--s2); color: var(--t2); font-size: 13px; font-weight: 600; }
+.ask-more > button:hover { background: var(--s4); color: var(--t1); }
 
 .ask-said { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--t3); font-size: 13px; text-align: start; }
 .ask-said:hover { color: var(--t1); }

@@ -13,6 +13,24 @@ export type Notes = { version: string; date: string; items: { icon: IconName; ti
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 export const NOTES: Notes[] = [
   {
+    version: "0.4.0",
+    date: "2027-01-01",
+    items: [
+      { icon: "gift", title: t("Make your channel rewards here", "Kanal ödüllerini buradan kur"),
+        text: t("Create, change, pause and delete rewards in Controls. Pick the color, the cost and whether the viewer writes something, and see it as your viewers will.", "Kumanda'da ödül oluştur, düzenle, duraklat, sil. Rengini, puanını, izleyicinin yazı yazıp yazmayacağını seç, izleyicinin göreceği halini anında gör.") },
+      { icon: "stats", title: t("Polls inside the chat", "Anket artık sohbette"), setup: "chat",
+        text: t("A poll or prediction now stands above the messages, and you vote or bet points right there. Make it small, hide that one or turn them off for good.", "Anket ve tahminler mesajların üstünde görünür, oradan oy verir veya puan yatırırsın. İstersen küçült, o anketi gizle ya da tamamen kapat.") },
+      { icon: "list", title: t("A line for every option", "Her seçeneğe ayrı satır"),
+        text: t("Write the question and fill in the options one by one; Enter moves to the next. Pasting “What shall we play? CS2, Valorant” still fills them all.", "Soruyu yaz, seçenekleri tek tek doldur, Enter bir sonrakine geçer. “Ne oynayalım? CS2, Valorant” yapıştırınca hepsi kendiliğinden dolar.") },
+      { icon: "tv", title: t("Ad breaks have a page", "Reklam arası paneli"),
+        text: t("On your own channel, Controls shows how many breaks are left, starts a 7 or 15 second one and counts it down.", "Kendi kanalında Kumanda kaç hakkın kaldığını gösterir, 7 veya 15 saniyelik arayı başlatır ve geri sayar.") },
+      { icon: "chat", title: t("Message cards, redrawn", "Kutucuklu mesajlar yenilendi"), setup: "moderation",
+        text: t("Cards fill the panel, names stand on a small line and the message is large. Someone writing several times stays in one card.", "Kartlar paneli doldurur, isim küçük satırda, mesaj büyük durur. Art arda yazan kişi tek kartta kalır.") },
+      { icon: "ban", title: t("Calmer bans and timeouts", "Yasak ve susturmalar sadeleşti"),
+        text: t("Bans no longer paint the chat red and green. In someone's card, choose how long and why, and the button says exactly what it will do.", "Yasaklar sohbeti kırmızıya yeşile boyamaz. Kişinin kartında süreyi ve gerekçeyi seç, düğme tam olarak ne yapacağını söyler.") },
+    ],
+  },
+  {
     version: "0.3.9",
     date: "2027-01-01",
     items: [

@@ -1,16 +1,16 @@
 import { useEffect, useId, useState } from "react";
-import { api, toApiError } from "../api/commands";
-import type { AdStatus, Category, Channel, SearchResult, StreamInfo } from "../api/types";
+import { api } from "../api/commands";
+import type { Category, Channel, SearchResult, StreamInfo } from "../api/types";
 import { fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
 import { invalidate, updateQueryData, useQuery } from "../lib/query";
-import { openExternal } from "../state/actions";
 import { handleSessionError } from "../state/auth";
 import { toast } from "../state/toasts";
 import { Button, ErrorState, IconButton, Img, Skel } from "../ui/common";
-import { Segmented, Switch } from "../ui/form";
+import { Switch } from "../ui/form";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
+import { AdBreak } from "./AdBreak";
 import "./studio.css";
 
 const MAX_TITLE = 140;
@@ -117,64 +117,13 @@ function Form({ slug, info, onClose }: { slug: string; info: StreamInfo; onClose
   );
 }
 
-function adError(e: unknown): string | null {
-  const { kind, message } = toApiError(e);
-  if (message.includes("NOT_LIVE")) return t("Ads can run only while you're live.", "Reklam yalnızca yayındayken başlatılabilir.");
-  if (message.includes("NOT_OPTED_IN")) return t("Ads are off for your channel.", "Kanalında reklamlar kapalı.");
-  if (message.includes("ADS_BLOCKED") || message.includes("ADS_RESTRICTED")) return t("Kick isn't allowing ads on your channel right now.", "Kick şu an kanalında reklama izin vermiyor.");
-  if (message.includes("409")) return t("An ad break is already running.", "Zaten bir reklam arası sürüyor.");
-  if (kind === "rateLimited") return t("You've used all ad breaks for now.", "Şimdilik reklam arası hakkın doldu.");
-  return null;
-}
-
-function Ads({ slug, live }: { slug: string; live: boolean }) {
-  const { data: ads, error, reload } = useQuery<AdStatus>("ads", () => api.adStatus(), 15_000);
-  const [seconds, setSeconds] = useState(7);
-  const [armed, setArmed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  if (!ads) return error ? <ErrorState compact error={error} onRetry={reload} /> : <Skel h={34} r={8} />;
-  if (!ads.optedIn) return (
-    <p>{t("Ads are off for your channel. ", "Kanalında reklamlar kapalı. ")}<button type="button" className="link" onClick={() => openExternal("https://dashboard.kick.com/stream")}>{t("Open Kick's dashboard", "Kick panelini aç")}</button></p>
-  );
-  const minutes = Math.round(ads.periodSeconds / 60);
-  const why = ads.blocked ? t("Kick isn't allowing ads on your channel right now.", "Kick şu an kanalında reklama izin vermiyor.")
-    : !live ? t("Ads can run only while you're live.", "Reklam yalnızca yayındayken başlatılabilir.")
-      : ads.remaining === 0 ? t("You've used all ad breaks for now.", "Şimdilik reklam arası hakkın doldu.") : null;
-  const start = async () => {
-    setBusy(true);
-    try {
-      await api.adBreak(slug, seconds);
-      toast(t("Ad break requested", "Reklam arası istendi"));
-    } catch (e) {
-      const text = adError(e);
-      if (text) toast(text);
-      else handleSessionError(e, t("Couldn't start the ad break", "Reklam arası başlatılamadı"));
-    } finally {
-      setBusy(false);
-      invalidate("ads");
-    }
-  };
-  return (
-    <>
-      <div className="si-line">
-        <Segmented label={t("Ad length", "Reklam süresi")} value={seconds} options={[[7, t("7 s", "7 sn")], [15, t("15 s", "15 sn")]]} onChange={(s) => { setSeconds(s); setArmed(false); }} />
-        <Button disabled={busy || why !== null} data-confirm={armed ? "" : undefined} onBlur={() => setArmed(false)} onClick={() => {
-          if (armed) void start();
-          setArmed(!armed);
-        }}>{armed ? t("Show ads to viewers?", "İzleyicilere gösterilsin mi?") : t("Start ad break", "Reklam arası başlat")}</Button>
-      </div>
-      <p>{why ?? t(`${ads.remaining} of ${ads.max} left${minutes ? ` per ${minutes} min` : ""}`, `${minutes ? `${minutes} dakikada ` : ""}${ads.max} haktan ${ads.remaining} kaldı`)}</p>
-    </>
-  );
-}
-
 function Owner({ slug, live }: { slug: string; live: boolean }) {
   const { data, error } = useQuery<number>(`subs:${slug}`, () => api.subscriberCount(slug), 60_000);
   return (
     <>
       <section className="si-line"><span><Icon name="star" size={16} />{t("Active subscribers", "Aktif abone")}</span>
         <b className="tnum">{data !== undefined ? fmtInt(data) : error ? t("Unknown", "Alınamadı") : "…"}</b></section>
-      <section><h3>{t("Ad break", "Reklam arası")}</h3><Ads slug={slug} live={live} /></section>
+      <section><h3>{t("Ad break", "Reklam arası")}</h3><AdBreak slug={slug} live={live} /></section>
     </>
   );
 }

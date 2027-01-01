@@ -18,6 +18,7 @@ import type {
   ChatIdentity,
   ClipSort,
   PinRoom,
+  RewardDraft,
   VodAccess,
   ClipSource,
   ClipTime,
@@ -213,6 +214,9 @@ export const api = {
   startPoll: (slug: string, title: string, options: string[], seconds: number) => call<Poll | null>("poll_start", { slug, title, options, seconds }),
   /** Takes it off the chat, result and all. */
   endPoll: (slug: string) => call<null>("poll_end", { slug }),
+  /** One vote each; Kick doesn't let it be changed. */
+  votePoll: (slug: string, option: number) => call<null>("poll_vote", { slug, option }),
+  betPrediction: (slug: string, outcome: string, points: number) => call<Prediction | null>("prediction_bet", { slug, outcome, points }),
   /** The running one or the last. */
   prediction: (slug: string) => call<Prediction | null>("prediction", { slug }),
   startPrediction: (slug: string, title: string, outcomes: string[], seconds: number) =>
@@ -223,6 +227,12 @@ export const api = {
   raid: (slug: string, target: string) => call<null>("raid", { slug, target }),
   managedRewards: (slug: string) => call<ManagedReward[]>("rewards_managed", { slug }),
   pauseReward: (slug: string, id: string, paused: boolean) => call<null>("reward_pause", { slug, id, paused }),
+  /** `id: null` makes a new one. */
+  saveReward: (slug: string, id: string | null, draft: RewardDraft) => call<null>("reward_save", { slug, id, draft }),
+  deleteReward: (slug: string, id: string) => call<null>("reward_delete", { slug, id }),
+  /** `null`: Kick doesn't say. */
+  pointsOn: (slug: string) => call<boolean | null>("points_on", { slug }),
+  setPoints: (slug: string, on: boolean) => call<null>("points_set", { slug, on }),
   bans: (slug: string) => call<BanRow[]>("bans", { slug }),
   appeals: (channelId: number) => call<Appeal[]>("appeals", { channelId }),
   settleAppeal: (channelId: number, id: string, approve: boolean) => call<null>("appeal_settle", { channelId, id, approve }),

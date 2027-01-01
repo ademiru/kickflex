@@ -218,6 +218,7 @@ function Chat() {
         <Choice k="chatWidth" stack label={t("Width", "Genişlik")} hint={t("Drag the edge of the chat for any width between.", "Ara değerler için sohbetin kenarını sürükle.")}
           options={[[0, t("Auto", "Otomatik")], [300, t("Narrow", "Dar")], [380, t("Wide", "Geniş")], [480, t("Widest", "En geniş")]]} />
         <Toggle k="chatPinned" label={t("Pinned message", "Sabitlenmiş mesaj")} />
+        <Toggle k="chatAsk" label={t("Polls and predictions", "Anket ve tahminler")} hint={t("Shown above the messages, where you can answer them.", "Mesajların üstünde görünür, oradan oy verirsin.")} />
         <Toggle k="chatGifters" label={t("Top sub gifters", "En çok abonelik hediye edenler")} />
         <Toggle k="chatComposer" label={t("Message box", "Mesaj yazma alanı")} />
         <Toggle k="chatVoice" label={t("Voice typing button", "Sesle yazma düğmesi")}
@@ -275,7 +276,7 @@ function Moderation() {
         <Toggle k="streamerHideViewers" label={t("Hide the viewer count", "İzleyici sayısını gizle")}
           hint={t("Blurs it in streamer mode, so neither you nor anyone watching your screen can read it. The count itself opens it again.", "Yayıncı modunda bulanıklaştırır; ne sen ne de ekranını görenler okuyabilir. Sayıya tıklayınca yeniden açılır.")} />
         <Toggle k="streamerCards" label={t("Message cards", "Kutucuklu mesajlar")}
-          hint={t("Separate messages and align names for reading at a distance. Regular chat stays unchanged.", "Uzaktan okumak için mesajları ayırır ve isimleri hizalar. Normal sohbet değişmez.")} />
+          hint={t("Large cards for reading at a distance. One person writing several times stays in one card. Regular chat stays unchanged.", "Uzaktan okumak için büyük kartlar. Art arda yazan kişi tek kartta kalır. Normal sohbet değişmez.")} />
         <Slide k="streamerFont" label={t("Card text size", "Kutucuk yazı boyutu")} min={14} max={30} />
       </Group>
     </>
@@ -360,7 +361,7 @@ const SECTIONS: { id: SettingsTab; icon: IconName; name: string; about: string; 
   { id: "view", icon: "sliders", name: t("Appearance", "Görünüm"), about: t("Theme, language, previews", "Tema, dil, önizlemeler"), body: View, keys: ["theme", "zoom", "topbar", ...RAIL_KEYS, "livePreviews"] },
   { id: "player", icon: "play", name: t("Player", "Oynatıcı"), about: t("Latency, picture, buttons", "Gecikme, görüntü, düğmeler"), body: Player, keys: [...LOOK_KEYS, "latency", "statsOpen", "stageSize", "fit", "ambientLight"] },
   { id: "theater", icon: "theater", name: t("Theater and mini", "Sinema ve mini"), about: t("Full screen, mini player", "Tam ekran, mini oynatıcı"), body: Theater, keys: ["autoTheater", "theaterChat", "overlayOpacity", "miniOnLeave", "miniDock", "miniBox", "miniWidth"] },
-  { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), about: t("Font, spacing, side", "Yazı, aralık, konum"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatPinCollapsed", "chatGifters", "chatComposer", "chatVoice"] },
+  { id: "chat", icon: "chat", name: t("Chat look", "Sohbet görünümü"), about: t("Font, spacing, side", "Yazı, aralık, konum"), body: Chat, keys: ["chatFontFamily", "chatFont", "chatEmote", "chatDensity", "chatColors", "chatTimes", "chatStripes", "chatBadges", "chatBadgeLimit", "chatSide", "chatWidth", "chatPinned", "chatAsk", "chatPinCollapsed", "chatGifters", "chatComposer", "chatVoice"] },
   { id: "messages", icon: "list", name: t("Messages", "Mesajlar"), about: t("Flow, events, deletions", "Akış, olaylar, silinenler"), body: Messages, keys: ["chatQuiet", "chatSync", "chatActivity", "chatNotices", "chatDeleted"] },
   { id: "moderation", icon: "shield", name: t("Mods and streamers", "Mod ve yayıncı"), about: t("Frames, quick buttons", "Çerçeveler, hızlı düğmeler"), body: Moderation, keys: ["chatFrames", "modButtons", "modTimes", "streamerCards", "streamerFont", "streamerEventTime", "streamerHideViewers", "songLimit"] },
   { id: "filters", icon: "eyeOff", name: t("Filters", "Filtreler"), about: t("Highlight, mute, hide", "Vurgula, sustur, gizle"), body: Filters, keys: ["chatSound", "chatHideBots", "chatHideCommands"] },

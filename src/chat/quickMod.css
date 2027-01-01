@@ -34,20 +34,12 @@
 .quick-body p { margin: 0; padding: 0 3px; line-height: 30px; }
 .quick-body [role="alert"] { display: block; padding: 6px 0; overflow-wrap: anywhere; }
 
-.quick-mod .quick-row { flex-wrap: wrap; }
-.quick-mod .quick-row span { margin-right: 2px; }
-.quick-mod .quick-row button {
-  flex: 1 0 auto;
-  min-height: 27px;
-  text-align: center;
-  padding: 0 5px;
-  background: var(--s3);
-  color: var(--t1);
-  font-weight: 600;
-  border-radius: var(--r8);
-}
-
+.quick-mod .quick-row { flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.quick-mod .quick-row span { flex: 0 0 auto; min-width: 58px; color: var(--t3); font-size: 12.5px; }
+.quick-mod .quick-row button { flex: 1 0 auto; min-height: 32px; padding: 0 10px; border-radius: var(--r8); background: var(--s3); color: var(--t1); font-weight: 600; text-align: center; }
 .quick-mod .quick-row button:hover:not(:disabled) { background: var(--s5); }
-.quick-mod .quick-row button[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; }
-.quick-mod .quick-row [data-action="ban"],
-.quick-mod .quick-row [data-action="confirm"] { color: color-mix(in srgb, var(--live), white 38%); }
+.quick-mod .quick-row button[aria-pressed="true"] { background: var(--t1); color: #0b0d10; }
+.quick-mod .quick-row [data-action="ban"] { color: color-mix(in srgb, var(--live), white 38%); }
+.quick-mod .quick-row :is([data-action="confirm"], [data-action="ban"]:hover:not(:disabled)) { background: #cf2f43; color: #fff; }
+.quick-mod .quick-row [data-action="confirm"]:hover:not(:disabled) { background: #e0384d; }
+.quick-body [role="alert"] { color: var(--t1); font-size: 13.5px; }

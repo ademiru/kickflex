@@ -115,7 +115,7 @@ Değişiklikler doğrudan Kick kanalınıza işlenir.
 **Kumanda.** Yayıncı ve moderatörler için tek panel. Soldaki ikon şeridi hep durur; her sayfa tek basış uzaktadır, `Esc` ilk sayfaya döner. İlk sayfada:
 
 - **Yayın:** başlık ve kategori; tıklayıp değiştirin. Kendi kanalınızda reklam ve abone sayısı da buradadır.
-- **Anket ve tahmin:** soruyu yazıp seçenekleri virgülle ayırın: `Ne oynayalım? CS2, Valorant`. Seçenek yazmazsanız Evet ve Hayır olur. Sohbet aynı cevapları yazıyorsa bir basışla seçenek yapabilirsiniz. Oylar canlı dolar. Tahminde bahisleri kapatın, sonra kazanan sonuca iki kez basın; iptal puanları iade eder.
+- **Anket ve tahmin:** soruyu yazın, her satıra bir seçenek girin; `Enter` bir sonrakine geçer. `Ne oynayalım? CS2, Valorant` yapıştırırsanız hepsi dolar. Anket en çok 6, tahmin tam 2 seçenek alır. Sohbet aynı cevapları yazıyorsa bir basışla seçenek yapabilirsiniz. Oylar canlı dolar. Tahminde bahisleri kapatın, sonra kazanan sonuca iki kez basın; iptal puanları iade eder.
 - **Sohbet:** yavaş mod, yalnız takipçi, yalnız abone ve yalnız emote; her biri bir anahtar. Açıkken yanındaki değerden ne kadar sıkı olacağını seçersiniz.
 - **Kalkan:** botlara karşı tek dokunuş. Yavaş modu 10 saniyeye alır ve yalnızca en az 10 dakikadır takip edenlere izin verir. Yeniden basınca sohbet eski haline döner. Zaten daha sıkı olan kurallara dokunmaz.
 - **Sohbeti temizle** bir kez daha sorar, sonra herkes için temizler.
@@ -124,7 +124,8 @@ Değişiklikler doğrudan Kick kanalınıza işlenir.
 
 Diğer sayfalar:
 
-- **Ödüller:** kanal puanı ödüllerini duraklatın ya da yeniden açın.
+- **Ödüller:** kanal puanı ödülü oluşturun, düzenleyin, duraklatın, silin: ad, açıklama, puan, renk, izleyicinin yazı yazıp yazmayacağı ve onay isteyip istemediği. Kick en çok 50 ödüle izin verir. Kick bildiriyorsa kanal puanlarını tümden açıp kapatabilirsiniz.
+- **Reklam arası** (kanal sahibine): kaç hakkınız kaldığı ve geri sayımıyla 7 veya 15 saniyelik ara. Kick panelinde reklamların açık olması ve yayında olmanız gerekir.
 - **Yasaklılar:** kimin neden ve ne zamana kadar yasaklı olduğu. Geri dönmek isteyenler üstte bekler, sayıları ikonda yazar.
 - **Kick hedefleri:** Kick'te herkesin gördüğü takipçi, abonelik ve KICKs hedefleri.
 - **Videolar:** geçmiş yayınlarınız ve klipleriniz. Birine basıp kimlerin izleyebileceğini seçin (herkes, yalnız aboneler, yalnız siz), adını değiştirin, sabitleyin, indirin veya silin. Silmeden önce bir kez daha sorulur. Moderatörler klipleri görür ve silebilir. Aynı liste hesap menüsündeki **Videolarım** ile, kanal sayfanızda da resimlerin üstündeki ⋯ ile açılır.
@@ -145,7 +146,7 @@ Moderatör yetkiniz yoksa yalnızca şarkı sırası görünür. Daha önce kend
 
 **Etkinlikler.** Takip, abonelik, yenileme, hediye abonelik, KICKs ve baskınlar şeride en yenisi solda dizilir, yeni gelen 10, 20 veya 40 saniye vurgulu kalır. Sığmayacak kadar çok olunca sıra kendi kendine akar, hepsi geçer; üstüne gelince durur, tekerlekle elle kaydırılır. Birine tıklayınca profili, zile tıklayınca son 200 olay açılır. Kick yeni takipçilerin adını yalnızca kanal sahibine ve moderatörlere verir. Diğer kanallarda 20 saniyede bir bakılarak kaç takipçi geldiği gösterilir.
 
-**Kutucuklu mesajlar.** Sohbet başlığından açın, yazıyı 14–30 px arasında ayarlayın; normal sohbet değişmez. Okumak için duraklatabilirsiniz, bağlantılar ve istekler gelmeye devam eder.
+**Kutucuklu mesajlar.** Sohbet başlığından açın, yazıyı 14–30 px arasında ayarlayın; normal sohbet değişmez. Art arda yazan kişi tek kartta kalır. Okumak için duraklatabilirsiniz, bağlantılar ve istekler gelmeye devam eder.
 
 **Şarkı istekleri.**
 
